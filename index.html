@@ -25,8 +25,8 @@
       <div class="bio">
         <img class="portrait" src="1772602164170.png" width="140" height="140" alt="Yuhao Bao">
         <div>
-          <p>I study how to evaluate AI systems used in high-stakes settings, so that people can tell when a model's output should not be trusted. My current work looks at how vision-language and large language models interpret crisis-related social media, and how their outputs compare with human annotations.</p>
-          <p>In my ISCRAM 2026 paper, adding a post's text to its image improved caption accuracy but also introduced text-driven errors. In my current manuscript on Hurricane Dorian tweets, six model versions reached similar overall agreement with historical labels, yet that agreement hid which way labels moved after an update, and none rated the three tweets labeled Critical as Critical when given the photos.</p>
+          <p>I study what actually changes when an AI system changes. Models are updated, re-run, and adapted all the time, and the people and systems that depend on them inherit changes that a single aggregate score does not show. I want to make those changes measurable, predictable, and visible to the people who rely on them.</p>
+          <p>In my ISCRAM 2026 paper, adding a post's text to its image improved caption accuracy but also introduced text-driven errors. In my current manuscript on Hurricane Dorian tweets, agreement with historical labels across eight model versions hid which way labels moved after an update: newer Qwen, Gemini, and GPT versions raised more urgency labels than they lowered, whereas Claude Sonnet 5.5 lowered far more than it raised.</p>
           <p>I am a senior in Computer Science at Brigham Young University, with minors in Mathematics and Physics, graduating April 2027. I have been a research assistant in Prof. Amanda Hughes's HCI research group since November 2023.</p>
           <p>I am applying to PhD programs for Fall 2027.</p>
         </div>
@@ -37,15 +37,17 @@
         <ul class="entries">
           <li><strong>Yuhao Bao</strong> and Amanda Hughes. "When Social Media Images Need Words: Measuring Context Gap and Fusion Tax in Crisis Image Captioning." <em>Proceedings of the International ISCRAM Conference</em>, 2026. Work-in-Progress paper. [<a href="https://doi.org/10.59297/4bar0c32">DOI</a>]</li>
           <li><strong>Yuhao Bao</strong> and Amanda L. Hughes. "Same Tweets, Different Labels: Version Updates and Rerun Variation in LLM Urgency Labeling of Hurricane Dorian Tweets" (working title). In preparation.</li>
+          <li>Hunter Liang, et al. (third author: <strong>Yuhao Bao</strong>). "A user study of avatar appearance and locomotion in virtual reality." Manuscript in preparation.</li>
         </ul>
       </section>
 
       <section aria-labelledby="research-heading">
         <h2 id="research-heading">Research</h2>
         <ul class="entries">
-          <li><strong>LLM labeling of crisis tweets</strong> (manuscript in preparation). I compared six model versions from three families on 367 Hurricane Dorian tweets with 449 photos against historical TREC-IS labels, with and without the photos, three runs each. In every family the newer version raised more urgency labels than it lowered, and repeated runs of the same version also changed labels. These comparisons measure agreement with historical labels, not correctness.</li>
-          <li><strong>Crisis image captioning</strong> (ISCRAM 2026). I compared Gemini 2.0 Flash, Qwen2.5-VL, and BLIP on 204 CrisisFACTS image-post pairs, with and without the post text. I designed the scoring rubric and error taxonomy and carried out the human coding (Krippendorff's α = 0.69). Adding post text raised Gemini's caption accuracy from 75.5% to 91.7%.</li>
-          <li><strong>Text-to-SQL with retrieval and LoRA</strong>, with Prof. Porter Jenkins, Fall 2025 – Winter 2026. I worked on Text-to-SQL using retrieval and LoRA with Qwen3.5-9B. I tested Shadow-LoRA, reaching 30.49% exact match versus 19.47% for matched Direct-LoRA.</li>
+          <li><strong>Model updates and reruns in LLM labeling</strong> (first-author manuscript in preparation). When an announced model fix changed my earlier labels less than I expected, I proposed comparing adjacent model versions and repeated runs side by side. I compared eight model versions from four families on 367 Hurricane Dorian tweets with 449 photos against historical TREC-IS labels, with and without the photos, three runs each. Newer Qwen, Gemini, and GPT versions raised more urgency labels than they lowered, whereas Claude Sonnet 5.5 lowered far more than it raised, and repeated runs of the same version also changed labels. I deployed the open Qwen models on BYU's GPU cluster. These comparisons measure agreement with historical labels, not correctness.</li>
+          <li><strong>Crisis image captioning</strong> (ISCRAM 2026). I compared Gemini 2.0 Flash, Qwen2.5-VL, and BLIP on 204 CrisisFACTS image-post pairs, with and without the post text. I designed the scoring rubric and error taxonomy and served as primary human coder (Krippendorff's α = 0.69). Adding post text raised Gemini's caption accuracy from 75.5% to 91.7% but sometimes added details that the photo did not show.</li>
+          <li><strong>Text-to-SQL with retrieval and LoRA</strong>, with Prof. Porter Jenkins, Fall 2025 – Winter 2026. I implemented and tested Shadow-LoRA, which trains an adapter on a base model and transfers it to the instruction-tuned model, reaching 30.49% exact match versus 19.47% for a matched Direct-LoRA baseline. The project lead built the retrieval pipeline and dataset.</li>
+          <li><strong>VR user study</strong>, Advanced 3D Computer Graphics Lab (Prof. Parris Egbert), 2026. I analyzed data from a 20-participant virtual reality user study with mixed-effects models (third author, manuscript in preparation).</li>
         </ul>
       </section>
 
