@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" role="img" aria-labelledby="title desc">
+<title id="title">A lens on AI evaluation</title>
+<desc id="desc">Crisis posts and images are interpreted by AI models, then their outputs are compared with human annotations.</desc>
+<rect width="900" height="430" rx="18" fill="#dce8d9"/>
+<text x="45" y="56" font-family="Arial, sans-serif" font-size="18" font-weight="bold" letter-spacing="2" fill="#a84d3c">RESEARCH LENS / AI EVALUATION</text>
+<text x="45" y="108" font-family="Georgia, serif" font-size="36" font-weight="bold" fill="#163b3b">From inputs to evidence</text>
+<rect x="45" y="150" width="225" height="165" rx="12" fill="#f7f4e9"/>
+<rect x="338" y="150" width="225" height="165" rx="12" fill="#f7f4e9"/>
+<rect x="631" y="150" width="225" height="165" rx="12" fill="#f7f4e9"/>
+<g font-family="Arial, sans-serif" fill="#163b3b">
+<text x="67" y="189" font-size="14" font-weight="bold" fill="#a84d3c">01 / INPUTS</text>
+<text x="67" y="229" font-size="24" font-weight="bold">Crisis posts</text>
+<text x="67" y="260" font-size="17">Text + images</text>
+<text x="360" y="189" font-size="14" font-weight="bold" fill="#a84d3c">02 / MODELS</text>
+<text x="360" y="229" font-size="24" font-weight="bold">AI outputs</text>
+<text x="360" y="260" font-size="17">Labels or captions</text>
+<text x="653" y="189" font-size="14" font-weight="bold" fill="#a84d3c">03 / EVALUATION</text>
+<text x="653" y="229" font-size="24" font-weight="bold">Compare</text>
+<text x="653" y="260" font-size="17">Human annotations</text>
+</g>
+<path d="M285 232h38m-12-10 12 10-12 10M578 232h38m-12-10 12 10-12 10" fill="none" stroke="#a84d3c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="45" y="375" font-family="Arial, sans-serif" font-size="17" fill="#163b3b">A simplified view of evaluating model behavior in context.</text>
+</svg>
