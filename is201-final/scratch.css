@@ -35,3 +35,7 @@ footer { background: var(--ink); color: #e2ebe2; padding: 2.5rem max(2rem, calc(
 footer a { margin-right: 1rem; }
 @media (max-width: 700px) { .masthead, footer, .callout { display: block; } nav { margin-top: 1rem; gap: .8rem; } main { padding: 0 1.2rem 3rem; } .hero, .method, .cards { grid-template-columns: 1fr; } .hero { gap: 1rem; padding: 3rem 0; } .hero img { max-width: 26rem; } .method { padding: 2rem; gap: 2rem; } .intro, .media, .data { padding: 3rem 0; } .callout { padding: 2rem; } }
 .tableauPlaceholder { overflow-x: auto; }
+.tableauPlaceholder { zoom: .67; }
+@media (max-width: 1000px) { .tableauPlaceholder { zoom: .5; } }
+@media (max-width: 700px) { .tableauPlaceholder { zoom: .3; } }
+@media (max-width: 480px) { .tableauPlaceholder { zoom: .22; } }
