@@ -1625,7 +1625,8 @@ textarea:focus {
   color: var(--ink-primary);
 }
 
-#results-heading {
+#results-heading,
+#filters select {
   scroll-margin-top: 92px;
 }
 
@@ -2049,7 +2050,7 @@ textarea:focus {
   pointer-events: none;
 }
 
-.slot-option:hover:not(:has(> input:disabled)):not(.is-disabled) {
+.slot-option:hover:not(:has(> input:disabled)):not(.is-disabled):not(:has(> input:checked)):not(.is-selected) {
   border-color: var(--brand-deep);
   background: var(--bg-stone);
 }
@@ -2556,6 +2557,7 @@ details summary {
 
 .empty p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .empty p + p {

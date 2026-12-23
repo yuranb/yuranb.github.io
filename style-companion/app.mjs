@@ -68,7 +68,9 @@ function scrollToAnchor(anchorId) {
   target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
 }
 
-if (history.state?.scNavId == null) {
+// 只有全新打开的地址才需要自己定位；刷新和后退由浏览器回到原位置。
+const freshEntry = history.state?.scNavId == null;
+if (freshEntry) {
   history.replaceState({ ...(history.state || {}), scNavId: currentNavId }, '');
 }
 savedScroll.set(currentNavId, window.scrollY);
@@ -403,6 +405,9 @@ setInterval(() => {
 }, 30000);
 
 render();
+if (freshEntry && isAnchorPath(location.hash.slice(1))) {
+  document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'start' });
+}
 (async () => {
   try {
     if (initial.recovered) {

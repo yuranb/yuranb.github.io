@@ -13,12 +13,12 @@
 | `swatch-casual.webp` | 800×1000 / 15.9 KB | 休闲运动，`styles/journal/`、`styles/hkposter/` 用 | [Unsplash](https://unsplash.com/photos/a-row-of-shirts-hanging-on-a-rack-apkQDeIvX18) | [Kajetan Sumila](https://unsplash.com/@kajtek) | Free to use under the [Unsplash License](https://unsplash.com/license) | 柔和黄/浅绿/灰蓝连帽卫衣悬挂于植绒衣架静物 |
 | `swatch-retro.webp` | 800×1000 / 72.6 KB | 复古层次，`styles/journal/`、`styles/hkposter/` 用 | [Unsplash](https://unsplash.com/photos/black-and-gray-jackets-on-white-wooden-cabinet-LHGHzsVXdwQ) | [Matthias Reumann](https://unsplash.com/@bereumann) | Free to use under the [Unsplash License](https://unsplash.com/license) | 橄榄绿/牛仔/灰色/深棕灯芯绒/黑色外套层次悬挂陈列 |
 | `swatch-atelier.webp` | 800×1000 / 25.2 KB | 简约通勤，`styles/journal/`、`styles/hkposter/` 用 | [Unsplash](https://unsplash.com/photos/clothing-racks-with-neutral-toned-garments-mwa_nzFpnJw) | [Thom Bradley](https://unsplash.com/@thombradley) | Free to use under the [Unsplash License](https://unsplash.com/license) | 中性色极简服装陈列架与绿植室内光影 |
-| `swatch-knit.webp` | 800×1000 / 105.5 KB | 休闲运动，`styles/journal/` 用 | [Unsplash](https://unsplash.com/photos/a-pile-of-sweaters-sitting-next-to-each-other-NPPlYOnhBuQ) | [Ruta Gudeliene](https://unsplash.com/@rutaurban) | Free to use under the [Unsplash License](https://unsplash.com/license) | 米白麻花针织开衫（可见口袋缝线）与灰绿色毛衣叠放静物 |
+| `swatch-knit.webp` | 800×1000 / 105.5 KB | 休闲运动，`styles/journal/`、`styles/hkposter/` 用 | [Unsplash](https://unsplash.com/photos/a-pile-of-sweaters-sitting-next-to-each-other-NPPlYOnhBuQ) | [Ruta Gudeliene](https://unsplash.com/@rutaurban) | Free to use under the [Unsplash License](https://unsplash.com/license) | 米白麻花针织开衫（可见口袋缝线）与灰绿色毛衣叠放静物 |
 | `swatch-earth.webp` | 800×1000 / 92.2 KB | 复古层次，`styles/journal/`、`styles/hkposter/` 用 | [Unsplash](https://unsplash.com/photos/three-different-colors-of-sweaters-laying-on-a-bed-eD8ztaw49rg) | [Kateryna Hliznitsova](https://unsplash.com/@kate_gliz) | Free to use under the [Unsplash License](https://unsplash.com/license) | 姜黄、象牙白与驼色三件坑条毛衣袖口配色静物 |
 | `swatch-shirt.webp` | 800×1000 / 29.0 KB | 简约通勤，`styles/journal/`、`styles/hkposter/` 用 | [Unsplash](https://unsplash.com/photos/a-row-of-white-shirts-hanging-on-wooden-hangers-qX_i3s5QsXQ) | [Pew Nguyen](https://unsplash.com/@nguyentrungnguyen) | Free to use under the [Unsplash License](https://unsplash.com/license) | 米白色亚麻衬衫整齐悬挂于木质衣架静物 |
 | `swatch-denim.webp` | 800×1000 / 31.7 KB | 休闲运动，`styles/journal/`、`styles/hkposter/` 用 | [Unsplash](https://unsplash.com/photos/blue-washed-jacket-hanging-on-white-door-_BDBEP0ePQc) | [kemal alkan](https://unsplash.com/@kemalalkan) | Free to use under the [Unsplash License](https://unsplash.com/license) | 浅蓝水洗羊羔绒领牛仔外套悬挂静物 |
 
-`covers/s1.webp`–`s8.webp`（720×960，单张 14–54 KB）是 8 位示例搭配师的平铺封面，由 AI 图像工具生成，没有指定品牌或在售商品。`s1-1.webp`、`s1-2.webp` 这类带后缀的是同一张封面的局部（400×500，单张 9–53 KB），用作详情页副图。主站不再使用 `swatch-*.webp`，8 张都由 `styles/journal/` 引用（其中 7 张 `styles/hkposter/` 也用），保留。
+`covers/s1.webp`–`s8.webp`（720×960，单张 14–54 KB）是 8 位示例搭配师的平铺封面，由 AI 图像工具生成，没有指定品牌或在售商品。`s1-1.webp`、`s1-2.webp` 这类带后缀的是同一张封面的局部（400×500，单张 9–53 KB），用作详情页副图。主站不再使用 `swatch-*.webp`，8 张都由 `styles/journal/` 和 `styles/hkposter/` 引用，保留。
 
 ## 已替换/移除素材说明
 
@@ -32,5 +32,5 @@
 ## 体积校验说明
 
 - `swatch-*` 单张最大为 `swatch-knit.webp`（105.5 KB）。首页滚完整页的图片量见 PR 说明。
-- 8 位搭配师卡片配图互不重复；详情页三张图都出自本人的 `covers/` 封面，不借用别人的封面，也不用首页的搭配照片。首屏的两张平铺照片来自 `outfits/`。
+- 8 位搭配师卡片配图互不重复；详情页三张图都出自本人的 `covers/` 封面，不借用别人的封面，也不用首页的搭配照片。首屏的平铺照片来自 `outfits/`：宽度超过 600px 时两张，600px 及以下只加载一张。
 - 首屏以外的搭配师卡片图均配置 `loading="lazy"`，静态降级图 `hero-silk-fallback.webp` 仅在 WebGL 不可用或上下文丢失时加载。

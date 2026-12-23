@@ -9,8 +9,6 @@ import {
   describeInvitationOrder,
   renderInvitationCard,
   renderLookbookMarkup,
-  resolveStylistsList,
-  getSceneStylistCount,
   getStylistVisual,
   getStylistGallery,
   mountLookbook,
@@ -179,29 +177,6 @@ test('invitation card reflects every order status, actual refund, and never leak
     assert.ok(!html.includes('¥100.00'), `${tc.name}: must not leak adjudicated platform split`);
     assert.ok(!html.includes('¥33.33'), `${tc.name}: must not leak adjudicated stylist split`);
   }
-});
-
-test('scene stylist count reads live list after s1 and s3 are suspended', () => {
-  let current = seedStylists.map(entry => ({ ...entry }));
-  const getter = () => current;
-
-  assert.equal(resolveStylistsList(getter).length, 8);
-  assert.equal(getSceneStylistCount(getter, 'commute'), 3);
-  assert.equal(getSceneStylistCount(getter, 'date'), 2);
-  assert.equal(getSceneStylistCount(getter, 'weekend'), 3);
-  assert.equal(getSceneStylistCount(getter, 'travel'), 3);
-  assert.equal(getSceneStylistCount(getter, 'newyear'), 3);
-
-  // 模拟另一标签页暂停 s1（通勤）与 s3（约会/过年）
-  current = current.map(entry => (entry.id === 's1' || entry.id === 's3'
-    ? { ...entry, status: 'suspended' }
-    : entry));
-
-  assert.equal(getSceneStylistCount(getter, 'date'), 1);
-  assert.equal(getSceneStylistCount(getter, 'newyear'), 2);
-  assert.equal(getSceneStylistCount(getter, 'commute'), 2);
-  assert.equal(getSceneStylistCount(current, 'weekend'), 3);
-  assert.equal(resolveStylistsList(null).length, 0);
 });
 
 test('stylist visual assets exist on disk, never reference removed linen, and stay stable across filter indices', () => {

@@ -26,20 +26,6 @@ export function getLookScene(id) {
   return ORDERED_SCENES.find(scene => scene.id === id) || ORDERED_SCENES[0];
 }
 
-export function resolveStylistsList(source) {
-  const list = typeof source === 'function' ? source() : source;
-  return Array.isArray(list) ? list : [];
-}
-
-export function countStylistsForScene(stylists, sceneId) {
-  return resolveStylistsList(stylists)
-    .filter(person => person.status === 'approved' && person.sceneIds?.includes(sceneId)).length;
-}
-
-export function getSceneStylistCount(source, sceneId) {
-  return countStylistsForScene(source, sceneId);
-}
-
 // 8 位示例搭配师各有一张平铺封面 assets/covers/<id>.webp，详情页两张副图是同一张封面的局部，不借别人的，也不借首页的。
 const STYLIST_VISUAL_PROFILES = {
   s1: {
@@ -140,7 +126,7 @@ export function getStylistGallery(person, index = 0) {
   }))];
 }
 
-function renderPanelInner(scene, gender, matchCount) {
+function renderPanelInner(scene, gender) {
   const photo = pickPhoto(scene.occasion, gender);
   const genderLabel = LOOK_GENDERS.find(item => item.id === photo.gender).label;
   const swatches = photo.colors.map(color =>
@@ -165,7 +151,8 @@ function renderPanelInner(scene, gender, matchCount) {
     '<ol class="look-ledger" aria-label="图中单品">' + items + '</ol>',
     '<div class="look-cta-row">',
     '<button type="button" class="look-filter-btn" data-filter-scene="' + esc(scene.id) + '">',
-    '看 ' + matchCount + ' 位擅长「' + esc(scene.label) + '」的搭配师 <span aria-hidden="true">→</span>',
+    // 不报人数：名录还会套上你选好的商圈等条件，全市的数对不上。
+    '按「' + esc(scene.label) + '」挑人 <span aria-hidden="true">→</span>',
     '</button>',
     '</div>',
     '</div>',
@@ -173,7 +160,8 @@ function renderPanelInner(scene, gender, matchCount) {
   ].join('');
 }
 
-export function renderLookbookMarkup(stylists = [], activeId = 'commute', activeGender = 'f') {
+// 第一个参数已经不用，留着是为了和缓存里的旧 home.mjs 对得上。
+export function renderLookbookMarkup(_stylists = [], activeId = 'commute', activeGender = 'f') {
   const active = getLookScene(activeId);
   const tabs = ORDERED_SCENES.map(scene => {
     const selected = scene.id === active.id;
@@ -208,18 +196,17 @@ export function renderLookbookMarkup(stylists = [], activeId = 'commute', active
     '</div>',
     '</div>',
     '<div id="look-panel" class="look-panel" role="tabpanel" aria-labelledby="look-tab-' + esc(active.id) + '">',
-    renderPanelInner(active, activeGender, countStylistsForScene(stylists, active.id)),
+    renderPanelInner(active, activeGender),
     '</div>',
     '</section>',
   ].join('');
 }
 
-export function mountLookbook(container, { stylists = [], getStylists, onSelectScene, onSelectGender, initialScene = 'commute', initialGender = 'f' } = {}) {
+export function mountLookbook(container, { onSelectScene, onSelectGender, initialScene = 'commute', initialGender = 'f' } = {}) {
   if (!container) return { setScene() {}, refresh() {}, destroy() {} };
   const tabs = [...container.querySelectorAll('[data-scene-tab]')];
   const genderButtons = [...container.querySelectorAll('[data-look-gender]')];
   const panel = container.querySelector('#look-panel');
-  const readStylists = () => resolveStylistsList(getStylists || stylists);
   let activeSceneId = getLookScene(initialScene).id;
   let activeGender = initialGender;
 
@@ -228,15 +215,6 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
     button?.addEventListener('click', () => {
       onSelectScene?.(scene);
     });
-  };
-
-  const updateFilterButtonCount = () => {
-    const scene = getLookScene(activeSceneId);
-    const button = panel?.querySelector('[data-filter-scene]');
-    if (!button) return;
-    const count = countStylistsForScene(readStylists(), scene.id);
-    button.dataset.filterScene = scene.id;
-    button.innerHTML = '看 ' + count + ' 位擅长「' + esc(scene.label) + '」的搭配师 <span aria-hidden="true">→</span>';
   };
 
   const applyScene = (sceneId, { focusTab = false } = {}) => {
@@ -251,7 +229,7 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
     if (panel) {
       panel.setAttribute('aria-labelledby', 'look-tab-' + scene.id);
       panel.classList.remove('is-switching');
-      panel.innerHTML = renderPanelInner(scene, activeGender, countStylistsForScene(readStylists(), scene.id));
+      panel.innerHTML = renderPanelInner(scene, activeGender);
       void panel.offsetWidth;
       panel.classList.add('is-switching');
       bindFilterButton(scene);
@@ -297,7 +275,8 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
 
   return {
     setScene: sceneId => applyScene(sceneId),
-    refresh: () => updateFilterButtonCount(),
+    // 没有要刷新的内容了；缓存里的旧 home.mjs 还会调用，先留着。
+    refresh() {},
     destroy() {
       tabs.forEach(tab => {
         tab.removeEventListener('click', onTabClick);

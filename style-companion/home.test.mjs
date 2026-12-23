@@ -256,7 +256,7 @@ test('the app only loads after the browser check, so an old browser never touche
   assert.match(html, /id="boot-status" role="status"><\/p>/, '停用脚本时不能一直说正在打开');
   assert.doesNotMatch(html.match(/<script>([\s\S]*?)<\/script>/)[1], /=>|\blet\b|\bconst\b|`|\?\./, '老浏览器读不了新写法');
   const fine = boot();
-  assert.deepEqual(fine.scripts.map(node => [node.type, node.src]), [['module', './app.mjs']]);
+  assert.deepEqual(fine.scripts.map(node => [node.type, node.src]), [['module', './app.mjs?v=3']]);
   assert.match(fine.status.textContent, /正在打开/);
   for (const missing of ['noModule', 'structuredClone', 'hasOwn']) {
     const old = boot({ missing });
@@ -346,6 +346,52 @@ test('picking an occasion keeps the chosen area, says nobody fits, and only wide
   assert.equal(countText(0, picked, null), '0 位符合');
   const onScene = read('home.mjs').split('onSelectScene(scene) {')[1].split('\n    },')[0];
   assert.doesNotMatch(onScene, /reset\(|area/, '点示例场合不能动其他筛选');
+});
+
+test('a long pasted keyword can wrap in the empty result instead of widening the page', () => {
+  const query = 'abcdefghij'.repeat(12);
+  assert.ok(emptyMarkup({ query, area: '北京路', scene: '', style: '', language: '', time: '' }, null, 0).includes(query), '关键词要完整显示');
+  assert.match(read('theme.css'), /\n\.empty p \{[^}]*overflow-wrap: anywhere/);
+});
+
+test('after filters are cleared or widened, focus moves only through the helper that keeps it on screen', () => {
+  const code = read('home.mjs');
+  const helper = code.match(/const focusInView = [\s\S]*?\n  \};/)[0];
+  assert.match(helper, /prefers-reduced-motion: reduce/);
+  assert.ok(helper.indexOf('scrollIntoView') < helper.indexOf('focus('));
+  assert.doesNotMatch(code, /results-heading'\)\?\.focus/, '不能只移焦点不滚动');
+  for (const id of ['widen-area', 'clear-plan', 'clear-scene-filter']) {
+    assert.match(code.split("$('#" + id + "')")[1].split('};')[0], /filter\(\);\s*focusInView\(/, id);
+  }
+});
+
+test('modules cached from the last release still work with the new page', () => {
+  // 入口带版本号，不会命中旧的 app.mjs；别的模块不能再导入它，否则会跑两份。
+  assert.match(read('index.html'), /bootApp\.src = '\.\/app\.mjs\?v=\d+'/);
+  const modules = fs.readdirSync(new URL('.', import.meta.url)).filter(name => name.endsWith('.mjs') && !name.endsWith('.test.mjs'));
+  for (const name of modules) assert.doesNotMatch(read(name), /(?:from|import)\s*\(?\s*['"]\.\/app\.mjs/, name);
+  // 旧 looks.mjs 的返回值没有 band。
+  assert.match(read('home.mjs'), /visual\.band\?\.length/);
+});
+
+test('the occasion button does not promise a number the kept filters would change', () => {
+  const html = renderLookbookMarkup(seedStylists, 'commute', 'f');
+  const label = plain(html.match(/<button[^>]*data-filter-scene[\s\S]*?<\/button>/)[0]);
+  assert.match(label, /按「通勤」挑人/);
+  assert.doesNotMatch(label, /\d|位/);
+});
+
+test('a chosen time slot keeps its own colors under the mouse', () => {
+  const hover = read('theme.css').match(/\n(\.slot-option:hover[^{]*)\{/)[1];
+  assert.match(hover, /:not\(:has\(> input:checked\)\)/);
+  assert.match(hover, /:not\(\.is-selected\)/);
+});
+
+test('a fresh link to the directory is scrolled to, while refresh and back are left to the browser', () => {
+  const app = read('app.mjs');
+  const fresh = app.indexOf('const freshEntry = history.state?.scNavId == null;');
+  assert.ok(fresh > 0 && fresh < app.indexOf('history.replaceState({ ...(history.state || {}), scNavId: currentNavId }'), '要在写入标记之前判断');
+  assert.match(app, /\nrender\(\);\nif \(freshEntry && isAnchorPath\(location\.hash\.slice\(1\)\)\) \{/);
 });
 
 test('the skip link sits above the sticky demo line', () => {

@@ -96,7 +96,8 @@
       bootStatus.textContent = '正在打开搭配师名录…';
       var bootApp = document.createElement('script');
       bootApp.type = 'module';
-      bootApp.src = './app.mjs';
+      // 网页文件会缓存 10 分钟。改了 app.mjs 就换这个版本号，免得新页面配上旧脚本。
+      bootApp.src = './app.mjs?v=3';
       bootApp.onload = bootReady;
       bootApp.onerror = bootLost;
       document.body.appendChild(bootApp);

@@ -224,7 +224,7 @@ export function stylistCard(person, index, sceneId = '') {
     '<span class="look-mark" aria-hidden="true">' + esc(visual.mark) + '</span>',
     coverMarkup(visual, ' loading="lazy"'),
     '</div>',
-    visual.band.length ? '<div class="look-band" aria-hidden="true">' + visual.band.map(color => '<i style="background:' + esc(color) + '"></i>').join('') + '</div>' : '',
+    visual.band?.length ? '<div class="look-band" aria-hidden="true">' + visual.band.map(color => '<i style="background:' + esc(color) + '"></i>').join('') + '</div>' : '',
     '<figcaption class="look-plate-caption">' + esc(visual.caption) + '</figcaption>',
     '</figure>',
     '<div class="stylist-card-body">',
@@ -329,7 +329,7 @@ export function home(ctx) {
       if (sceneSelect) sceneSelect.value = '';
       syncSceneStorage(storage, '');
       filter();
-      (sceneSelect?.getClientRects().length ? sceneSelect : $('#results-heading'))?.focus({ preventScroll: true });
+      focusInView(sceneSelect?.getClientRects().length ? sceneSelect : $('#results-heading'));
     };
   };
 
@@ -350,16 +350,17 @@ export function home(ctx) {
     if (widen) widen.onclick = () => {
       activeForm.elements.area.value = '';
       filter();
-      $('#results-heading')?.focus({ preventScroll: true });
+      focusInView($('#results-heading'));
     };
   };
 
-  const goToDirectory = () => {
-    const target = $('#results-heading');
+  // 焦点移到哪，那里就要在屏幕上。已经看得见时 nearest 不会滚动。
+  const focusInView = (target, block = 'nearest') => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-    target?.focus?.({ preventScroll: true });
+    target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block });
+    target?.focus({ preventScroll: true });
   };
+  const goToDirectory = () => focusInView($('#results-heading'), 'start');
 
   // 方案提示和三张价格卡的选中状态一起更新。
   const renderPlan = () => {
@@ -376,7 +377,7 @@ export function home(ctx) {
       planChoice.clear();
       renderPlan();
       filter();
-      $('#results-heading')?.focus({ preventScroll: true });
+      focusInView($('#results-heading'));
     };
   };
   $('#service-overview').addEventListener('click', event => {
@@ -407,11 +408,9 @@ export function home(ctx) {
   const destroyServiceOverview = mountServiceOverview($('#service-overview'));
   const destroySampleCards = mountSampleCards($('#sample-cards-grid'));
   const lookbook = mountLookbook($('#lookbook'), {
-    stylists: currentCtx.state.stylists,
     initialScene: initialLookScene,
     initialGender: initialLook,
     onSelectGender: look => writeSavedLook(storage, look),
-    getStylists: () => currentCtx.state.stylists,
     onSelectScene(scene) {
       const activeForm = $('#filters');
       activeForm.elements.scene.value = scene.id;
@@ -428,13 +427,12 @@ export function home(ctx) {
     lookbook.destroy();
   });
 
-  // 原地刷新首屏价格、方案三档价格、场景人数与列表，不销毁丝绸上下文，也不出现搭配师到手金额。
+  // 原地刷新首屏价格、方案三档价格与列表，不销毁丝绸上下文，也不出现搭配师到手金额。
   ctx.onRefresh?.(nextCtx => {
     currentCtx = nextCtx;
     updateHeroPrice($('#hero-stage'), currentCtx.state.config);
     updateServicePlanPrices($('#service-overview'), currentCtx.state.config);
     $('#directory-price').textContent = directoryPrice(currentCtx.state.config);
-    lookbook.refresh();
     renderPlan();
     filter();
   });
