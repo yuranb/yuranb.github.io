@@ -229,7 +229,7 @@ function resolveView(path) {
 }
 
 function updateNav(path, viewName) {
-  const links = ctx.role === 'customer' ? [['home', '寻找搭配师'], ['orders', '我的订单']]
+  const links = ctx.role === 'customer' ? [['home', '找搭配师'], ['orders', '我的订单']]
     : ctx.role === 'stylist' ? [['desk', '接单台'], ['apply', '入驻申请']] : [['admin', '管理概览']];
   $('#nav').innerHTML = links.map(([target, text]) => {
     const href = skin && target === 'home' ? skin.home + skin.anchor : '#' + target;

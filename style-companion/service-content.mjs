@@ -14,7 +14,7 @@ export const OCCASIONS = [
 
 // short 用在预约和订单里：那里“全面形象分析”只指 3 小时的方案，单选这一项就叫“形象分析”。
 export const SERVICES = [
-  { id: 'analysis', label: '全面形象分析', short: '形象分析', desc: '约满 3 小时，连服装搭配一起选，给你颜色和版型建议，再搭两套。' },
+  { id: 'analysis', label: '全面形象分析', short: '形象分析', desc: '约满 3 小时，同时选形象分析和服装搭配，搭配师会给你颜色和版型建议，再搭两套。' },
   { id: 'hair', label: '发型建议', desc: '推荐长度、刘海和发色。只给建议，不剪不染。' },
   { id: 'outfit', label: '服装搭配', desc: '进店一件件试，说清楚为什么合适。' },
   { id: 'shoes', label: '鞋子', desc: '按场合和要走多少路来选，顺便把裤长、裙长配好。' },
@@ -25,14 +25,14 @@ export const SERVICES = [
 export const SERVICE_STEPS = [
   { title: '先说说你的情况', text: '选时间、商场、场合和想做什么。身高、预算可以空着。' },
   { title: '见面聊清楚', text: '在约好的商场见面。搭配师对着你的资料，再问问平时怎么穿、最想改变什么。' },
-  { title: '从头到脚搭一遍', text: '你选了什么就做什么：聊发型、进店试衣服、挑鞋包。买不买由你。' },
-  { title: '带走一张形象卡片', text: '你选的几项都写在一页上。约 3 小时的全面形象分析，另给颜色、版型和第二套。' },
+  { title: '从头到脚搭一遍', text: '按你选的项目，聊发型、试衣服或挑鞋包。' },
+  { title: '带走一张形象卡片', text: '你选的几项都写在一张形象卡片上。' },
 ];
 
 // core 是这一档的核心服务，少一项就不再叫这个名字，改叫“自定义”。
 // 只建议时长，价格一律用现有的 price(hours, config) 计算，不在这里写金额。
 export const PLANS = [
-  { id: 'focus', hours: 1, title: '只挑一两件', text: '比如挑一件外套，或者给一条裙子配鞋和包。', services: ['outfit'], core: ['outfit'] },
+  { id: 'focus', hours: 1, title: '只挑一两件', text: '比如挑一件外套，或者一条裙子。想配鞋和包，预约时勾上。', services: ['outfit'], core: ['outfit'] },
   { id: 'full', hours: 2, title: '从头到脚搭一套', text: '围绕一个场合，把发型建议、衣服、鞋、包和配饰配齐。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['hair', 'outfit', 'shoes'] },
   { id: 'image', hours: 3, title: '全面形象分析', text: '给你颜色和版型建议，再搭两套衣服。', services: ['analysis', 'hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['analysis', 'outfit'] },
 ];
@@ -62,7 +62,7 @@ export const PROFILE_COPY = {
   more: '再多说一点（选填）',
   moreReason: '尺码更准，见面也省时间',
   avoidPlaceholder: '例如：不穿高跟鞋，不喜欢太紧的。',
-  sizePlaceholder: '例如：上衣 M，裤子 28，鞋 38',
+  sizePlaceholder: '上衣 M，鞋 38',
 };
 
 // 形象卡片：搭配师填写，客户在订单里查看。

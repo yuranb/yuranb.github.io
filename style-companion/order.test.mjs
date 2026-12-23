@@ -882,7 +882,7 @@ test('a control under the sticky preview is scrolled clear, one outside it is le
 });
 
 test('plan wording promises only what the card checks', () => {
-  assert.equal(SERVICE_STEPS[3].text, '你选的几项都写在一页上。约 3 小时的全面形象分析，另给颜色、版型和第二套。');
+  assert.equal(SERVICE_STEPS[3].text, '你选的几项都写在一张形象卡片上。');
   assert.doesNotMatch(JSON.stringify([PLANS, SERVICE_STEPS]), /不同场合/);
 });
 
