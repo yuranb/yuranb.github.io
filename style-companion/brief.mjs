@@ -181,10 +181,15 @@ const photoLooks = {
 
 const cardPhotos = [...OUTFIT_PHOTOS, ...WARM_TRAVEL];
 
+// 首页把冷热写在补充说明开头，有没有句号都认。开头没写的，备注里说到热天、又没提冷，也按热天。
+function isWarmTrip(note = '') {
+  const opening = note.match(/^\s*([热冷])天旅行/);
+  return opening ? opening[1] === '热' : /热天|天热/.test(note) && !note.includes('冷');
+}
+
 export function samplePhotos({ occasion, gender, note }) {
   const source = ['wedding', 'interview'].includes(occasion) ? 'commute' : occasion;
-  // 只认问答页放在开头的选项，避免把自由备注里的转述当成客户选择。
-  const photos = pickPhoto(source, gender, /^热天旅行(?:。|$)/.test(note));
+  const photos = pickPhoto(source, gender, isWarmTrip(note));
   return Array.isArray(photos) ? photos : [photos];
 }
 

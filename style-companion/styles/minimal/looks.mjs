@@ -78,7 +78,7 @@ export const LOOKS = {
     女: outfit({ inner: 'tee', shoes: 'mary', bottom: 'satin', outer: 'cardigan', jewel: 'necklace', bag: 'minibag' }, ['bottom', 'outer', 'bag'],
       [['裙子有光泽，上衣就穿简单。', 'bottom inner'], ['包和鞋都用红色，其余收着。', 'bag shoes']], '刘海别太厚，露一点额头。'),
     男: outfit({ inner: 'tee', shoes: 'boots', hat: 'glasses', bottom: 'jeans-dark', outer: 'overshirt', jewel: 'watch' }, ['outer', 'bottom', 'inner'],
-      [['麂皮衬衫当外套，不会太隆重。', 'outer'], ['里面白 T，干净最要紧。', 'inner']], '提前三天剪头发，别当天剪。'),
+      [['麂皮衬衫当外套，不会太隆重。', 'outer'], ['里面白 T，干净最要紧。', 'inner']], '要剪就提前三天，太短先留着。'),
   },
   wedding: {
     ground: '#F4B98E', ink: '#25130A',

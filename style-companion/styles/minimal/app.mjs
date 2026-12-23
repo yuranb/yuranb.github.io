@@ -121,6 +121,7 @@ function answer(key, value) {
   const same = Object.hasOwn(answers, key) ? JSON.stringify(answers[key]) === JSON.stringify(value) : value === undefined;
   if (same) return;
   answers[key] = value;
+  if (key === 'occasion') delete answers.unsure;
   if (key === 'style') delete answers.styles;
   if (key === 'services') delete answers.hours;
   touched.add(key);
@@ -131,9 +132,9 @@ function answer(key, value) {
 const QUESTIONS = [
   { key: 'occasion', ask: '这身穿去哪？', type: 'one', options: PLACES.map(item => [item.id, item.label]) },
   { key: 'gender', ask: '你的性别是？', hint: '可以跳过。用来选示意图，搭配师接单后也能看到。', type: 'one', options: GENDERS.map(value => [value, value]) },
-  { key: 'age', ask: '哪个年龄段？', hint: '可以跳过。填了会显示在预览上，不影响搭配。', type: 'one', options: AGE_RANGES.map(value => [value, value]) },
-  { key: 'height', ask: '你多高？', hint: '拖动软尺。裤长、裙长按它来说。', type: 'ruler', min: 140, max: 200, start: 165, unit: 'cm' },
-  { key: 'weight', ask: '体重呢？', hint: '可以跳过，不会写进卡片。选尺码时用得上。', type: 'ruler', min: 35, max: 120, start: 58, unit: 'kg' },
+  { key: 'age', ask: '哪个年龄段？', hint: '可以跳过。会写在卡片顶部，不影响搭配。', type: 'one', options: AGE_RANGES.map(value => [value, value]) },
+  { key: 'height', ask: '你多高？', hint: '拖动软尺。裤长、裙长按它来说。', type: 'ruler', min: 120, max: 220, start: 165, unit: 'cm' },
+  { key: 'weight', ask: '体重呢？', hint: '可以跳过，不写进卡片，接单后搭配师选尺码才看得到。', type: 'ruler', min: 30, max: 200, start: 58, unit: 'kg' },
   { key: 'style', ask: '喜欢哪一种？', hint: '合适的话，会换掉桌上一件。', type: 'one', options: STYLES.map(value => [value, value]) },
   { key: 'services', ask: '想让我们帮什么？', hint: '可以多选。', type: 'many', options: SERVICES.map(item => [item.id, item.label]) },
   { key: 'budget', ask: '买衣服花多少？', hint: '不含我们的服务费。', type: 'one', options: GOODS_BUDGETS.map(value => [value, value]) },
@@ -146,10 +147,10 @@ const heard = {
   occasion: value => value ? placeFor(value).label + '，好。' : '还没想好也行。',
   gender: value => value === '女' || value === '男' ? '好，先看' + value + '装。' : '好，先看不分男女的。',
   age: value => value ? '记下了。' : '不说也行。',
-  height: value => value ? value + ' cm，长短有数了。' : '不说也行，裤长试穿再看。',
+  height: value => value ? value + ' cm，长短有数了。' : '不说也行，长短试穿再看。',
   weight: value => value ? '好，尺码见面再试。' : '不说也行，见面再试。',
   style: value => !value || value.startsWith('说不清') ? '说不清很正常，我们帮你找。' : value + '，好。',
-  services: value => value?.length ? '好，记下了。' : '那就都看看。',
+  services: value => value?.length ? '好，记下了。' : '先看发型、衣服和鞋包配饰，形象分析另选。',
 };
 
 function reply(index) {
@@ -181,8 +182,8 @@ function show(index, from, still = false) {
   const answered = Object.hasOwn(answers, question.key) && answers[question.key] !== undefined;
   const foot = el('div', { className: 'foot' });
   const back = el('button', { type: 'button', className: 'text-button', textContent: detour ? '看这一套' : index ? '上一句' : '回到开头', onclick: () => index || detour ? show(index - 1) : opening() });
-  // 答过的再走到这里，“下一句”留着原来的，“不说了”才清掉。
-  const skip = el('button', { type: 'button', className: 'text-button', textContent: answered ? '不说了' : '跳过', onclick: event => next(question.type === 'many' ? [] : undefined, event) });
+  // 答过的再走到这里，“下一句”留着原来的，“清掉这题”才清掉。
+  const skip = el('button', { type: 'button', className: 'text-button', textContent: answered ? '清掉这题' : '跳过', onclick: event => next(question.type === 'many' ? [] : undefined, event) });
   const keep = answered && !detour && question.type === 'one' ? el('button', { type: 'button', className: 'text-button', textContent: '下一句', onclick: event => show(index + 1, middle(event.currentTarget)) }) : null;
 
   if (question.type === 'one') {
@@ -205,7 +206,7 @@ function show(index, from, still = false) {
     const done = el('button', { type: 'button', className: 'main-button', onclick: () => next(picked()) });
     const label = () => {
       const usual = planFor(picked()).hours, time = '约 ' + (answers.hours || usual) + ' 小时';
-      done.textContent = !chosen.size ? '都看看，' + time : (withCore(picked()).length > chosen.size ? '含服装搭配' : '就这' + '一两三四五六'[chosen.size - 1] + '样') + '，' + time;
+      done.textContent = !chosen.size ? '先搭一整套，' + time : (withCore(picked()).length > chosen.size ? '含服装搭配' : '就这' + '一两三四五六'[chosen.size - 1] + '样') + '，' + time;
       // 时长在预约页另外改过，这里给一条改回来的路。
       shorter.hidden = !answers.hours || answers.hours === usual;
       shorter.textContent = '改成约 ' + usual + ' 小时';
@@ -354,7 +355,7 @@ function finish(still = false) {
   const heading = el('h1', { className: 'ask', id: 'ask', tabIndex: -1, textContent: '搭好了。' });
   pane.replaceChildren(
     heading,
-    el('p', { className: 'lead' }, '截图就能带走。', el('br'), '想试上身，约 ' + hours + ' 小时，', priced(hours), '。'),
+    el('p', { className: 'lead' }, '先看个大概，截图就能带走。', el('br'), '逛完那张，由搭配师按你来写。', el('br'), '想试上身，约 ' + hours + ' 小时，', priced(hours), '。'),
     el('div', { className: 'foot' },
       go,
       el('button', { type: 'button', className: 'text-button', textContent: '改答案', onclick: () => show(QUESTIONS.length - 1) }),
@@ -389,7 +390,7 @@ function fillPrices() {
 
 function fillAnswers() {
   const short = {
-    analysis: '选形象分析和服装搭配，约满 3 小时，就能拿到颜色、版型建议和两套搭配。', hair: '给长度、刘海和发色的建议，不剪不染。', outfit: '陪你进店试，说清楚为什么合适。',
+    analysis: '选 3 小时那档，给你颜色和版型建议，再搭两套。', hair: '给长度、刘海和发色的建议，不剪不染。', outfit: '陪你进店试，说清楚为什么合适。',
     shoes: '看场合和路程，顺便配好裤长。', bags: '颜色配得上，东西装得下。', accessories: '挑一两件就够。',
   };
   const things = { analysis: 'swatches', hair: 'comb', outfit: 'shirt', shoes: 'loafer', bags: 'minibag', accessories: 'necklace' };
@@ -408,7 +409,7 @@ function fillAnswers() {
     el('div', { className: 'plan-text' }, el('h3', { textContent: plan.title }), el('p', { textContent: plan.text })))));
   $('plan-note').textContent = PLAN_NOTE;
 
-  const steps = ['选场合，填几句。不想说的空着。', '在约好的商场见，再问问平时怎么穿。', '发型给建议，衣服鞋子进店试。买不买你定。', '你选的几项，逛完都写在形象卡片上。'];
+  const steps = ['选场合，填几句。不想说的空着。', '在约好的商场见，再问问平时怎么穿。', '按你选的项目，聊发型、试衣服或挑鞋包。买不买你定。', '你选的几项，逛完都写在形象卡片上。'];
   $('steps').append(...SERVICE_STEPS.map((item, index) => el('li', {}, el('h3', { textContent: item.title }), el('p', { textContent: steps[index] }))));
 
   for (const scene of [{ id: '', label: '全部' }, ...SCENES]) {
@@ -465,7 +466,7 @@ function showPeople(scene) {
   });
   open(rows[0]);
   $('people').replaceChildren(...rows);
-  $('count').textContent = scene ? '这个场合有 ' + shown.length + ' 位。' : '一共 ' + shown.length + ' 位，点开看看。';
+  $('count').textContent = scene ? '这个场合有 ' + shown.length + ' 位，没按预算筛。' : '一共 ' + shown.length + ' 位，点开看看。';
   for (const button of $('filters').children) button.setAttribute('aria-pressed', String(button.dataset.id === scene));
 }
 

@@ -83,7 +83,11 @@ test('the warm travel choice selects matching summer photos, reasons and wearing
     const html = renderSheet({ hours: 3, brief: b, sheet, imagePlan: plan, endedAt: 1 }, 'customer');
     assert.ok(html.includes(photo.src) && html.includes(sheet.summary) && html.includes(sheet.detail));
     assert.doesNotMatch(html, /羽绒|雪地靴|保暖|针织帽/);
-    for (const note of ['', '冷天旅行。', '上次是热天旅行。']) {
+    for (const note of ['热天旅行', '热天旅行，想凉快', '热天旅行。酒店冷气足', '这次是热天旅行。希望凉快一点。', '那边天热']) {
+      const warm = { ...b, note };
+      assert.equal(matchingPhoto(warm, exampleSheet(warm).look).id, 'travel-' + suffix + '-warm', note);
+    }
+    for (const note of ['', '冷天旅行。', '冷天旅行', '冷天旅行。上次去的是热天', '上次热天去的，这次冷', '左肩容易滑']) {
       const cold = { ...b, note };
       assert.equal(matchingPhoto(cold, exampleSheet(cold).look).id, 'travel-' + suffix);
     }
