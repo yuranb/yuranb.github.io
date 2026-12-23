@@ -33,7 +33,7 @@ export const SERVICE_STEPS = [
 // 只建议时长，价格一律用现有的 price(hours, config) 计算，不在这里写金额。
 export const PLANS = [
   { id: 'focus', hours: 1, title: '只挑一两件', text: '比如挑一件外套，或者一条裙子。想配鞋和包，预约时勾上。', services: ['outfit'], core: ['outfit'] },
-  { id: 'full', hours: 2, title: '从头到脚搭一套', text: '默认包含发型建议、衣服、鞋包和配饰，可在下方增减。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['hair', 'outfit', 'shoes'] },
+  { id: 'full', hours: 2, title: '从头到脚搭一套', text: '默认有发型建议、衣服、鞋包和配饰，下面可以改。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['hair', 'outfit', 'shoes'] },
   { id: 'image', hours: 3, title: '全面形象分析', text: '给你颜色和版型建议，再搭两套衣服。', services: ['analysis', 'hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['analysis', 'outfit'] },
 ];
 const hasCore = (plan, services) => plan.core.every(id => services.includes(id));
