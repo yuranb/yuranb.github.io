@@ -356,7 +356,7 @@ function imageCard({ brief, sheet, imagePlan }) {
     looks.push({
       tab: [first ? '第一套' : '第二套', place].filter(Boolean).join(' · '), photo, look,
       note: photo ? [first && borrowingNote(brief, photo), 'AI 示意图'].filter(Boolean).join(' · ') : DRAWN_NOTE,
-      label: first || !isBlank(imagePlan.secondSummary),
+      label: first || (Boolean(sheet.look) && !isBlank(imagePlan.secondSummary)),
       lead: first ? sheet.summary : isBlank(imagePlan.secondSummary) ? photo?.title || pieces(photo, look) : imagePlan.secondSummary,
       rows: first ? [[label('extras'), sheet.extras]] : [],
     });
