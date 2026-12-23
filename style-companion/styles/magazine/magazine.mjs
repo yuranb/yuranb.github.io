@@ -290,7 +290,7 @@ choose(answers.occasion?.scene || 'all'); addEventListener('resize', () => { if 
 const NEED = { focus: ['只挑', '一两件'], full: ['想', '整套配齐'], image: ['想弄清自己', '适合什么'] };
 for (const item of PLANS) $('plans').append(el('li', { className: 'plan' },
   el('h3', {}, ...(NEED[item.id] || [item.title]).map((text, i) => i === 1 ? el('b', { textContent: text }) : text)),
-  el('p', { className: 'plan-text' }, item.title === (NEED[item.id] || [item.title]).join('') ? null : el('b', { textContent: item.title }), item.text),
+  el('p', { className: 'plan-text' }, item.title === (NEED[item.id] || [item.title]).join('') ? null : el('b', { textContent: item.title }), item.text.replace('下面可以改', '预约时可以改')),
   el('div', { className: 'plan-price' }, el('span', { className: 'num', textContent: yuan(item.hours) }),
     el('button', { type: 'button', className: 'plan-pick', 'data-plan': item.id, onclick: () => pickPlan(item) }))));
 /* 3 小时那档给两套。两张示意图摆在一起说清各自什么时候穿，点哪套看哪套 */
