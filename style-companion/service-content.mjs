@@ -1,0 +1,77 @@
+// 服务内容与客户资料的唯一文案来源：首页、预约表单、订单和建议单都从这里取。
+// 演示内容，人物与案例均为虚构。
+
+export const OCCASIONS = [
+  { id: 'daily', label: '日常', scene: 'weekend', hint: '例如：平时上课或带娃，想穿得省事又不邋遢。' },
+  { id: 'commute', label: '上班通勤', scene: 'commute', hint: '例如：公司不要求正装，但常要见客户。' },
+  { id: 'travel', label: '旅行', scene: 'travel', hint: '例如：去哪里、玩几天、当地冷不冷、想拍什么样的照片。' },
+  { id: 'newyear', label: '过年', scene: 'newyear', hint: '例如：回老家见长辈，还是和朋友聚会；想不想穿红色。' },
+  { id: 'date', label: '约会', scene: 'date', hint: '例如：吃饭还是看展，想显得正式一点还是随意一点。' },
+  { id: 'wedding', label: '参加婚礼', scene: 'date', hint: '例如：室内还是户外、对着装有没有要求。' },
+  { id: 'interview', label: '面试', scene: 'commute', hint: '例如：什么行业、线上还是现场。' },
+  { id: 'other', label: '其他', scene: '', hint: '请说说是什么场合。' },
+];
+
+export const SERVICES = [
+  { id: 'analysis', label: '全面形象分析', desc: '看肤色、脸型、身形比例和平时习惯，找出适合你的颜色、版型和风格方向。' },
+  { id: 'hair', label: '发型建议', desc: '结合脸型、发量和你愿意花多少时间打理，推荐长度、刘海和发色。只给建议，不剪不染。' },
+  { id: 'outfit', label: '服装搭配', desc: '上衣、下装、外套或裙子，陪你在店里试，说清楚为什么合适。' },
+  { id: 'shoes', label: '鞋子', desc: '按场合和要走多少路来选，顺便把裤长、裙长配好。' },
+  { id: 'bags', label: '包和帽子', desc: '大小、颜色跟整套衣服配得上，也装得下你要带的东西。' },
+  { id: 'accessories', label: '配饰', desc: '项链、手链、耳饰、腰带、围巾，挑一两件点睛，不堆砌。' },
+];
+
+export const SERVICE_STEPS = [
+  { title: '先说说你的情况', text: '选好场合，填身高、体重、年龄段、喜欢的风格和预算。不想说的可以空着。' },
+  { title: '见面聊清楚', text: '在约好的商场见面。搭配师对着你的资料，再问问平时怎么穿、最想改变什么。' },
+  { title: '从头到脚搭一遍', text: '发型给建议，衣服和鞋子进店试，再配上包、帽子和首饰。买不买由你决定。' },
+  { title: '拿到形象建议单', text: '适合的颜色、版型、发型和这次的搭配都写下来，以后自己买也用得上。' },
+];
+
+// 只建议时长，价格一律用现有的 price(hours, config) 计算，不在这里写金额。
+export const PLANS = [
+  { id: 'focus', hours: 1, title: '解决一件事', text: '比如挑一件外套，或者给一条裙子配鞋和包。', services: ['outfit'] },
+  { id: 'full', hours: 2, title: '从头到脚搭一套', text: '围绕一个场合，把发型建议、衣服、鞋、包和配饰配齐。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'] },
+  { id: 'image', hours: 3, title: '全面形象分析', text: '先做形象分析，再搭两套不同场合的衣服。', services: ['analysis', 'hair', 'outfit', 'shoes', 'bags', 'accessories'] },
+];
+export const PLAN_NOTE = '时长是建议，能试几套要看商场和当天情况。服务费不含商品，也不保证一定买到。';
+
+export const GENDERS = ['女', '男', '其他'];
+export const AGE_RANGES = ['18–24 岁', '25–34 岁', '35–44 岁', '45–54 岁', '55 岁以上'];
+export const STYLES = ['简约', '休闲', '优雅', '甜美', '运动', '复古', '街头', '新中式', '说不清，帮我找'];
+export const GOALS = ['显高', '显精神', '更成熟', '更年轻', '更正式', '更随意', '好打理'];
+export const GOODS_BUDGETS = ['300 元以内', '300–800 元', '800–1500 元', '1500 元以上', '先逛再说'];
+
+export const PROFILE_COPY = {
+  title: '说说你的情况',
+  lead: '填得越清楚，见面越省时间。带 * 的必填，其余可以不填。',
+  privacy: '身高、体重、年龄段和性别，搭配师接单后才能看到，订单取消或拒单后不再显示。演示版只存在你自己的浏览器里，请勿填写姓名和联系方式。',
+  avoidPlaceholder: '例如：不穿高跟鞋，不喜欢太紧的。',
+  sizePlaceholder: '例如：上衣 M，裤子 28，鞋 38',
+};
+
+// 形象建议单：搭配师填写，客户在订单里查看。
+export const PLAN_SHEET_FIELDS = [
+  { id: 'analysis', label: '整体分析', service: null, placeholder: '适合的颜色、版型和风格方向，以及原因。' },
+  { id: 'hair', label: '发型建议', service: 'hair', placeholder: '长度、刘海、发色和打理方法。' },
+  { id: 'outfit', label: '服装搭配', service: 'outfit', placeholder: '上衣、下装、外套怎么配。' },
+  { id: 'shoes', label: '鞋子', service: 'shoes', placeholder: '鞋型、颜色和尺码提醒。' },
+  { id: 'bags', label: '包和帽子', service: 'bags', placeholder: '大小、颜色和用法。' },
+  { id: 'accessories', label: '配饰', service: 'accessories', placeholder: '戴什么，什么不用戴。' },
+  { id: 'next', label: '以后怎么买', service: null, optional: true, placeholder: '下次先添什么，哪些不用再买。' },
+];
+
+export const SAMPLE_SHEET = {
+  badge: '示例建议单 · 人物虚构',
+  title: '第一次去哈尔滨，玩五天',
+  facts: ['旅行', '女', '25–34 岁', '162 cm', '喜欢简约', '商品预算 800–1500 元'],
+  sheet: {
+    analysis: '平时穿得偏宽松，上半身容易显厚。这次把厚度留给外套，里面穿薄而暖的，再把腰线提高一点。主色用燕麦色和深绿，靠近脸的地方少用灰色。',
+    hair: '帽子戴得久，扎低马尾最省事。想剪的话，到锁骨的长度比较合适，摘了帽子也容易理顺。',
+    outfit: '长款羽绒服，里面是贴身羊毛衫，下面配加绒直筒裤。进了室内脱掉外套，也是完整的一套。',
+    shoes: '防滑的厚底短靴，大半码，给厚袜子留位置。',
+    bags: '能盖住耳朵的针织帽，加一个斜挎小包，两只手都能空出来。',
+    accessories: '项链会被围巾挡住，这次不用戴。换一条颜色亮的围巾，拍照更好看。',
+    next: '羊毛衫和直筒裤回广州还能穿，配一件薄外套就行。下次先添一双平时走路的鞋。',
+  },
+};
