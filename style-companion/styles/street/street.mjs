@@ -140,7 +140,7 @@ const missing = (text) =>
   `<span class="no-photo"><img src="kick.svg" alt="" width="680" height="560"><b>${text}</b></span>`;
 function picture(id, { thumb = false } = {}) {
   const photo = photoOf(id);
-  const text = thumb ? '' : '实物图准备中';
+  const text = thumb ? '' : '搭配图准备中';
   return `<span class="photo">${
     photo
       ? `<img data-photo src="${new URL(photo.src, root)}" width="900" height="1200" alt="${thumb ? '' : photo.alt}">`
@@ -188,7 +188,7 @@ function lookCard(state, data) {
       photo
         ? `<ul class="colors" aria-label="这套的三个颜色">${photo.colors
             .slice(0, 3)
-            .map(({ name, hex }) => `<li><i style="background:${hex}"></i>${name}</li>`)
+            .map(({ label, hex }) => `<li><i style="background:${hex}"></i>${label}</li>`)
             .join('')}</ul>`
         : ''
     }</div>

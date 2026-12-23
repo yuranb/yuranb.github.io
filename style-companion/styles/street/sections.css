@@ -728,6 +728,9 @@ legend,
   height: 100%;
   object-fit: cover;
 }
+.card-main .photo {
+  aspect-ratio: 5/6;
+}
 .card-main > .photo:only-child {
   grid-column: 1/-1;
   aspect-ratio: 1;
@@ -851,6 +854,8 @@ legend,
   margin-top: 20px;
 }
 .duo button {
+  display: flex;
+  flex-direction: column;
   padding: 0 0 10px;
   border: 3px solid var(--ink);
   background: #fff;
@@ -861,7 +866,13 @@ legend,
 .duo button:hover {
   background: var(--acid);
 }
+.duo b {
+  width: 100%;
+  padding-inline: 6px;
+  text-wrap: balance;
+}
 .duo .photo {
+  width: 100%;
   border-width: 0 0 3px;
   margin-bottom: 10px;
 }
@@ -1275,7 +1286,13 @@ footer {
     gap: 10px;
   }
   .lines p {
-    font-size: 17px;
+    font-size: 16px;
+  }
+  .duo button {
+    font-size: 15px;
+  }
+  .card-top h3 {
+    font-size: min(6.3vw, 38px);
   }
   .zebra {
     gap: 16px;
