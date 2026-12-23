@@ -25,7 +25,7 @@
     <main id="main" class="talk" tabindex="-1">
       <section class="pane" id="pane" aria-live="off">
         <h1 class="ask" id="ask" tabindex="-1"><button type="button" class="swap" id="swap"><span id="swap-word">约会</span></button>穿什么？<br>找人帮你挑。</h1>
-        <p class="lead">广州搭配师陪你逛商场，<b><span data-hourly>…</span> 元/小时</b>，<span class="keep">衣服另付。</span><br>逛完给你一张形象卡片。</p>
+        <p class="lead">广州搭配师陪你逛商场，<b><span data-hours="1">…</span>/小时</b>，<span class="keep">衣服另付。</span><br>逛完给你一张形象卡片。</p>
         <button type="button" class="main-button" id="start">答 8 个问题，看一套</button>
         <p class="small both">男装女装都能搭。<button type="button" class="text-button" id="other-gender">看男装</button></p>
         <noscript><p class="small">问答和预约需要开启 JavaScript。</p></noscript>
@@ -45,7 +45,7 @@
 
     <section class="qa money" aria-labelledby="q-price">
       <h2 id="q-price">多少钱？</h2>
-      <p class="answer">一小时 <span data-hourly>…</span> 元。<br>买衣服的钱另算。</p>
+      <p class="answer">一小时 <span data-hours="1">…</span>。<br>买衣服的钱另算。</p>
       <div class="plans" id="plans"></div>
       <p class="note" id="plan-note"></p>
     </section>
@@ -53,7 +53,7 @@
     <section class="qa honest" aria-labelledby="q-cut">
       <h2 id="q-cut">头发太短，<br>还剪吗？</h2>
       <p class="big-answer">先别剪。</p>
-      <p class="after">先留到眉毛，留长了再设计。<br>该等的时候，我们会叫你等。</p>
+      <p class="after">等刘海长到眉毛，<br>再一起看怎么剪。</p>
       <img src="./img/comb.webp" alt="" loading="lazy" width="342" height="150">
     </section>
 
@@ -66,6 +66,13 @@
     <section class="qa who slim" id="who" aria-labelledby="q-who">
       <h2 id="q-who" tabindex="-1">谁陪我逛？</h2>
       <p class="answer">看哪句像你。</p>
+      <div class="mine" id="mine" hidden>
+        <p>你选好的，点哪条改哪条。</p>
+        <div class="mine-list" id="mine-list" role="group" aria-label="你选好的"></div>
+        <b id="mine-sum"></b>
+        <button type="button" class="text-button" id="mine-clear">重新来</button>
+      </div>
+      <p class="unsaved" id="unsaved" role="status" hidden>这次没能保存答案，预约时请再选一次。</p>
       <div class="pick" id="filters" role="group" aria-label="按场合筛选搭配师"></div>
       <p class="count" id="count" role="status"></p>
       <ul class="people" id="people"></ul>

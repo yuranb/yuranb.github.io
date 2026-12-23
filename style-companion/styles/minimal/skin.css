@@ -26,10 +26,12 @@ html[data-skin="minimal"] :is(p, dd) { text-wrap: pretty; }
 html[data-skin="minimal"] :is(h1, h2, h3, h4, legend, .brand, .hero-title) { font-family: var(--big); font-weight: 800; letter-spacing: -.03em; font-feature-settings: "palt"; text-wrap: balance; }
 html[data-skin="minimal"] :is(small, .subtle, .muted, .field-hint, .eyebrow, .section-eyebrow) { font-size: 14px; letter-spacing: 0; color: inherit; }
 html[data-skin="minimal"] body :is(.eyebrow, .section-eyebrow, main > .eyebrow, .application > .eyebrow) { font-size: 15px; font-weight: 400; letter-spacing: 0; }
-html[data-skin="minimal"] :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-html[data-skin="minimal"] [tabindex="-1"]:focus { outline: none; }
+/* 焦点框黑白两色叠着画，压在哪种底色上都看得见。 */
+html[data-skin="minimal"] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #17150F; }
+html[data-skin="minimal"] [tabindex="-1"]:focus { outline: none; box-shadow: none; }
 html[data-skin="minimal"] #booking > :focus-within { position: relative; z-index: 1; }
-html[data-skin="minimal"] :is(label.plan-card, .slot-option, .choice-chip, .outfit-tabs label):has(> input:focus-visible) { outline: 3px solid var(--black); outline-offset: 3px; z-index: 1; }
+html[data-skin="minimal"] :is(label.plan-card, .slot-option, .choice-chip, .outfit-tabs label):has(> input:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #17150F !important; position: relative; z-index: 2; }
+html[data-skin="minimal"] :is(label.plan-card, .outfit-tabs label):has(> input:focus-visible) { outline-offset: -6px; box-shadow: inset 0 0 0 9px #17150F !important; }
 
 /* ---------- 按钮：主按钮是黑块，次要的只有下划线 ---------- */
 html[data-skin="minimal"] :is(button, .button) { min-height: 56px; padding: 10px 26px; border: 2px solid var(--black); border-radius: 0; background: var(--black); color: #fff; font: 800 18px/1.2 var(--big); letter-spacing: 0; transition: transform .2s; }
@@ -102,7 +104,7 @@ html[data-skin="minimal"] .pills { gap: 2px 18px; margin: 0; }
 html[data-skin="minimal"] .tag { padding: 0; border: 0; background: none; font-size: 16px; font-weight: 600; }
 html[data-skin="minimal"] .detail-bio { margin: 10px 0 26px; font: 800 clamp(26px, 7.2vw, 44px)/1.25 var(--big); letter-spacing: -.03em; text-wrap: pretty; }
 html[data-skin="minimal"] .detail-facts { display: block; margin: 0; padding: 0; border: 0; }
-html[data-skin="minimal"] .detail-facts > div { display: grid; grid-template-columns: 8.2em 1fr; gap: 10px; align-items: baseline; padding: 11px 0; border-top: 2px solid; }
+html[data-skin="minimal"] .detail-facts > div { display: grid; grid-template-columns: 7em 1fr; gap: 10px; align-items: baseline; padding: 11px 0; border-top: 2px solid; }
 html[data-skin="minimal"] .detail-facts dt { margin: 0; font-size: 16px; letter-spacing: 0; }
 html[data-skin="minimal"] .detail-facts dd { font: 800 20px/1.35 var(--big); }
 /* 和首页一样：客人的话在右，搭配师的话在左。 */
@@ -189,14 +191,14 @@ html[data-skin="minimal"] #booking > .booking-disclaimer { padding-top: 16px; pa
 /* 带上标签名，压过上面那条统一的奶白字。 */
 html[data-skin="minimal"] #booking > button#pay { justify-self: stretch; margin: 0; padding: 20px; border: 0 solid var(--red); border-width: 0 var(--pad); min-height: 76px; font: 800 24px/1.2 var(--big); letter-spacing: 0; transform: none; background: var(--cream); color: var(--red); }
 html[data-skin="minimal"] #booking > button#pay[type="button"] { background: var(--red); color: var(--cream); box-shadow: inset 0 0 0 3px var(--cream); }
-html[data-skin="minimal"] #booking > #pay:focus-visible { outline: 3px solid var(--cream); outline-offset: -10px; }
+html[data-skin="minimal"] #booking > button#pay:focus-visible { outline: none; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 9px var(--black); }
 html[data-skin="minimal"] #booking > #pay + small { padding-top: 12px; padding-bottom: 46px; }
 
 /* 手机底部一直在：多少钱，下一步做什么。 */
 html[data-skin="minimal"] .sticky-booking-bar { padding-inline: var(--pad); border: 0; background: var(--black); color: #fff; box-shadow: none; }
-html[data-skin="minimal"] .sticky-booking-info strong { color: #fff; white-space: nowrap; font: 800 clamp(19px, 5.2vw, 23px)/1.2 var(--big); letter-spacing: -.03em; }
+html[data-skin="minimal"] .sticky-booking-info strong { color: #fff; white-space: nowrap; font: 800 clamp(21px, 5.8vw, 25px)/1.2 var(--big); letter-spacing: -.03em; }
 html[data-skin="minimal"] .sticky-booking-info small { margin-top: 3px; color: #fff; font-size: 13px; line-height: 1.45; }
-html[data-skin="minimal"] .sticky-booking-btn { min-height: 58px; padding: 10px 14px; border: 0; background: var(--yellow); color: var(--black); font-size: 17px; }
+html[data-skin="minimal"] .sticky-booking-btn { max-width: 9.2em; min-height: 62px; padding: 8px 12px; border: 0; background: var(--yellow); color: var(--black); font-size: 17px; line-height: 1.25; white-space: normal; word-break: keep-all; text-wrap: balance; }
 html[data-skin="minimal"] #sticky-booking-bar #sticky-pay[data-step="pay"][type="button"] { background: var(--black); color: var(--yellow); box-shadow: inset 0 0 0 3px var(--yellow); }
 html[data-skin="minimal"] .sticky-booking-btn:hover { background: var(--yellow); color: var(--black); }
 

@@ -5,7 +5,9 @@ import { OCCASIONS, GENDERS, GOODS_BUDGETS, SERVICES, STYLES } from '../../servi
 import { seedStylists } from '../config.mjs';
 import { ITEMS, LOOKS, PLACES, SLOTS, WOMENS_BAGS, MAX_CHARS, MAX_LINES, cardFor, changeAt, lookFor, orderOf, placeFor, planFor } from './looks.mjs';
 import { FACES } from './stylists.mjs';
-import { handoffFrom } from './carry.mjs';
+import { answersFrom, handoffFrom, hoursOf, summary, touchedFields } from './carry.mjs';
+import { hourlyCents, money } from './price.mjs';
+import { freshState, STORAGE_KEY } from '../../store.mjs';
 
 const image = id => new URL('./img/' + id + '.webp', import.meta.url);
 const everyLook = function* () {
@@ -127,6 +129,46 @@ test('极简版：选过的服务和时长一起带走，跟首页说的是同�
   }
 });
 
+test('极简版：从预约页回来，首页填回最后的选择；没动过的不再传', () => {
+  const data = { occasion: 'travel', note: '热天旅行。左肩容易滑', gender: '女', height: 170, styles: ['简约', '复古'] };
+  const answers = answersFrom(data, { hours: 2, services: ['outfit'] });
+  assert.equal(answers.occasion, 'travel-warm');
+  assert.equal(hoursOf(answers), 2);
+  assert.deepEqual(summary(answers).map(([, text]) => text), ['热天旅行', '女', '170 cm', '简约、复古', '约 2 小时']);
+  assert.deepEqual(answersFrom({}, null), {});
+  assert.deepEqual(summary({}), []);
+  assert.equal(hoursOf({}), 1);
+  assert.deepEqual(touchedFields(new Set(['height', 'services', 'style', 'occasion'])), ['height', 'plan', 'styles', 'occasion', 'note']);
+});
+
+test('极简版：换场合只换冷热那一句，客户自己写的备注留着', () => {
+  assert.equal(handoffFrom({ occasion: 'travel-warm' }, '左肩容易滑').note, '热天旅行。左肩容易滑');
+  assert.equal(handoffFrom({ occasion: 'travel' }, '热天旅行。左肩容易滑').note, '冷天旅行。左肩容易滑');
+  assert.equal(handoffFrom({ occasion: 'date' }, '热天旅行。左肩容易滑').note, '左肩容易滑');
+  assert.equal(handoffFrom({ occasion: 'date' }, '热天旅行。').note, undefined);
+  assert.equal(handoffFrom({ occasion: 'travel' }, '长'.repeat(498)).note, '长'.repeat(498));
+});
+
+test('极简版：首页金额用平台现在的价，默认 200，读不到就用默认', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const store = value => Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: key => key === STORAGE_KEY ? value : null } });
+  try {
+    store(null);
+    assert.equal(money(3), '¥600');
+    const state = freshState();
+    state.config.hourlyCents = 24050;
+    store(JSON.stringify(state));
+    assert.equal(hourlyCents(), 24050);
+    assert.equal(money(1), '¥240.50');
+    assert.equal(money(2), '¥481');
+    store('坏的');
+    assert.equal(money(1), '¥200');
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage;
+  }
+  assert.doesNotMatch(readFileSync(new URL('./app.mjs', import.meta.url), 'utf8'), /CONFIG/);
+});
+
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 
 test('极简版：约人直达预约页，选人留在本页，没有路回丝绸版首页或风格总览', () => {
@@ -135,7 +177,10 @@ test('极简版：约人直达预约页，选人留在本页，没有路回丝�
   assert.match(html, /href="\.\.\/\.\.\/index\.html\?style=minimal#orders"[^>]*>我的订单</);
   assert.deepEqual([...html.matchAll(/href="([^"]*index\.html[^"]*)"/g)].map(match => match[1]), ['./index.html', '../../index.html?style=minimal#orders']);
   assert.doesNotMatch(html + app, /返回风格总览|#home/);
-  assert.match(app, /bookingUrl\('minimal', person\.id\)[^\n]*onclick: carry/);
+  assert.match(app, /bookingUrl\('minimal', person\.id\)[^\n]*onclick: leave/);
+  // 存没存上都要能走：点“约某某”的处理不能返回结果
+  assert.match(app, /function leave\(\) \{\n  save\(\);\n  if \(kept\) touched\.clear\(\);\n\}/);
+  assert.match(app, /没能保存答案，预约时请再选一次。/);
   // 同一个模块只能有一种地址，版本号跟共用页走
   const shared = read('../../detail.mjs').match(/handoff\.mjs(\?v=\d+)?/)[0];
   assert.ok(app.includes("from '../../" + shared + "'"), shared);
