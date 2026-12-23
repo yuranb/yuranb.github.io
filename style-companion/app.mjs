@@ -23,7 +23,8 @@ function readLatest() {
 const initial = readLatest();
 let baseline = structuredClone(initial.state);
 let saving = 0;
-let lastRaw = localStorage.getItem(STORAGE_KEY);
+let lastRaw = null;
+try { lastRaw = localStorage.getItem(STORAGE_KEY); } catch { /* 保存时报告存储不可用。 */ }
 const pendingSaves = new Set();
 let warnedSingleTab = false;
 let deferredStorage = false;

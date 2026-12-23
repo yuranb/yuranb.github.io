@@ -45,6 +45,6 @@ export function renderBrief(order,role) {
  return '<dl class="brief-summary">'+Object.entries(b).filter(([,v])=>v!==null&&v!==''&&(!Array.isArray(v)||v.length)).map(([k,v])=>'<div class="'+(['height','weight','age','gender','size'].includes(k)?'brief-private':'')+'"><dt>'+labels[k]+'</dt><dd>'+esc(Array.isArray(v)?v.map(label).join('、'):label(v))+'</dd></div>').join('')+'</dl>'+(role==='admin'?'<p>身材资料不向管理员显示</p>':'');
 }
 export function renderSheet(order,role) {
- if(!order.sheet || role==='admin'||(role==='customer'&&!order.endedAt)) return '';
+ if(!order.sheet || role==='admin'||(role==='customer'&&order.endedAt===null)) return '';
  return '<section class="image-sheet"><h3>形象建议单</h3>'+PLAN_SHEET_FIELDS.filter(f=>order.sheet[f.id]).map(f=>'<div class="image-sheet-row"><h4>'+esc(f.label)+'</h4><p>'+esc(order.sheet[f.id])+'</p></div>').join('')+'</section>';
 }
