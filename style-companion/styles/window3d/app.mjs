@@ -46,7 +46,7 @@ const SERVICE_PIECES = {
 find('#hourly').textContent = money(1);
 find('#service-list').innerHTML = SERVICES.map(({ id, label, desc }) => `
   <article><div class="niche" aria-hidden="true">${piece(SERVICE_PIECES[id])}</div>
-  <h3>${label}</h3><p>${desc}</p></article>`).join('');
+  <h3>${label}</h3><p>${id === 'analysis' ? '选 3 小时那档，搭配师会给你颜色和版型建议，再搭两套。' : desc}</p></article>`).join('');
 
 // 时长：同一根挂杆，一小时挂一件，两小时一套，三小时两套。
 const look = (top, bottom, bag, shoe) => piece(bottom, 'p-bottom') + piece(top, 'p-top') +
