@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="逐个看看陪逛搭配师的不同风格，选出你喜欢的，再把编号分享给朋友。">
-  <title>选一个你喜欢的 · 陪逛搭配师</title>
+  <meta name="description" content="先看三款完整版，再看看其他首页。喜欢哪款，就记下编号。">
+  <title>搭伴 · 广州陪逛搭配师 · 风格总览</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./index.css">
   <script type="module" src="./index.mjs"></script>
 </head>
@@ -13,9 +14,9 @@
   <a class="skip-link" href="#styles">跳到风格预览</a>
   <main class="page">
     <header class="intro">
-      <p class="eyebrow">陪逛搭配师 / 风格提案</p>
-      <h1>选一个你喜欢的</h1>
-      <p class="description">逐个打开看看，喜欢就记下编号，也可以把这个页面转给朋友，一起挑。</p>
+      <p class="eyebrow">搭伴 / 广州陪逛搭配师</p>
+      <h1>看看哪款适合你</h1>
+      <p class="description">1、4、7 号已经做成完整版，可以一路逛到预约、订单和形象卡片。其他几款先看首页，喜欢就记下编号。</p>
     </header>
 
     <section class="selection" aria-labelledby="selection-heading">
@@ -34,12 +35,20 @@
 
     <section class="gallery" id="styles" aria-labelledby="gallery-heading" tabindex="-1">
       <div class="section-heading">
-        <h2 id="gallery-heading">风格预览</h2>
-        <p>用编号说出你的偏好</p>
+        <h2 id="gallery-heading">先看这三款完整版</h2>
+        <p>完整版：从首页一直走到预约、订单和形象卡片</p>
       </div>
       <p class="load-status" id="load-status" role="status">正在准备风格预览…</p>
-      <div class="style-grid" id="style-grid"></div>
+      <div class="style-grid featured-grid" id="style-grid"></div>
       <noscript><p>请开启 JavaScript 查看风格预览。你也可以先打开下方的丝绸版。</p></noscript>
+    </section>
+
+    <section class="gallery" aria-labelledby="other-heading">
+      <div class="section-heading">
+        <h2 id="other-heading">其他几款，也可以看看</h2>
+        <p>只做了首页，打开看看风格</p>
+      </div>
+      <div class="style-grid" id="other-grid"></div>
     </section>
 
     <section class="comparison" aria-labelledby="comparison-heading">
