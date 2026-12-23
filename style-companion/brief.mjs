@@ -8,6 +8,7 @@ import { exampleConclusions, whyForYou } from './card-example.mjs';
 import { lookItems, lookProblem, SLOTS } from './outfit-library.mjs';
 import { moderate, checkContact, isBlank } from './moderation.mjs';
 import { checkedText, esc } from './ui.mjs';
+import { bindSaveCard, saveCardMarkup } from './card-image.mjs';
 
 const labels = {
   occasion: '场合', services: '服务', gender: '性别', age: '年龄段', height: '身高 cm',
@@ -338,6 +339,7 @@ export function renderImageCard({ title, facts = [], conclusions, looks, rows = 
 }
 
 export function bindImageCard(target) {
+  bindSaveCard(target);
   for (const panel of target.querySelectorAll('[data-look-photo]')) {
     photoFallback(panel, OUTFIT_PHOTOS.find(photo => photo.id === panel.dataset.lookPhoto));
   }
@@ -379,9 +381,10 @@ export function renderSheet(order, role) {
   const { brief, sheet } = order;
   if (!sheet || sheetFields.some(field => sheetRequired(field, brief) && !sheet[field.id])
     || (brief.services.includes('outfit') && !sheet.look)) return '<p>未填写形象卡片</p>';
+  const save = plan => role === 'customer' ? saveCardMarkup(order, wanted => matchingPhoto(brief, wanted), plan) : '';
   const gaps = hasImagePlan(order) ? imageGaps(order.imagePlan || {}, order, true) : [];
   // 不是这一档的单，若已经写过这几项，也照样给客户看。
-  if (hasImagePlan(order) ? !gaps.length : hasKeptPlan(order)) return '<section class="image-sheet">' + imageCard(order) + '</section>';
+  if (hasImagePlan(order) ? !gaps.length : hasKeptPlan(order)) return '<section class="image-sheet">' + imageCard(order) + '</section>' + save(order.imagePlan);
   const { look, ...card } = sheet;
   const photo = matchingPhoto(brief, look);
   const occasion = displayValue('occasion', brief.occasion);
@@ -393,7 +396,7 @@ export function renderSheet(order, role) {
     badge: photo ? 'AI 示意图' : DRAWN_NOTE,
     card, look: photo ? undefined : look,
   });
-  return '<section class="image-sheet"' + (photo ? ' data-photo="' + esc(photo.id) + '"' : '') + '>' + html + '</section>'
+  return '<section class="image-sheet"' + (photo ? ' data-photo="' + esc(photo.id) + '"' : '') + '>' + html + '</section>' + save()
     // 旧版页面结束的 3 小时单没有这几项，照实说明。
     + (gaps.length ? '<p class="warning">这单还缺：' + esc(gaps.map(gap => gap.label).join('、')) + '。'
       + (role === 'customer' ? '有疑问可以在下面提交投诉（演示）。' : '') + '</p>' : '');
