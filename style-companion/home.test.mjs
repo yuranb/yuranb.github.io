@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { CONFIG, seedStylists } from './config.mjs';
+import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { PLANS, SAMPLE_CARDS, SERVICES } from './service-content.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
 import { PLAN_STORAGE_KEY, createPlanChoice, parseChoice, planChoice } from './plan-choice.mjs';
-import { FILTERS_STORAGE_KEY, bindHomeSession, countText, emptyText, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
+import { FILTERS_STORAGE_KEY, bindHomeSession, countText, directoryPrice, emptyMarkup, emptyText, findStylists, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
 import { FULL_SAMPLE, renderSampleCardsMarkup, renderServiceOverviewMarkup } from './service-showcase.mjs';
 import { renderHeroMarkup } from './hero.mjs';
+import { STYLIST_COPY, sceneReason } from './stylist-copy.mjs';
 import { getStylistGallery, getStylistVisual, renderLookbookMarkup } from './looks.mjs';
 
 const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -105,10 +106,12 @@ test('directory shows the picked plan and its price, and each booking link names
   assert.match(plain(planBarMarkup(image, CONFIG)), /全面形象分析.*3 小时 ¥600\.00/);
   assert.match(planBarMarkup(image, CONFIG), /<button type="button"[^>]*id="clear-plan"/);
 
-  assert.match(plain(stylistCard(seedStylists[0], 0, CONFIG)), /¥200\.00 \/ 小时/);
-  assert.match(plain(stylistCard(seedStylists[0], 0, CONFIG, image)), /¥600\.00 \/ 3 小时/);
+  // 所有人同价，只在区头写一次，卡片上不再重复。
+  assert.equal(directoryPrice(CONFIG), '都是 ¥200.00 / 小时');
+  assert.equal(directoryPrice({ ...CONFIG, hourlyCents: 25000 }), '都是 ¥250.00 / 小时');
+  seedStylists.forEach((person, i) => assert.doesNotMatch(stylistCard(person, i), /¥/));
   const names = seedStylists.map((person, i) => {
-    const label = stylistCard(person, i, CONFIG).match(/<a class="button stylist-link"[^>]*aria-label="([^"]+)"/)[1];
+    const label = stylistCard(person, i).match(/<a class="button stylist-link"[^>]*aria-label="([^"]+)"/)[1];
     assert.equal(label, '查看并预约' + person.name);
     return label;
   });
@@ -133,7 +136,7 @@ test('price filter is gone and a saved one is ignored', () => {
 test('headings share one system serif and labels sit outside the photos', () => {
   const css = read('theme.css');
   assert.doesNotMatch(css, /@font-face|EditorialSerif/);
-  assert.match(stylistCard(seedStylists[0], 0, CONFIG), /<figure class="look-plate"><img[^>]*><figcaption/);
+  assert.match(stylistCard(seedStylists[0], 0), /<div class="look-fabric"[^>]*>.*<img[^>]*><\/div>.*<figcaption/);
   assert.doesNotMatch(css.match(/\.look-plate-caption \{[^}]*\}/)[0], /absolute/);
 });
 
@@ -161,6 +164,7 @@ test('3 hour sample shows colors, fit and two outfits, marked as fictional', () 
   assert.match(card, /适合的版型/);
   assert.equal(card.match(/class="sample-card-swatch"/g).length, 3);
   const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
+  assert.ok(card.includes('<b>为什么适合你</b>' + FULL_SAMPLE.why));
   assert.deepEqual(lines, FULL_SAMPLE.photos.map((photo, i) => '第' + '一二'[i] + '套：' + photo.title));
   const others = SAMPLE_CARDS.map(sample => pickPhoto(...sample.id.split('-')).src);
   FULL_SAMPLE.photos.forEach(photo => assert.ok(!others.includes(photo.src)));
@@ -188,6 +192,10 @@ test('stylist galleries never borrow from each other or from the home page', () 
 test('hero shows labelled outfit photos and leads straight to the directory', () => {
   const html = renderHeroMarkup(CONFIG);
   assert.equal(imagesIn(html.split('hero-looks')[1]).length, 2);
+  // 手机只下载前面那张：后面那张在窄屏换成内嵌空图，不发请求。
+  const back = html.match(/<picture class="hero-look-back">[\s\S]*?<\/picture>/)[0];
+  assert.match(back, /<source media="\(max-width: 600px\)" srcset="data:image\/gif;base64,/);
+  assert.equal(imagesIn(back).length, 1);
   assert.match(html, /<figcaption>AI 示意图<\/figcaption>/);
   assert.match(html, /class="hero-cta-primary" href="#discover">直接去选人/);
   assert.match(html, /id="silk-canvas"/);
@@ -203,17 +211,22 @@ test('static summary matches the live hero, price and services', () => {
   assert.ok(read('index.html').includes('id="brand">' + CONFIG.brand + '</a>'));
   const main = read('index.html').match(/<main[\s\S]*<\/main>/)[0];
   const hero = renderHeroMarkup(CONFIG);
-  for (const pattern of [/<h1[\s\S]*?<\/h1>/, /<p class="hero-lead">.*?<\/p>/, /<strong class="hero-price-value">.*?<\/strong>/]) {
+  for (const pattern of [/<h1[\s\S]*?<\/h1>/, /<p class="hero-lead">.*?<\/p>/, /<strong class="hero-price-value">.*?<\/strong>/, /<p class="hero-price-note">.*?<\/p>/]) {
     assert.equal(main.match(pattern)[0], hero.match(pattern)[0]);
   }
   const services = main.match(/<ul class="boot-services"[\s\S]*?<\/ul>/)[0];
   assert.deepEqual([...services.matchAll(/<li>(.*?)<\/li>/g)].map(m => m[1]), SERVICES.map(item => item.label));
   assert.match(main, /只在公共商场/);
   assert.match(main, /<noscript>/);
+  // 图和按钮先占好位置，首页至少一屏高，页脚不会先露出来再被顶走。
+  assert.match(main, /class="hero-looks boot-looks"[\s\S]*class="hero-actions boot-actions"/);
+  assert.deepEqual(imagesIn(main), [], '占位里不提前下载图片');
+  assert.match(read('theme.css'), /body\[data-view="home"\] main \{\s*min-height: 100vh/);
 });
 
 // 把 index.html 里的启动脚本单独跑一遍，记下它加载了什么、动了哪些存储。
-function boot({ missing, storage = memoryStorage() } = {}) {
+function boot({ missing, storage = memoryStorage(), page: extra } = {}) {
+  const looks = {};
   const status = { textContent: '', parentNode: { appendChild: node => buttons.push(node) } };
   const buttons = [];
   const scripts = [];
@@ -222,12 +235,13 @@ function boot({ missing, storage = memoryStorage() } = {}) {
   const watched = { get: () => { touched++; return storage; } };
   const page = {
     document: {
-      getElementById: () => status,
+      getElementById: id => (id === 'boot-looks' ? looks : status),
       createElement: tag => (tag === 'script' && missing !== 'noModule' ? { noModule: false } : {}),
       body: { appendChild: node => scripts.push(node) },
     },
     location: { reload: () => { reloads++; } },
     structuredClone() {},
+    ...extra,
   };
   Object.defineProperty(page, 'sessionStorage', watched);
   Object.defineProperty(page, 'localStorage', watched);
@@ -235,7 +249,7 @@ function boot({ missing, storage = memoryStorage() } = {}) {
   if (missing === 'structuredClone') delete page.structuredClone;
   if (missing === 'hasOwn') vm.runInContext('delete Object.hasOwn', context);
   vm.runInContext(read('index.html').match(/<script>([\s\S]*?)<\/script>/)[1], context);
-  return { status, buttons, scripts, reloads: () => reloads, touched: () => touched };
+  return { status, looks, buttons, scripts, reloads: () => reloads, touched: () => touched };
 }
 
 test('the app only loads after the browser check, so an old browser never touches saved orders', () => {
@@ -244,13 +258,21 @@ test('the app only loads after the browser check, so an old browser never touche
   assert.match(html, /id="boot-status" role="status"><\/p>/, '停用脚本时不能一直说正在打开');
   assert.doesNotMatch(html.match(/<script>([\s\S]*?)<\/script>/)[1], /=>|\blet\b|\bconst\b|`|\?\./, '老浏览器读不了新写法');
   const fine = boot();
-  assert.deepEqual(fine.scripts.map(node => [node.type, node.src]), [['module', './app.mjs']]);
+  assert.deepEqual(fine.scripts.map(node => [node.type, node.src]), [['module', './app.mjs?v=3']]);
   assert.match(fine.status.textContent, /正在打开/);
   for (const missing of ['noModule', 'structuredClone', 'hasOwn']) {
     const old = boot({ missing });
     assert.match(old.status.textContent, /更新浏览器/, missing);
     assert.deepEqual([old.scripts.length, old.touched()], [0, 0], missing);
   }
+});
+
+test('the role switch stays disabled until the app can act on it', () => {
+  assert.match(read('index.html'), /<select id="role"[^>]* disabled>/);
+  const app = read('app.mjs');
+  const bound = app.indexOf("$('#role').onchange =");
+  const enabled = app.indexOf("$('#role').disabled = Boolean(saving);", bound);
+  assert.ok(bound > 0 && enabled > bound, '先接上切换，再放开');
 });
 
 test('a module that fails to download reloads the page once, then offers a button', () => {
@@ -273,6 +295,60 @@ test('a module that fails to download reloads the page once, then offers a butto
   assert.equal(fourth.reloads(), 1);
 });
 
+test('phones show the same labelled hero photo while booting, other screens and pages do not fetch it early', () => {
+  const at = (hash, narrow) => boot({ page: { location: { hash, reload() {} }, matchMedia: query => ({ matches: narrow && query === '(max-width: 600px)' }) } }).looks.innerHTML;
+  const front = renderHeroMarkup(CONFIG).match(/<img class="hero-look hero-look-front" src="([^"]+)"/)[1];
+  for (const hash of ['', '#home']) {
+    assert.deepEqual(imagesIn(at(hash, true)).map(src => new URL(src, import.meta.url).href), [front]);
+    assert.match(at(hash, true), /<figcaption>AI 示意图<\/figcaption>/);
+    assert.equal(at(hash, false), undefined);
+  }
+  for (const hash of ['#orders', '#detail/s1', '#discover']) assert.equal(at(hash, true), undefined, hash);
+});
+
+test('modules that load but do not fit together count as a failure, and are fetched past the cache before the reload', async () => {
+  const fetched = [];
+  const page = {
+    performance: { getEntriesByType: () => ['https://x/ui.mjs', 'https://x/app.mjs?v=3', 'https://x/theme.css'].map(name => ({ name })) },
+    fetch: (url, options) => { fetched.push([url, options.cache]); return url.includes('ui') ? Promise.reject(new Error('offline')) : Promise.resolve(); },
+    setTimeout() {},
+  };
+  const storage = memoryStorage();
+  const first = boot({ storage, page });
+  first.status.isConnected = true;
+  first.scripts[0].onload();
+  assert.equal(first.reloads(), 0, '重取完再刷新');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(first.reloads(), 1);
+  assert.deepEqual(fetched, [['https://x/ui.mjs', 'reload'], ['https://x/app.mjs?v=3', 'reload']]);
+  const second = boot({ storage, page });
+  second.status.isConnected = true;
+  second.scripts[0].onload();
+  assert.deepEqual([second.reloads(), second.buttons.length], [0, 1], '还是不行就给按钮，不反复刷新');
+});
+
+test('pressing reload again and again fetches each module once and reloads once', async () => {
+  const fetched = [];
+  let release;
+  const slow = new Promise(resolve => { release = resolve; });
+  const storage = memoryStorage();
+  storage.setItem('style-companion-boot-retry', '1');
+  const page = boot({ storage, page: {
+    performance: { getEntriesByType: () => ['https://x/ui.mjs', 'https://x/looks.mjs', 'https://x/ui.mjs'].map(name => ({ name })) },
+    fetch: url => { fetched.push(url); return slow; },
+    setTimeout() {},
+  } });
+  page.scripts[0].onerror();
+  const button = page.buttons[0];
+  for (let i = 0; i < 4; i++) button.onclick();
+  assert.deepEqual([button.disabled, button.textContent], [true, '正在重新加载…']);
+  assert.deepEqual(fetched, ['https://x/ui.mjs', 'https://x/looks.mjs']);
+  assert.equal(page.reloads(), 0);
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(page.reloads(), 1);
+});
+
 test('without session storage a failed download never reloads by itself', () => {
   const blocked = { getItem() { throw new Error('blocked'); }, setItem() {}, removeItem() {} };
   const full = { getItem: () => null, setItem() { throw new Error('full'); }, removeItem() {} };
@@ -286,7 +362,7 @@ test('without session storage a failed download never reloads by itself', () => 
 
 test('a newly approved stylist shows a placeholder instead of someone else\'s photos', () => {
   const person = { ...structuredClone(seedStylists[0]), id: 'new-1', name: '小夏', styles: '简约通勤', status: 'approved', rating: null };
-  const card = stylistCard(person, 8, CONFIG);
+  const card = stylistCard(person, 8);
   assert.deepEqual(imagesIn(card), []);
   const blank = card.match(/<div class="cover-blank"[\s\S]*?<\/div>/)[0];
   assert.match(blank, /小夏/);
@@ -309,6 +385,76 @@ test('time filter counts the picked hours and never promises a free slot', () =>
   assert.match(countText(7, { time: '19' }, null), /符合.*看详情/);
 });
 
+test('picking an occasion keeps the chosen area, says nobody fits, and only widens on request', () => {
+  const picked = { query: '', area: '北京路', scene: 'commute', style: '', language: '', time: '' };
+  assert.ok(findStylists(seedStylists, { ...picked, scene: '' }).length > 0, '北京路本来有人');
+  assert.equal(findStylists(seedStylists, picked).length, 0);
+  const elsewhere = findStylists(seedStylists, { ...picked, area: '' }).length;
+  assert.ok(elsewhere > 0);
+  const html = emptyMarkup(picked, null, elsewhere);
+  assert.match(html, /北京路没有符合的搭配师（0 位）/);
+  assert.match(html, /其他条件：通勤/);
+  assert.match(html, new RegExp('不限商圈的话有 ' + elsewhere + ' 位'));
+  assert.match(html, /<button type="button"[^>]*id="widen-area">放宽商圈<\/button>/);
+  // 换商圈也没人，或者没选商圈，就不给一个点了没用的按钮。
+  assert.doesNotMatch(emptyMarkup(picked, null, 0), /widen-area/);
+  assert.doesNotMatch(emptyMarkup({ ...picked, area: '' }, null, 0), /widen-area/);
+  assert.equal(countText(0, picked, null), '0 位符合');
+  const onScene = read('home.mjs').split('onSelectScene(scene) {')[1].split('\n    },')[0];
+  assert.doesNotMatch(onScene, /reset\(|area/, '点示例场合不能动其他筛选');
+});
+
+test('a long pasted keyword can wrap in the empty result instead of widening the page', () => {
+  const query = 'abcdefghij'.repeat(12);
+  assert.ok(emptyMarkup({ query, area: '北京路', scene: '', style: '', language: '', time: '' }, null, 0).includes(query), '关键词要完整显示');
+  assert.match(read('theme.css'), /\n\.empty p \{[^}]*overflow-wrap: anywhere/);
+});
+
+test('after filters are cleared or widened, focus moves only through the helper that keeps it on screen', () => {
+  const code = read('home.mjs');
+  const helper = code.match(/const focusInView = [\s\S]*?\n  \};/)[0];
+  assert.match(helper, /prefers-reduced-motion: reduce/);
+  assert.ok(helper.indexOf('scrollIntoView') < helper.indexOf('focus('));
+  assert.doesNotMatch(code, /results-heading'\)\?\.focus/, '不能只移焦点不滚动');
+  for (const id of ['widen-area', 'clear-plan', 'clear-scene-filter']) {
+    assert.match(code.split("$('#" + id + "')")[1].split('};')[0], /filter\(\);\s*focusInView\(/, id);
+  }
+});
+
+test('modules cached from the last release still work with the new page', () => {
+  // 入口带版本号，不会命中旧的 app.mjs；别的模块不能再导入它，否则会跑两份。
+  assert.match(read('index.html'), /bootApp\.src = '\.\/app\.mjs\?v=\d+'/);
+  const modules = fs.readdirSync(new URL('.', import.meta.url)).filter(name => name.endsWith('.mjs') && !name.endsWith('.test.mjs'));
+  for (const name of modules) assert.doesNotMatch(read(name), /(?:from|import)\s*\(?\s*['"]\.\/app\.mjs/, name);
+  // 旧 looks.mjs 的返回值没有 band。
+  assert.match(read('home.mjs'), /visual\.band\?\.length/);
+  // 旧 looks.mjs 切场合时要靠它数人数。
+  assert.match(read('home.mjs'), /mountLookbook\([^{]*\{[\s\S]*?getStylists: \(\) => currentCtx\.state\.stylists/);
+  // 旧 home.mjs 会把这两项直接写进页面。
+  const visual = getStylistVisual(seedStylists[0]);
+  assert.deepEqual([typeof visual.motifSvg, typeof visual.materialLabel], ['string', 'string']);
+});
+
+test('the occasion button does not promise a number the kept filters would change', () => {
+  const html = renderLookbookMarkup(seedStylists, 'commute', 'f');
+  const label = plain(html.match(/<button[^>]*data-filter-scene[\s\S]*?<\/button>/)[0]);
+  assert.match(label, /按「通勤」挑人/);
+  assert.doesNotMatch(label, /\d|位/);
+});
+
+test('a chosen time slot keeps its own colors under the mouse', () => {
+  const hover = read('theme.css').match(/\n(\.slot-option:hover[^{]*)\{/)[1];
+  assert.match(hover, /:not\(:has\(> input:checked\)\)/);
+  assert.match(hover, /:not\(\.is-selected\)/);
+});
+
+test('a fresh link to the directory is scrolled to, while refresh and back are left to the browser', () => {
+  const app = read('app.mjs');
+  const fresh = app.indexOf('const freshEntry = history.state?.scNavId == null;');
+  assert.ok(fresh > 0 && fresh < app.indexOf('history.replaceState({ ...(history.state || {}), scNavId: currentNavId }'), '要在写入标记之前判断');
+  assert.match(app, /\nrender\(\);\nif \(freshEntry && isAnchorPath\(location\.hash\.slice\(1\)\)\) \{/);
+});
+
 test('the skip link sits above the sticky demo line', () => {
   const css = read('theme.css');
   const layer = name => Number(css.match(new RegExp('\\n' + name + ' \\{[^}]*z-index: (\\d+)'))[1]);
@@ -320,4 +466,66 @@ test('home copy says what is required and does not push buying', () => {
   assert.match(html, /选场合和服务，身高体重可不填/);
   assert.match(html, /衣服另付，买不买由你/);
   assert.doesNotMatch(html, /10 秒|另外花钱|其余可不填/);
+});
+
+test('each stylist card has its own fabric, weave, mark and three colors, with area, budget and bio up front', () => {
+  const css = read('theme.css');
+  const visuals = seedStylists.map(person => getStylistVisual(person));
+  for (const key of ['fabric', 'weave', 'mark']) assert.equal(new Set(visuals.map(v => v[key])).size, 8, key);
+  assert.deepEqual([visuals[0].mark, visuals[7].mark], ['01 · 禾', '08 · 朴']);
+  seedStylists.forEach((person, i) => {
+    const card = stylistCard(person, i);
+    assert.equal(visuals[i].band.length, 3);
+    assert.ok(css.includes('.look-fabric[data-weave="' + visuals[i].weave + '"]'), visuals[i].weave);
+    for (const text of [person.bio, person.area, person.budget, 'AI 示意图 · 非本人照片']) assert.ok(card.includes(text), text);
+    assert.doesNotMatch(card, /stylist-reason/, '没按场合筛选时不写理由');
+  });
+  // 筛选后排第一位，小印记也还是自己的编号。
+  assert.match(stylistCard(seedStylists[4], 0, 'travel'), /05 · 岚/);
+});
+
+test('filtering by any occasion gives every match a reason of its own', () => {
+  assert.equal(SCENES.length, 5);
+  for (const scene of SCENES) {
+    const found = seedStylists.filter(person => person.sceneIds.includes(scene.id));
+    assert.ok(found.length, scene.id);
+    const reasons = found.map(person => {
+      const reason = STYLIST_COPY[person.id].reasons[scene.id];
+      assert.ok(reason, person.name + ' 缺 ' + scene.label);
+      assert.ok(plain(stylistCard(person, 0, scene.id)).includes(scene.label + '：' + reason));
+      return reason;
+    });
+    assert.equal(new Set(reasons).size, found.length, scene.label);
+  }
+  // 理由只写给真的会被筛出来的人。
+  seedStylists.forEach(person => assert.deepEqual(Object.keys(STYLIST_COPY[person.id].reasons).sort(), [...person.sceneIds].sort()));
+  assert.match(sceneReason({ id: 'new-1', styles: '简约通勤' }, 'date'), /简约通勤/);
+});
+
+test('each detail page has its own fictional example within 60 characters and no repeated four steps', () => {
+  const examples = seedStylists.map(person => STYLIST_COPY[person.id].example);
+  examples.forEach((example, i) => {
+    assert.equal(example.length, 3);
+    assert.ok([...example.join('')].length <= 60, seedStylists[i].name + ' ' + example.join('').length);
+    assert.match(example[1], /？$/);
+  });
+  for (const part of [0, 1, 2]) assert.equal(new Set(examples.map(example => example[part])).size, 8);
+  const source = read('detail.mjs');
+  assert.match(source, /比如你这样来找我<small>虚构示例<\/small>/);
+  assert.doesNotMatch(source, /SERVICE_STEPS|service-steps|这次会怎么进行/);
+});
+
+test('the 2 hour plan is the only featured one and does not claim to be popular', () => {
+  const html = renderServiceOverviewMarkup(CONFIG);
+  const cards = html.split('<article').slice(1);
+  assert.deepEqual(cards.map(card => card.includes('is-featured')), [false, true, false]);
+  assert.match(cards[1], /第一次来建议这个/);
+  assert.deepEqual(cards.map(card => /class="quiet plan-pick"/.test(card)), [true, false, true]);
+  assert.doesNotMatch(html, /最多人|最受欢迎|热门|热销/);
+});
+
+test('the unused font is gone and nothing points at it', () => {
+  assert.equal(fs.existsSync(new URL('fonts/editorial-serif.woff', import.meta.url)), false);
+  for (const file of ['theme.css', 'app.css', 'card.css', 'index.html']) assert.doesNotMatch(read(file), /editorial-serif/, file);
+  assert.equal(fs.readdirSync(new URL('assets/', import.meta.url)).filter(name => name.startsWith('swatch-')).length, 8);
 });

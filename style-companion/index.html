@@ -19,7 +19,7 @@
     <span class="city">广州首发</span>
     <nav aria-label="主要导航" id="nav"></nav>
     <label class="role">体验角色
-      <select id="role">
+      <select id="role" autocomplete="off" disabled>
         <option value="customer">客户</option>
         <option value="stylist">搭配师</option>
         <option value="admin">平台管理员</option>
@@ -36,15 +36,19 @@
       <div class="hero-window-inner">
         <p class="hero-eyebrow"><span class="hero-rule" aria-hidden="true"></span>广州 · 商场陪逛 · 从头到脚帮你搭好</p>
         <h1 class="hero-title">不知道<br>穿什么？<br>找人陪你挑。</h1>
+        <figure class="hero-looks boot-looks" id="boot-looks" aria-hidden="true"><span class="boot-photo"></span></figure>
         <div class="hero-copy">
           <p class="hero-lead">搭配师在广州的商场和你见面，陪你挑衣服、鞋和包，发型也给建议。当场试穿，最后给你一张形象卡片。</p>
-          <div class="hero-price-pill"><strong class="hero-price-value">¥200</strong><span>/ 小时 · 价格提前确认</span></div>
+          <div class="hero-price"><strong class="hero-price-value">¥200</strong><span>/ 小时 · 价格提前确认</span></div>
+          <p class="hero-price-note">1 小时先解决一件事，全面形象分析建议 3 小时。</p>
+          <div class="hero-actions boot-actions">
+            <p class="boot-note" id="boot-status" role="status"></p>
+            <noscript><p class="boot-note">选人和预约需要打开浏览器的 JavaScript。</p></noscript>
+          </div>
           <ul class="boot-services" aria-label="从头到脚六项服务">
             <li>全面形象分析</li><li>发型建议</li><li>服装搭配</li><li>鞋子</li><li>包和帽子</li><li>配饰</li>
           </ul>
           <p class="boot-note">只在公共商场见面。买不买由你决定，不推销不代付。</p>
-          <p class="boot-note" id="boot-status" role="status"></p>
-          <noscript><p class="boot-note">选人和预约需要打开浏览器的 JavaScript。</p></noscript>
         </div>
       </div>
     </section>
@@ -59,8 +63,31 @@
     // 只用老浏览器也认识的写法。接口齐全才加载应用；缺接口时只留摘要和升级提示，不碰已存的订单。
     var bootStatus = document.getElementById('boot-status');
     var bootRetryKey = 'style-companion-boot-retry';
+    // 发布后 10 分钟内，浏览器可能把缓存里的旧脚本和新脚本配在一起。先绕过缓存重取一遍，再刷新；最多等 8 秒。
+    // 一个页面只跑一次，连点也不会重复下载。
+    var bootReloading = false;
     function bootReload() {
-      location.reload();
+      if (bootReloading) return;
+      bootReloading = true;
+      var gone = false;
+      function go() {
+        if (gone) return;
+        gone = true;
+        location.reload();
+      }
+      try {
+        var urls = performance.getEntriesByType('resource').map(function (entry) {
+          return entry.name;
+        }).filter(function (url, index, all) {
+          return url.split('?')[0].slice(-4) === '.mjs' && all.indexOf(url) === index;
+        });
+        setTimeout(go, 8000);
+        Promise.all(urls.map(function (url) {
+          return fetch(url, { cache: 'reload' }).catch(function () {});
+        })).then(go);
+      } catch (error) {
+        go();
+      }
     }
     // 有模块没下载到：自动重来一次。标记写不进去就不自动重来，免得一直刷新。
     function bootLost() {
@@ -78,10 +105,19 @@
       button.type = 'button';
       button.id = 'boot-reload';
       button.textContent = '重新加载';
-      button.onclick = bootReload;
+      button.onclick = function () {
+        button.disabled = true;
+        button.textContent = '正在重新加载…';
+        bootReload();
+      };
       bootStatus.parentNode.appendChild(button);
     }
     function bootReady() {
+      // 脚本都到了、版本却对不上时，浏览器照样算加载成功。摘要还在，就是没打开。
+      if (bootStatus.isConnected) {
+        bootLost();
+        return;
+      }
       try {
         sessionStorage.removeItem(bootRetryKey);
       } catch (error) { /* 没有标记可清。 */ }
@@ -90,9 +126,14 @@
       bootStatus.textContent = '你的浏览器版本太旧，选人和预约打不开。请更新浏览器，或换一个新一点的再试。';
     } else {
       bootStatus.textContent = '正在打开搭配师名录…';
+      // 手机打开首页时，首屏图不等脚本，先放进占位里。图和 hero.mjs 的手机图是同一张。
+      if (/^#?(home)?$/.test(location.hash) && typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches) {
+        document.getElementById('boot-looks').innerHTML = '<img class="hero-look hero-look-front" src="./assets/outfits/daily-f.webp" width="900" height="1200" alt=""><figcaption>AI 示意图</figcaption>';
+      }
       var bootApp = document.createElement('script');
       bootApp.type = 'module';
-      bootApp.src = './app.mjs';
+      // 网页文件会缓存 10 分钟。改了 app.mjs 就换这个版本号，免得新页面配上旧脚本。
+      bootApp.src = './app.mjs?v=3';
       bootApp.onload = bootReady;
       bootApp.onerror = bootLost;
       document.body.appendChild(bootApp);
