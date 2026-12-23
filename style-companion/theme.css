@@ -181,6 +181,14 @@ body[data-view="home"] nav :focus-visible,
   text-align: center;
 }
 
+/* 浅色页：演示说明用浅底，跟着页面走，不吸顶 */
+body:not([data-view="home"]) .demo {
+  position: static;
+  background: transparent;
+  color: var(--ink-secondary);
+  border-bottom-color: var(--line-hairline);
+}
+
 /* 通用容器 */
 header,
 nav,
@@ -338,6 +346,12 @@ nav a[aria-current="page"] {
 
 .notice-dock[data-open="true"] {
   display: flex;
+}
+
+/* 详情页右边是价格和付款，提示放左下 */
+body[data-view="detail"] .notice-dock {
+  right: auto;
+  left: 20px;
 }
 
 #notice {
@@ -915,6 +929,18 @@ fieldset.slot-options > legend,
 .booking-panel .plan-card {
   padding: 14px 16px;
   gap: 4px;
+}
+
+.plan-card[hidden] {
+  display: none;
+}
+
+#plans {
+  scroll-margin-top: 24px;
+}
+
+#slot-problem {
+  grid-column: 1 / -1;
 }
 
 /* 四步服务流程：与 Codex 复用 service-steps / service-step */
@@ -1876,6 +1902,45 @@ input[type="checkbox"]:checked + .choice-chip,
   outline-offset: 2px;
 }
 
+.profile-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+
+.profile-more {
+  margin: 0;
+}
+
+.profile-more > .profile-group,
+.profile-more > .profile-pair {
+  margin-top: 14px;
+}
+
+.profile-more .profile-pair > .profile-group {
+  padding: 0 0 14px;
+  border-top: 0;
+}
+
+.profile-more summary {
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+.profile-more summary small {
+  font-weight: 400;
+  color: var(--ink-secondary);
+}
+
+.profile-more summary::after {
+  content: "＋";
+  margin-left: auto;
+}
+
+.profile-more[open] summary::after {
+  content: "－";
+}
+
 /* 3. 资料摘要与私密信息提示：brief-summary / brief-private */
 .brief-summary {
   margin: 14px 0;
@@ -1930,6 +1995,17 @@ input[type="checkbox"]:checked + .choice-chip,
   inset: 7px;
   border: 1px solid var(--line-hairline);
   pointer-events: none;
+}
+
+/* 里面已经是一张卡片，外面不再套框 */
+.image-sheet:has(> .outfit-card) {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.image-sheet:has(> .outfit-card)::before {
+  content: none;
 }
 
 .image-sheet-row {
@@ -2081,6 +2157,12 @@ body[data-view="desk"] .panel[data-order] {
 .money > span {
   font-size: 12px;
   color: var(--ink-secondary);
+}
+
+.order-plan {
+  margin: 8px 0;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 
 .money b {
@@ -2259,6 +2341,13 @@ details summary {
   align-items: start;
 }
 
+/* 左栏比预约栏短时，滚到底就停住跟着走，不留一大块空白 */
+.detail-showcase {
+  position: sticky;
+  bottom: 24px;
+  align-self: end;
+}
+
 .detail-gallery {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.72fr);
@@ -2366,7 +2455,7 @@ details summary {
 
 .booking-panel {
   position: sticky;
-  top: 48px;
+  top: 24px;
 }
 
 .booking-panel h2 {
@@ -2451,14 +2540,12 @@ details summary {
 .invitation-card {
   max-width: 720px;
   margin: 12px auto 32px;
-  padding: 12px;
   background: var(--bg-surface);
   border: 1px solid var(--accent-light-ui);
   border-radius: 2px;
 }
 
 .invitation-inner {
-  border: 1px solid var(--line-hairline);
   padding: clamp(24px, 4vw, 44px);
 }
 
@@ -2693,8 +2780,16 @@ footer .quiet {
     grid-template-columns: 1fr;
     gap: 20px;
   }
+  .detail-showcase,
   .booking-panel {
     position: static;
+  }
+  /* 底部是价格栏，提示占自己的位置，往下翻时停在顶上 */
+  body[data-view="detail"] .notice-dock {
+    position: sticky;
+    inset: 8px auto auto;
+    max-width: none;
+    margin: 8px 16px;
   }
   .sticky-booking-bar {
     position: fixed;
@@ -2854,9 +2949,6 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
     max-width: none;
     bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
     padding: 8px 6px 8px 14px;
-  }
-  body[data-view="detail"] .notice-dock {
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
   .back-link {
     padding: 10px 6px 10px 0;
@@ -3130,6 +3222,12 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
   }
   .image-sheet {
     padding: 18px 16px;
+  }
+  /* 手机上订单不再套框，形象卡片用满整行 */
+  .panel[data-order] {
+    padding: 18px 0;
+    background: transparent;
+    border-width: 2px 0 0;
   }
   label.image-sheet-row {
     grid-template-columns: 1fr;

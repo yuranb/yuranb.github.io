@@ -94,7 +94,7 @@ test('every selected service imposes exactly the corresponding short card requir
     }
   }
   const order = start(booking({ brief: brief({ services: PLANS[2].services }) }));
-  assert.throws(() => transition(order, 'end', 'stylist', 3), /一句话.*头发现在.*鞋包配饰.*搭配图/);
+  assert.throws(() => transition(order, 'end', 'stylist', 3), /搭配图.*一句话.*头发现在.*鞋包配饰/);
   assert.throws(() => validateSheet({ look: { top: ['tee', 'white'] } }, order.brief, true), /一句话.*搭配图.*下装/);
   assert.equal(load({ ...order, sheet: base }).recovered, false);
   assert.equal(load({ ...finish(order), sheet: base }).recovered, false);
@@ -254,7 +254,7 @@ test('lost selection stays empty across refreshes instead of silently scheduling
   const { updateSlots } = await import('./detail.mjs');
   const slots = [10, 14, 19].map(value => ({ value: String(value), checked: value === 19 }));
   const person = freshState().stylists[0];
-  const state = { requested: '19' };
+  const state = { requested: '19', picked: 'true' };
   const update = (hours, orders = []) => updateSlots(slots, state, person, orders, '2099-01-01', hours, 0);
   assert.equal(update(2).selected.value, '19');
   assert.match(update(3).reason, /19:00.*重选.*3/);
@@ -263,6 +263,11 @@ test('lost selection stays empty across refreshes instead of silently scheduling
   state.requested = '14';
   slots[1].checked = true;
   assert.match(update(2, [booking({ start: 14 })]).reason, /14:00.*重选/);
+  delete state.picked;
+  delete state.reselect;
+  const passive = update(2, [booking({ start: 14 })]).reason;
+  assert.match(passive, /14:00 这天约不了，请选一个/);
+  assert.doesNotMatch(passive, /重选|失效/);
   assert.equal(slots.some(slot => slot.checked), false);
 });
 
@@ -304,8 +309,9 @@ test('selecting each plan updates hours and services, then recalculates the curr
     assert.equal(hours.value, plan.hours);
     assert.deepEqual(services.filter(item => item.checked).map(item => item.value), plan.services);
     const config = { hourlyCents: 21000, stylistCents: 5000 };
-    assert.equal(bookingTotal(hours.value, plan.id, config).amount, '合计 ¥' + plan.hours * 210 + '.00');
-    assert.match(bookingTotal(5, plan.id, config).durationLabel, /已改为 5 小时/);
+    assert.equal(bookingTotal(hours.value, plan.services, config).amount, '合计 ¥' + plan.hours * 210 + '.00');
+    assert.equal(bookingTotal(hours.value, plan.services, config).durationLabel, plan.title + ' · ' + plan.hours + ' 小时');
+    assert.equal(bookingTotal(5, plan.services, config).durationLabel, '自定义 · 5 小时');
   }
   assert.equal(changes, PLANS.length);
   form.dataset.extras = 'hair';
@@ -445,6 +451,7 @@ test('booking click and default both survive a draft restore, report a taken slo
         addEventListener: (type, fn) => { listeners[type] = fn; },
         scrollIntoView() { scrollTarget = this; }, querySelector: () => slots[0],
       },
+      '#plans': { getBoundingClientRect: () => ({ top: -400, bottom: 0 }) },
       '#pay': { getBoundingClientRect: () => ({ top: 1510 }), textContent: '模拟支付并预约' },
       '#sticky-pay': { type: 'button' },
       '#sticky-booking-bar': { offsetHeight: 70, contains: () => false, classList: { toggle() {} }, setAttribute() {} },
@@ -471,7 +478,7 @@ test('booking click and default both survive a draft restore, report a taken slo
       restoreDrafts(root, draft);
       assert.equal(form.dataset.requested, requested);
       assert.ok(restored.slots.every(slot => !slot.checked));
-      assert.match(nodes['#slot-problem'].textContent, new RegExp(requested + ':00.*重选'));
+      assert.match(nodes['#slot-problem'].textContent, new RegExp(requested + ':00.*' + (requested === '14' ? '重选' : '这天约不了')));
       assert.equal(nodes['#pay'].disabled, true);
       form.elements.date.value = '2099-01-02';
       form.elements.date.onchange();

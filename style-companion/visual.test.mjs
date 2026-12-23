@@ -58,58 +58,50 @@ test('invitation card reflects every order status, actual refund, and never leak
     {
       name: '待接单',
       order: makeOrder({ status: '待接单' }),
-      expectTitle: '已为您生成本次陪逛邀约。',
-      forbidGenerated: false,
+      expectTitle: '预约已提交，等小禾接单',
       expectRefund: false,
     },
     {
       name: '已接单',
       order: makeOrder({ status: '已接单' }),
-      expectTitle: '搭配师已接单，请按约定时间赴约。',
-      forbidGenerated: true,
+      expectTitle: '小禾已接单，到时候见',
       expectRefund: false,
     },
     {
       name: '服务中',
       order: makeOrder({ status: '服务中' }),
-      expectTitle: '本次陪逛服务进行中。',
-      forbidGenerated: true,
+      expectTitle: '正在和小禾逛街',
       expectRefund: false,
     },
     {
       name: '待确认',
       order: makeOrder({ status: '待确认' }),
-      expectTitle: '服务已结束，请确认订单完成。',
-      forbidGenerated: true,
+      expectTitle: '逛完了，等你确认',
       expectRefund: false,
     },
     {
       name: '已完成',
       order: makeOrder({ status: '已完成' }),
-      expectTitle: '本次陪逛订单已完成。',
-      forbidGenerated: true,
+      expectTitle: '这次陪逛已完成',
       expectRefund: false,
     },
     {
       name: '投诉处理中',
       order: makeOrder({ status: '投诉处理中' }),
-      expectTitle: '本单正在投诉处理中。',
-      forbidGenerated: true,
+      expectTitle: '投诉正在处理',
       expectRefund: false,
     },
     {
       name: '已取消（手动）',
       order: makeOrder({ status: '已取消', refund: 20000 }),
-      expectTitle: '本单已取消。',
-      forbidGenerated: true,
+      expectTitle: '这单已取消',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥200.00（全额）',
     },
     {
       name: '已取消（超时）',
       order: makeOrder({ status: '已取消', refund: 20000, timeout: '待接单满 2 小时自动取消' }),
-      expectTitle: '本单已超时取消。',
-      forbidGenerated: true,
+      expectTitle: '小禾没及时接单，已自动取消',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥200.00（全额）',
       expectExtra: '待接单满 2 小时自动取消',
@@ -117,8 +109,7 @@ test('invitation card reflects every order status, actual refund, and never leak
     {
       name: '已拒单',
       order: makeOrder({ status: '已拒单', refund: 20000 }),
-      expectTitle: '搭配师已拒单，本单已退款。',
-      forbidGenerated: true,
+      expectTitle: '小禾接不了这单，已退款',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥200.00（全额）',
     },
@@ -129,8 +120,7 @@ test('invitation card reflects every order status, actual refund, and never leak
         refund: 20000,
         adjudication: { kind: 'full', reason: '未按约到场' },
       }),
-      expectTitle: '投诉已裁决，本单全额退款。',
-      forbidGenerated: true,
+      expectTitle: '投诉有结果了，全额退款',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥200.00（全额）',
       expectExtra: '未按约到场',
@@ -143,8 +133,7 @@ test('invitation card reflects every order status, actual refund, and never leak
         settlement: { refund: 6667, stylist: 3333, platform: 10000 },
         adjudication: { kind: 'partial', reason: '服务缩短二十分钟' },
       }),
-      expectTitle: '投诉已裁决，本单部分退款。',
-      forbidGenerated: true,
+      expectTitle: '投诉有结果了，部分退款',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥66.67（部分）',
       expectExtra: '服务缩短二十分钟',
@@ -157,8 +146,7 @@ test('invitation card reflects every order status, actual refund, and never leak
         settlement: { refund: 0, stylist: 5000, platform: 15000 },
         adjudication: { kind: 'none', reason: '核实已按约完成' },
       }),
-      expectTitle: '投诉已裁决，本单不退款。',
-      forbidGenerated: true,
+      expectTitle: '投诉有结果了，不退款',
       expectRefund: true,
       expectRefundText: '退款 ¥0.00',
       expectExtra: '核实已按约完成',
@@ -166,7 +154,7 @@ test('invitation card reflects every order status, actual refund, and never leak
   ];
 
   for (const tc of cases) {
-    const info = describeInvitationOrder(tc.order);
+    const info = describeInvitationOrder(tc.order, samplePerson.name);
     assert.equal(info.status, tc.order.status, tc.name);
     assert.equal(info.title, tc.expectTitle, tc.name);
     assert.equal(info.showRefund, tc.expectRefund, tc.name);
@@ -175,9 +163,7 @@ test('invitation card reflects every order status, actual refund, and never leak
     assert.ok(html.includes(tc.order.status), `${tc.name}: should display exact status`);
     assert.ok(html.includes(tc.expectTitle), `${tc.name}: should display status title`);
     assert.ok(!html.includes('待搭配师接单'), `${tc.name}: should not hardcode 待搭配师接单`);
-    if (tc.forbidGenerated) {
-      assert.ok(!html.includes('已为您生成本次陪逛邀约'), `${tc.name}: must not say generated`);
-    }
+    assert.doesNotMatch(html, /已为|您/, tc.name);
     if (tc.expectRefundText) {
       assert.ok(html.includes(tc.expectRefundText), `${tc.name}: missing refund text`);
     }

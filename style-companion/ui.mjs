@@ -1,4 +1,4 @@
-import { moderate } from './rules.mjs';
+import { isBlank, moderate } from './moderation.mjs';
 import { shanghaiDate } from './time.mjs';
 
 export const $ = selector => document.querySelector(selector);
@@ -68,6 +68,8 @@ export function fieldError(form, name, message, focus = true) {
     error.setAttribute('role', 'alert');
     input.insertAdjacentElement('afterend', error);
   }
+  const folded = input.closest?.('details');
+  if (folded) folded.open = true;
   input.setAttribute('aria-describedby', id);
   input.setAttribute('aria-invalid', 'true');
   error.textContent = message;
@@ -78,7 +80,7 @@ export function checkedText(form, name) {
   try {
     const input = form.elements.namedItem(name);
     const value = moderate(input.value);
-    if (input.required && !value) throw new Error('请填写' + ({ note: '需求说明', text: '评价', reason: '理由或问题说明' }[name] || '此项内容') + '。');
+    if (input.required && isBlank(value)) throw new Error('请填写' + ({ note: '需求说明', text: '评价', reason: '理由或问题说明' }[name] || '此项内容') + '。');
     return value;
   } catch (error) {
     error.field = name;

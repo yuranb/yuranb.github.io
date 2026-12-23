@@ -1,4 +1,4 @@
-import { validateBrief, validateSheet } from './brief.mjs';
+import { validateBrief, validateImagePlan, validateSheet } from './brief.mjs';
 import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { price, allocation, RESOLVED } from './rules.mjs';
 
@@ -50,6 +50,10 @@ export function validState(state, now = Number.MAX_SAFE_INTEGER) {
         if (!order.brief || order.checkedInAt === null) return false;
         // 旧版也能结束服务，可能只留下草稿。完整性只在新版结束服务时强制检查。
         validateSheet(order.sheet, order.brief);
+      }
+      if (order.imagePlan !== undefined) {
+        if (!order.brief || order.checkedInAt === null) return false;
+        validateImagePlan(order.imagePlan, order);
       }
       if (!statuses.includes(order.status) || !['date', 'mall', 'note', 'city'].every(key => isText(order[key]))) return false;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(order.date) || !Number.isInteger(order.start) || !Number.isInteger(order.hours)) return false;
