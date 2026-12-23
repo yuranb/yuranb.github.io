@@ -55,10 +55,11 @@ export function detail(ctx, id) {
     '<div><dt>服务单价</dt><dd>' + yuan(ctx.state.config.hourlyCents) + ' / 小时</dd></div>',
     '<div><dt>可约时段</dt><dd>每日 ' + person.available[0] + ':00–' + person.available[1] + ':00</dd></div>',
     '</dl>',
-    '<section class="service-steps"><h2>这次会怎么进行</h2>',
-    SERVICE_STEPS.map(step => '<div class="service-step"><h3>' + esc(step.title)
-      + '</h3><p>' + esc(step.text) + '</p></div>').join(''),
-    '</section>',
+    '<section><h2>这次会怎么进行</h2><ol class="service-steps">',
+    SERVICE_STEPS.map((step, i) => '<li class="service-step"><span class="service-step-num">0' + (i + 1)
+      + '</span><h3>' + esc(step.title)
+      + '</h3><p>' + esc(step.text) + '</p></li>').join(''),
+    '</ol></section>',
     verification,
     '<p class="warning">' + boundary + '。</p>',
     '<div class="detail-reviews">',

@@ -29,7 +29,7 @@ const pendingSaves = new Set();
 const lockedButtons = new Set();
 const singleTab = !navigator.locks?.request;
 if (singleTab) {
-  $('#notice').insertAdjacentHTML('afterend', '<p class="warning" role="status">此浏览器使用单标签页保存，请只开一个页面。</p>');
+  $('#main').insertAdjacentHTML('beforebegin', '<p class="warning" role="status">此浏览器使用单标签页保存，请只开一个页面。</p>');
 }
 let deferredStorage = false;
 let viewCleanup = null;
