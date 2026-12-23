@@ -1,13 +1,15 @@
 import { PLANS, PLAN_NOTE, SERVICE_STEPS, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, PROFILE_COPY, planFor, planTitle } from './service-content.mjs';
 import { readBrief, briefNeeds } from './brief.mjs';
 import { CONFIG } from './config.mjs';
+import { isBlank } from './moderation.mjs';
 import { MEETING_POINTS, MEETING_NOTE } from './meeting.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
 import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, notify, handleForm, liveModeration } from './ui.mjs';
 import { getStylistGallery, coverMarkup } from './looks.mjs';
 import { planChoice } from './plan-choice.mjs';
-import { isBlank } from './moderation.mjs';
+
+const PAY = '模拟支付并预约';
 
 // 换一位搭配师时带过去的资料。只在这个页面的内存里，下单或重置后清空，不写任何存储。
 // 方案、时长和服务不在这里，和首页共用 plan-choice.mjs 那一份。
@@ -35,8 +37,6 @@ function homeChoices() {
   } catch { /* 没筛选过。 */ }
   return { scene: read('scene'), time };
 }
-
-const PAY = '模拟支付并预约';
 
 const controls = (form, name) => [...form.elements].filter(input => input.name === name);
 const checkedServices = form => [...form.querySelectorAll('[name=services]')].filter(input => input.checked).map(input => input.value);

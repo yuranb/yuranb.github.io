@@ -202,6 +202,8 @@
   .image-sheet .outfit-card-face:has(.outfit-card-art) .outfit-card-text,
   .outfit-card-image .outfit-look .outfit-card-text { grid-area: 2 / 2 / 4 / 3; align-self: start; padding: 20px 28px; }
   .image-sheet .outfit-card-lead small { display: block; }
+  .image-sheet .outfit-card-colors li { padding: 6px 10px; }
+  .image-sheet .outfit-card-colors li:first-child { padding-left: 28px; }
 }
 
 @media print {
