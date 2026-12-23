@@ -28,6 +28,7 @@ export function captureDrafts(root) {
       requested: form.dataset.requested,
       slotDate: form.dataset.slotDate,
       extras: form.dataset.extras,
+      dropped: form.dataset.dropped,
       reselect: form.dataset.reselect,
       picked: form.dataset.picked,
       folds: [...(form.querySelectorAll?.('details') || [])].map(fold => fold.open),
@@ -59,6 +60,7 @@ export function restoreDrafts(root, snapshot) {
     if (draft.requested) form.dataset.requested = draft.requested;
     if (draft.picked) form.dataset.picked = draft.picked;
     if (draft.extras) form.dataset.extras = draft.extras;
+    if (draft.dropped) form.dataset.dropped = draft.dropped;
     if (draft.reselect) form.dataset.reselect = draft.reselect;
     if ((form.id === 'pricing' || form.id.startsWith('sheet-')) && draft.controls.length
       && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) {

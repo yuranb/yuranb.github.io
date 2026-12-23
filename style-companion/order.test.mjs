@@ -144,14 +144,19 @@ test('plan name always agrees with hours and services', () => {
 function mountDetail(id, { state, session = {}, viewport = 844 }) {
   const nodes = {};
   const slots = Array.from({ length: 11 }, (_, i) => ({ name: 'start', type: 'radio', value: String(i + 10), checked: false, focus() {} }));
+  const located = [];
   const services = SERVICES.map(({ id: value }) => Object.assign(new EventTarget(), {
     name: 'services', type: 'checkbox', value, checked: PLANS[0].services.includes(value), setCustomValidity() {},
+    closest: () => null, scrollIntoView() {}, focus() {}, reportValidity: () => located.push('services'),
   }));
   const plans = [...PLANS.map(plan => plan.id), 'custom'].map((value, i) => ({ name: 'plan', type: 'radio', value, checked: !i }));
   const elements = [...slots, ...services, ...plans];
   const values = { hours: '1', date: '2099-01-01', occasion: '', gender: '', note: '', height: '', weight: '', mall: '' };
-  for (const [name, value] of Object.entries(values)) {
-    elements[name] = Object.assign(new EventTarget(), { name, value, type: 'text' });
+  for (const [name, value] of Object.entries({ ...values, adult: 'on' })) {
+    elements[name] = Object.assign(new EventTarget(), {
+      name, value, type: name === 'adult' ? 'checkbox' : 'text', checked: false,
+      closest: () => null, scrollIntoView() {}, focus() {}, reportValidity: () => located.push(name),
+    });
     elements.push(elements[name]);
   }
   elements.hours.dispatchEvent = event => elements.hours.onchange?.(event);
@@ -175,7 +180,7 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     '#booking': form, '#plans': section('plans'), '#slots': section('slots'),
     '#pay': { textContent: '模拟支付并预约', getBoundingClientRect: () => ({ top: 3000, bottom: 3050 }) },
     '#total': { classList: { add() {}, remove() {} } },
-    '#sticky-pay': { type: 'button' },
+    '#sticky-pay': { type: 'button', attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } },
     '#sticky-booking-bar': { offsetHeight: 70, contains: () => false, classList: { toggle() {} }, setAttribute() {} },
   });
   const listeners = {};
@@ -202,6 +207,10 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     input.checked = !input.checked;
     send(input);
   };
+  const agree = () => {
+    elements.adult.checked = true;
+    send(elements.adult);
+  };
   const pick = value => {
     const slot = slots.find(item => item.value === value);
     slot.checked = true;
@@ -215,7 +224,7 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     send(input, 'click');
   };
   const picked = () => services.filter(item => item.checked).map(item => item.value);
-  return { nodes, form, elements, slots, at, fill, toggle, pick, plan, picked, leave: () => leave(), scroll: () => listeners.scroll(), chosen: () => slots.find(slot => slot.checked)?.value };
+  return { nodes, form, elements, slots, at, located, fill, toggle, agree, pick, plan, picked, leave: () => leave(), scroll: () => listeners.scroll(), chosen: () => slots.find(slot => slot.checked)?.value };
 }
 
 async function withPage(run) {
@@ -240,18 +249,18 @@ test('the time filtered on the home page is preselected, and a conflict blocks p
   const session = { 'style-companion-filters': JSON.stringify({ time: '19' }) };
   const free = mountDetail('s1', { state: freshState(), session });
   assert.equal(free.chosen(), '19');
-  assert.equal(free.nodes['#pay'].disabled, false);
+  assert.equal(free.nodes['#pay'].textContent, '填写需求');
   const state = freshState();
   state.orders = [booking({ hours: 1, start: 19, services: ['outfit'] })];
   const taken = mountDetail('s1', { state, session });
   assert.equal(taken.chosen(), undefined);
-  assert.equal(taken.nodes['#pay'].disabled, true);
+  assert.equal(taken.nodes['#pay'].textContent, '选时间');
   assert.match(taken.nodes['#slot-problem'].textContent, /19:00 约不了，请重选/);
   planChoice.pick(IMAGE.id);
   const longer = mountDetail('s1', { state: freshState(), session });
   assert.equal(longer.elements.hours.value, '3');
   assert.equal(longer.chosen(), undefined);
-  assert.equal(longer.nodes['#pay'].disabled, true);
+  assert.equal(longer.nodes['#pay'].textContent, '选时间');
 }));
 
 const shown = page => [page.elements.hours.value, page.picked(), page.elements.plan.value, page.nodes['#total'].innerHTML.match(/¥[\d.]+/)[0]];
@@ -353,6 +362,11 @@ test('the bottom button leads to plan, then time, and only then submits', () => 
   assert.deepEqual([prevented, page.nodes['#slots'].scrolled, page.nodes['#slots'].focused], [1, 1, 1]);
   Object.assign(page.at, { plans: { top: -300, bottom: 100 }, slots: { top: 300 } });
   page.scroll();
+  assert.deepEqual([button.type, button.textContent, button.disabled], ['button', '填写需求', false]);
+  press();
+  assert.deepEqual([prevented, page.located], [1, ['occasion']]);
+  page.fill('occasion', 'daily');
+  page.agree();
   assert.deepEqual([button.type, button.textContent, button.disabled], ['submit', '模拟支付并预约', false]);
   press();
   assert.equal(prevented, 0);
@@ -360,6 +374,65 @@ test('the bottom button leads to plan, then time, and only then submits', () => 
   page.at.slots = { top: 2600 };
   press();
   assert.equal(prevented, 1);
+}));
+
+test('payment shows only when time, occasion, services and consent are all there; until then the button finds the first gap', () => withPage(() => {
+  const page = mountDetail('s1', { state: freshState() });
+  const main = page.nodes['#pay'];
+  const press = () => {
+    let prevented = false;
+    main.onclick({ preventDefault: () => { prevented = true; } });
+    return [main.textContent, prevented, page.located.at(-1)];
+  };
+  assert.deepEqual(press(), ['填写需求', true, 'occasion']);
+  page.fill('occasion', 'other');
+  page.elements.occasion.onchange();
+  for (const id of PLANS[0].services) page.toggle(id);
+  assert.deepEqual(press(), ['填写需求', true, 'services']);
+  page.toggle('outfit');
+  assert.deepEqual(press(), ['填写需求', true, 'note']);
+  page.fill('note', '\u200d');
+  assert.deepEqual(press(), ['填写需求', true, 'note'], '看不见的字符不算');
+  page.fill('note', '去听音乐会');
+  assert.deepEqual(press(), ['填写需求', true, 'adult']);
+  page.agree();
+  assert.deepEqual(press().slice(0, 2), ['模拟支付并预约', false]);
+  page.elements.adult.checked = false;
+  page.fill('note', '去听音乐会');
+  assert.equal(main.textContent, '填写需求', '取消同意后支付也收回');
+}));
+
+test('assistive tech and Tab reach one payment button, never two with the same name', () => withPage(() => {
+  const page = mountDetail('s1', { state: freshState() });
+  const button = page.nodes['#sticky-pay'];
+  assert.deepEqual([button.textContent, button.attrs['aria-hidden'], button.tabIndex], ['选方案和时间', 'false', 0]);
+  Object.assign(page.at, { plans: { top: -300, bottom: 100 }, slots: { top: 300 } });
+  page.fill('occasion', 'daily');
+  page.agree();
+  assert.equal(button.textContent, page.nodes['#pay'].textContent);
+  assert.deepEqual([button.attrs['aria-hidden'], button.tabIndex], ['true', -1]);
+}));
+
+test('a service the customer removed stays removed when the hours come back, until the plan is picked again', () => withPage(() => {
+  const session = {};
+  planChoice.pick(IMAGE.id);
+  const page = mountDetail('s1', { state: freshState(), session });
+  const hours = value => { page.elements.hours.value = value; page.elements.hours.onchange(); };
+  page.toggle('hair');
+  for (const value of ['4', '3']) hours(value);
+  assert.deepEqual(page.picked(), IMAGE.services.filter(id => id !== 'hair'));
+  assert.equal(page.elements.plan.value, IMAGE.id);
+  // 换人、刷新后也一样。
+  page.leave();
+  planChoice.load();
+  const next = mountDetail('s2', { state: freshState(), session });
+  next.elements.hours.value = '4';
+  next.elements.hours.onchange();
+  next.elements.hours.value = '3';
+  next.elements.hours.onchange();
+  assert.ok(!next.picked().includes('hair'));
+  next.plan(IMAGE.id);
+  assert.deepEqual(next.picked(), IMAGE.services);
 }));
 
 test('sticky step never skips plans on short screens', () => {
@@ -464,9 +537,9 @@ test('a time that is free again asks for one more pick instead of saying it is t
   assert.match(page.nodes['#slot-problem'].textContent, /19:00 约不了/);
   hours('1');
   assert.equal(page.nodes['#slot-problem'].textContent, '时长改了，请再选一次开始时间。');
-  assert.equal(page.nodes['#pay'].disabled, true);
+  assert.equal(page.nodes['#pay'].textContent, '选时间');
   page.pick('19');
-  assert.deepEqual([page.chosen(), page.nodes['#slot-problem'].textContent, page.nodes['#pay'].disabled], ['19', '', false]);
+  assert.deepEqual([page.chosen(), page.nodes['#slot-problem'].textContent, page.nodes['#pay'].textContent], ['19', '', '填写需求']);
 }));
 
 test('an order called 全面形象分析 always needs two looks, everywhere, and anything else is never called that', () => {

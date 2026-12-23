@@ -434,10 +434,11 @@ test('booking click and default both survive a draft restore, report a taken slo
   function mount() {
     const slots = ['10', '14'].map(value => ({ name: 'start', value, checked: false, focus() {} }));
     const elements = [...slots];
-    for (const [name, value] of Object.entries({ hours: '1', date, occasion: '', note: '', plan: 'single', height: '', weight: '', mall: '' })) {
+    for (const [name, value] of Object.entries({ hours: '1', date, occasion: 'daily', note: '', plan: 'single', height: '', weight: '', mall: '', adult: 'on' })) {
       elements[name] = Object.assign(new EventTarget(), { name, value });
       elements.push(elements[name]);
     }
+    elements.adult.checked = true;
     elements.namedItem = key => elements[key];
     form = Object.assign(new EventTarget(), {
       id: 'booking', elements, dataset: {}, closest: () => null, getBoundingClientRect: () => ({ bottom: 1500 }),
@@ -454,7 +455,7 @@ test('booking click and default both survive a draft restore, report a taken slo
       },
       '#plans': { getBoundingClientRect: () => ({ top: -400, bottom: 0 }) },
       '#pay': { getBoundingClientRect: () => ({ top: 1510 }), textContent: '模拟支付并预约' },
-      '#sticky-pay': { type: 'button' },
+      '#sticky-pay': { type: 'button', setAttribute() {} },
       '#sticky-booking-bar': { offsetHeight: 70, contains: () => false, classList: { toggle() {} }, setAttribute() {} },
     };
     detail(ctx, 's1');
@@ -480,11 +481,11 @@ test('booking click and default both survive a draft restore, report a taken slo
       assert.equal(form.dataset.requested, requested);
       assert.ok(restored.slots.every(slot => !slot.checked));
       assert.match(nodes['#slot-problem'].textContent, new RegExp(requested + ':00.*' + (requested === '14' ? '重选' : '这天约不了')));
-      assert.equal(nodes['#pay'].disabled, true);
+      assert.equal(nodes['#pay'].textContent, '选时间');
       form.elements.date.value = '2099-01-02';
       form.elements.date.onchange();
       assert.equal(nodes['#slot-problem'].textContent, '');
-      assert.equal(nodes['#pay'].disabled, false);
+      assert.equal(nodes['#pay'].textContent, '模拟支付并预约');
       nodes['#sticky-pay'].onclick({ preventDefault() {} });
       assert.equal(scrollTarget, nodes['#slots']);
       window.scroll();

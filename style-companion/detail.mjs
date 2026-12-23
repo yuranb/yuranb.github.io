@@ -7,6 +7,7 @@ import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } fro
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, notify, handleForm, liveModeration } from './ui.mjs';
 import { getStylistGallery, coverMarkup } from './looks.mjs';
 import { planChoice } from './plan-choice.mjs';
+import { isBlank } from './moderation.mjs';
 
 // 换一位搭配师时带过去的资料。只在这个页面的内存里，下单或重置后清空，不写任何存储。
 // 方案、时长和服务不在这里，和首页共用 plan-choice.mjs 那一份。
@@ -35,8 +36,35 @@ function homeChoices() {
   return { scene: read('scene'), time };
 }
 
+const PAY = '模拟支付并预约';
+
 const controls = (form, name) => [...form.elements].filter(input => input.name === name);
 const checkedServices = form => [...form.querySelectorAll('[name=services]')].filter(input => input.checked).map(input => input.value);
+
+// 付款前还差哪一项，按表单从上往下的顺序给第一个。都齐了返回空。
+export function bookingGap(form, slotReady) {
+  const { occasion, note, adult } = form.elements;
+  if (!slotReady) return 'start';
+  if (!occasion.value) return 'occasion';
+  if (!checkedServices(form).length) return 'services';
+  if (note.required && isBlank(note.value)) return 'note';
+  return adult.checked ? '' : 'adult';
+}
+
+// 带到缺的那一项，再让浏览器在旁边说明。
+function goToGap(form, name) {
+  const target = name === 'start' ? null : controls(form, name)[0];
+  if (!target) {
+    const slots = $('#slots');
+    slots.scrollIntoView({ behavior: 'instant', block: 'center' });
+    (slots.querySelector('input:checked') || slots.querySelector('input:enabled') || form.elements.date).focus({ preventScroll: true });
+    return;
+  }
+  if (name === 'note') $('#more').open = true;
+  (target.closest('label, fieldset') || target).scrollIntoView({ behavior: 'instant', block: 'center' });
+  target.focus({ preventScroll: true });
+  target.reportValidity();
+}
 
 export function detail(ctx, id) {
   const index = ctx.state.stylists.findIndex(entry => entry.id === id);
@@ -122,7 +150,7 @@ export function detail(ctx, id) {
     '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已年满 18 岁，同意公共区域陪逛及服务边界</label>',
     '<div class="total full" id="total" aria-live="polite" aria-atomic="true"></div>',
     '<p class="full subtle booking-disclaimer">' + REFUND_COPY + '。本单服务费，不含商品和交通。<br>' + mallDisclaimer + '</p>',
-    '<button type="submit" class="full booking-submit" id="pay">模拟支付并预约</button>',
+    '<button type="submit" class="full booking-submit" id="pay">' + PAY + '</button>',
     '<small class="full muted">仅生成本地演示订单，不扣款。</small></form></section></div>',
     '<div id="sticky-booking-bar" class="sticky-booking-bar" aria-label="快捷预约栏">',
     '<div class="sticky-booking-info"><strong id="sticky-total"></strong><small id="sticky-summary"></small></div>',
@@ -168,11 +196,20 @@ export function detail(ctx, id) {
   let submitting = false;
   let hasValidSlot = false;
 
+  // 没填齐就不出现“支付”两个字，点了带去缺的那一项。
+  const gap = () => bookingGap(form, hasValidSlot);
   const syncButtons = () => {
-    mainPay.disabled = submitting || !hasValidSlot;
-    stickyPay.disabled = submitting || (stickyPay.type === 'submit' && !hasValidSlot);
+    const missing = gap();
+    mainPay.textContent = !missing ? PAY : missing === 'start' ? '选时间' : '填写需求';
+    mainPay.disabled = submitting;
+    syncSticky();
   };
-  bindStickyBar(ctx, form, stickyPay, mainPay, syncButtons);
+  const syncSticky = bindStickyBar(ctx, form, stickyPay, mainPay, gap);
+  mainPay.onclick = event => {
+    if (!gap()) return;
+    event.preventDefault();
+    goToGap(form, gap());
+  };
 
   function refresh() {
     const duration = Number(hours.value);
@@ -210,9 +247,13 @@ export function detail(ctx, id) {
   form.addEventListener('change', event => {
     if (event.target.name !== 'services') return;
     const extras = new Set((form.dataset.extras || '').split(',').filter(Boolean));
+    const dropped = new Set((form.dataset.dropped || '').split(',').filter(Boolean));
     if (event.target.checked) extras.add(event.target.value);
     else extras.delete(event.target.value);
+    if (event.target.checked) dropped.delete(event.target.value);
+    else dropped.add(event.target.value);
     form.dataset.extras = [...extras].join(',');
+    form.dataset.dropped = [...dropped].join(',');
     if (planFor(Number(hours.value), checkedServices(form))) delete form.dataset.trimmed;
     else if (!event.target.checked) form.dataset.trimmed = 'true';
     refresh();
@@ -221,7 +262,9 @@ export function detail(ctx, id) {
     // 已经选中的那一档再点一次，也把去掉的服务补回来。
     input.onchange = input.onclick = () => {
       const plan = PLANS.find(entry => entry.id === input.value);
-      if (plan && input.checked) applyPlan(form, plan);
+      if (!plan || !input.checked) return;
+      delete form.dataset.dropped;
+      applyPlan(form, plan);
     };
   }
   const selectSlot = event => {
@@ -242,10 +285,11 @@ export function detail(ctx, id) {
   refresh();
   const remember = event => carry(form, event.target.name, choices);
   for (const type of ['input', 'change', 'click']) form.addEventListener(type, remember);
+  for (const type of ['input', 'change']) form.addEventListener(type, syncButtons);
   bindBookingValidation(form, ctx, person);
   form.onsubmit = event => {
     event.preventDefault();
-    if (submitting || !hasValidSlot) return;
+    if (submitting || gap()) return;
     submitting = true;
     syncButtons();
     handleForm(form, async () => {
@@ -331,6 +375,7 @@ function showChoice(form, choice) {
   form.elements.hours.value = String(choice.hours);
   for (const item of form.querySelectorAll('[name=services]')) item.checked = choice.services.includes(item.value);
   if (choice.extras.length) form.dataset.extras = choice.extras.join(',');
+  if (choice.dropped.length) form.dataset.dropped = choice.dropped.join(',');
   if (choice.trimmed) form.dataset.trimmed = 'true';
 }
 
@@ -339,7 +384,7 @@ function rememberChoice(form) {
   const wasSaved = planChoice.isSaved();
   const changed = planChoice.edit({
     hours: Number(form.elements.hours.value), services: checkedServices(form),
-    extras: (form.dataset.extras || '').split(','), trimmed: form.dataset.trimmed === 'true',
+    extras: (form.dataset.extras || '').split(','), dropped: (form.dataset.dropped || '').split(','), trimmed: form.dataset.trimmed === 'true',
   });
   if (changed && wasSaved && !planChoice.isSaved()) notify('浏览器没存下你改的方案。这次照常能约，刷新后要重选。');
 }
@@ -387,8 +432,12 @@ export function applyPlan(form, plan) {
   hours.value = plan.hours;
   const services = form.querySelectorAll('[name=services]');
   const extras = (form.dataset.extras || '').split(',');
+  // 客户去掉过的不自动勾回。去掉后就不成这一档的，仍按整档来。
+  const dropped = (form.dataset.dropped || '').split(',');
+  const kept = plan.services.filter(value => !dropped.includes(value));
+  const wanted = planFor(plan.hours, kept)?.id === plan.id ? kept : plan.services;
   delete form.dataset.trimmed;
-  for (const item of services) item.checked = plan.services.includes(item.value) || extras.includes(item.value);
+  for (const item of services) item.checked = wanted.includes(item.value) || extras.includes(item.value);
   services[0].dispatchEvent(new Event('input', { bubbles: true }));
   hours.dispatchEvent(new Event('change', { bubbles: true }));
 }
@@ -397,13 +446,13 @@ export function stickyReady(slotsTop, formBottom, viewportHeight, barHeight) {
   return slotsTop + 44 <= viewportHeight - barHeight && formBottom > 0;
 }
 
-// 底部按钮按顺序带路：先看方案，再选时间，两样都看过才变成付款。
+// 底部按钮按顺序带路：先看方案，再选时间，两样都看过才和主按钮一样。
 export function stickyStep(plans, slotsTop, formBottom, viewportHeight, barHeight) {
   if (stickyReady(slotsTop, formBottom, viewportHeight, barHeight)) return 'pay';
   return plans.top > 120 && plans.bottom > viewportHeight - barHeight ? 'plan' : 'time';
 }
 
-export function bindStickyBar(ctx, form, stickyPay, mainPay, syncButtons) {
+export function bindStickyBar(ctx, form, stickyPay, mainPay, gap) {
   const bar = $('#sticky-booking-bar');
   const inView = element => {
     const rect = element.getBoundingClientRect();
@@ -413,27 +462,31 @@ export function bindStickyBar(ctx, form, stickyPay, mainPay, syncButtons) {
   const slots = $('#slots');
   const currentStep = () => stickyStep(plans.getBoundingClientRect(), slots.getBoundingClientRect().top,
     form.getBoundingClientRect().bottom, window.innerHeight, bar.offsetHeight);
-  let shown = '';
   const sync = () => {
     const mobile = window.innerWidth <= 820;
     const hide = !mobile || inView(mainPay);
     const step = currentStep();
-    if (shown !== step) {
-      shown = step;
-      stickyPay.type = step === 'pay' ? 'submit' : 'button';
-      stickyPay.textContent = { pay: mainPay.textContent, plan: '选方案和时间', time: '选时间' }[step];
-      syncButtons();
-    }
-    if (hide && bar.contains(document.activeElement) && mobile && !mainPay.disabled) mainPay.focus({ preventScroll: true });
+    // 和主按钮同名时，读屏和 Tab 键只到主按钮，不会听到两个支付。
+    const echo = step === 'pay';
+    const label = echo ? mainPay.textContent : { plan: '选方案和时间', time: '选时间' }[step];
+    if (stickyPay.textContent !== label) stickyPay.textContent = label;
+    stickyPay.type = echo && !gap() ? 'submit' : 'button';
+    stickyPay.disabled = mainPay.disabled;
+    if ((hide || echo) && bar.contains(document.activeElement) && mobile && !mainPay.disabled) mainPay.focus({ preventScroll: true });
     bar.classList.toggle('is-hidden', hide);
     bar.inert = hide;
     bar.setAttribute('aria-hidden', String(hide));
-    stickyPay.tabIndex = hide ? -1 : 0;
+    stickyPay.tabIndex = hide || echo ? -1 : 0;
+    stickyPay.setAttribute('aria-hidden', String(echo));
   };
   stickyPay.onclick = event => {
     const step = currentStep();
-    if (stickyPay.type === 'submit' && step === 'pay') return;
+    if (stickyPay.type === 'submit' && step === 'pay' && !gap()) return;
     event.preventDefault();
+    if (step === 'pay') {
+      if (gap()) goToGap(form, gap());
+      return;
+    }
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const section = step === 'plan' ? plans : slots;
     section.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: step === 'plan' ? 'start' : 'center' });
@@ -442,11 +495,11 @@ export function bindStickyBar(ctx, form, stickyPay, mainPay, syncButtons) {
   };
   window.addEventListener('scroll', sync, { passive: true });
   window.addEventListener('resize', sync);
-  sync();
   ctx.onCleanup?.(() => {
     window.removeEventListener('scroll', sync);
     window.removeEventListener('resize', sync);
   });
+  return sync;
 }
 
 const MORE_FIELDS = ['age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'note'];

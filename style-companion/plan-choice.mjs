@@ -15,12 +15,12 @@ export function sessionStore() {
 // 按固定顺序去重，只留认识的服务。
 const known = ids => SERVICES.map(item => item.id).filter(id => Array.isArray(ids) && ids.includes(id));
 
-// extras 是客户自己加的服务，trimmed 是核心服务被客户去掉过：详情里再换时长时要用。
-function normalize({ hours, services, extras, trimmed }) {
+// extras 是客户自己加的服务，dropped 是客户自己去掉的，trimmed 是核心服务被客户去掉过：详情里再换时长时要用。
+function normalize({ hours, services, extras, dropped, trimmed }) {
   const kept = known(services);
   const plan = planFor(hours, kept);
   return {
-    hours, services: kept, extras: known(extras), trimmed: !plan && trimmed === true,
+    hours, services: kept, extras: known(extras), dropped: known(dropped), trimmed: !plan && trimmed === true,
     plan: plan?.id || 'custom', title: planTitle(hours, kept),
   };
 }
