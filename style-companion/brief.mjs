@@ -2,18 +2,19 @@ import {
   OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS,
   CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, IMAGE_FIELDS, SECOND_SUMMARY, givesTwoLooks,
 } from './service-content.mjs';
-import { pickPhoto, OUTFIT_PHOTOS } from './outfit-photos.mjs';
+import { pickPhoto, OUTFIT_PHOTOS, WARM_TRAVEL } from './outfit-photos.mjs';
 import { renderCard, renderOutfit } from './outfit-art.mjs';
-import { exampleConclusions, whyForYou } from './card-example.mjs';
-import { lookItems, lookProblem, SLOTS } from './outfit-library.mjs';
+import { exampleConclusions, photoPurpose, whyForYou } from './card-example.mjs';
+import { lookColors, lookItems, lookProblem, SLOTS } from './outfit-library.mjs';
 import { moderate, checkContact, isBlank } from './moderation.mjs';
 import { checkedText, esc } from './ui.mjs';
 import { bindSaveCard, saveCardMarkup } from './card-image.mjs';
+import { textOnColor } from './color-contrast.mjs';
 
 const labels = {
   occasion: '场合', services: '服务', gender: '性别', age: '年龄段', height: '身高 cm',
-  weight: '体重 kg', size: '平时尺码', styles: '喜欢的风格', goals: '想要的效果',
-  avoid: '不想要的', budget: '商品预算', note: '补充说明',
+  weight: '体重 kg', size: '平时尺码', styles: '喜欢的风格', goals: '最想达到的效果',
+  avoid: '不想要的', budget: '买衣服的预算', note: '补充说明',
 };
 const privateFields = ['height', 'weight', 'age', 'gender', 'size'];
 const freeText = ['size', 'avoid', 'note'];
@@ -164,6 +165,8 @@ export function validateDelivery(order) {
 
 // 照片用于原样展示。下拉菜单用单品库里最接近的款式和颜色作为修改起点。
 const photoLooks = {
+  'travel-f-warm': { top: ['shirt', 'sky'], bottom: ['wide', 'cream'], shoes: ['sneaker', 'cream'], bag: ['crossbody', 'brown'] },
+  'travel-m-warm': { top: ['tee', 'olive'], bottom: ['shorts', 'navy'], shoes: ['sneaker', 'white'], bag: ['crossbody', 'black'] },
   'daily-f': { outer: ['cardigan', 'olive'], top: ['tee', 'cream'], bottom: ['jeans', 'sky'], shoes: ['sneaker', 'cream'], bag: ['tote', 'oat'] },
   'daily-m': { top: ['polo', 'navy'], bottom: ['straight', 'camel'], shoes: ['sneaker', 'white'], bag: ['crossbody', 'olive'] },
   'commute-f': { top: ['shirt', 'sky'], bottom: ['aline', 'charcoal'], shoes: ['loafer', 'black'], bag: ['tote', 'black'] },
@@ -176,9 +179,17 @@ const photoLooks = {
   'date-m': { outer: ['jacket', 'oat'], top: ['tee', 'white'], bottom: ['straight', 'navy'], shoes: ['sneaker', 'navy'], bag: ['crossbody', 'black'] },
 };
 
-export function samplePhotos({ occasion, gender }) {
+const cardPhotos = [...OUTFIT_PHOTOS, ...WARM_TRAVEL];
+
+// 首页把冷热写在补充说明开头，有没有句号都认。开头没写的，备注里说到热天、又没提冷，也按热天。
+function isWarmTrip(note = '') {
+  const opening = note.match(/^\s*([热冷])天旅行/);
+  return opening ? opening[1] === '热' : /热天|天热/.test(note) && !note.includes('冷');
+}
+
+export function samplePhotos({ occasion, gender, note }) {
   const source = ['wedding', 'interview'].includes(occasion) ? 'commute' : occasion;
-  const photos = pickPhoto(source, gender);
+  const photos = pickPhoto(source, gender, isWarmTrip(note));
   return Array.isArray(photos) ? photos : [photos];
 }
 
@@ -198,12 +209,20 @@ export function matchingPhoto(brief, look) {
   return outfitPhotos(brief).find(photo => sameLook(photoLooks[photo.id], look));
 }
 
+function accessories(photo, look, limit = Infinity) {
+  const extras = photo
+    ? photo.items.filter(item => /鞋|靴|包|帽|围巾|腰带|项链|手链|耳饰|耳环|首饰|手表/.test(item))
+    : lookItems(look).filter(item => ['shoes', 'bag', 'hat', 'accessory'].includes(item.slot)).map(item => item.text);
+  while (extras.join('、').length > limit) extras.pop();
+  return extras.join('、');
+}
+
 export function exampleSheet(brief, photoId) {
   const photos = outfitPhotos(brief);
   const photo = photos.find(entry => entry.id === photoId) || photos[0];
-  const [wear, extras, tip] = photo.lines;
   const look = photoLook(photo);
-  const sheet = { summary: whyForYou(brief, look, photo), extras, detail: [wear, tip].filter(Boolean).join('。') + '。', look };
+  // 鞋包栏只放单品，裤脚、袖口等穿法留在展开的说明里。
+  const sheet = { summary: whyForYou(brief, look, photo), extras: accessories(photo, look, CARD_LINE_MAX), detail: photo.lines.join('。') + '。', look };
   if (brief.services.includes('hair')) {
     const sample = SAMPLE_CARDS.find(x => x.id === 'travel-f');
     // 不写“现在偏短”这类没见过面就不知道的话。
@@ -230,14 +249,9 @@ export function conclusionsFor(brief, ...looks) {
 export function outfitCopy(brief, look, second = false) {
   const photo = matchingPhoto(brief, look);
   const summary = whyForYou(second ? { occasion: photo?.occasion || brief.occasion } : brief, look, photo);
-  if (photo) return second ? { summary } : exampleSheet(brief, photo.id);
-  const items = lookItems(look);
-  const line = slots => {
-    const names = items.filter(item => slots.includes(item.slot)).map(item => item.text);
-    while (names.join('、').length > CARD_LINE_MAX) names.pop();
-    return names.join('、');
-  };
-  return { summary, extras: line(['shoes', 'bag', 'hat', 'accessory']) };
+  if (photo) return second ? { summary: brief.occasion === 'travel' && photo.occasion === 'daily'
+    ? photoPurpose(photo).replace('平时出门穿', '回来后平时穿') : photoPurpose(photo) } : exampleSheet(brief, photo.id);
+  return { summary, extras: accessories(photo, look, CARD_LINE_MAX) };
 }
 
 export function visibleBrief(order, role) {
@@ -282,14 +296,15 @@ function borrowingNote(brief, photo) {
   return photo && photo.occasion !== brief.occasion ? '借用' + displayValue('occasion', photo.occasion) + '搭配' : '';
 }
 
+function colorMarkup(colors) {
+  return '<ul class="outfit-card-colors" aria-label="这套的颜色">' + colors.map(({ label, hex }) => {
+    return '<li style="background:' + hex + ';color:' + textOnColor(hex) + '">' + esc(label) + '</li>';
+  }).join('') + '</ul>';
+}
+
 function photoMarkup(photo) {
   return '<div class="outfit-card-art"><img src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt)
-    + '" loading="lazy" decoding="async"></div>'
-    + '<ul class="outfit-card-colors" aria-label="这套的颜色">' + photo.colors.map(({ label, hex }) => {
-      const [r, g, b] = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16));
-      const ink = .299 * r + .587 * g + .114 * b > 135 ? '#111' : '#fff';
-      return '<li style="background:' + hex + ';color:' + ink + '">' + esc(label) + '</li>';
-    }).join('') + '</ul>';
+    + '" loading="lazy" decoding="async"></div>' + colorMarkup(photo.colors);
 }
 
 function photoFallback(target, photo) {
@@ -300,7 +315,7 @@ function photoFallback(target, photo) {
 }
 
 export function bindPhoto(target) {
-  const photo = OUTFIT_PHOTOS.find(entry => entry.id === target.dataset.photo);
+  const photo = cardPhotos.find(entry => entry.id === target.dataset.photo);
   target.querySelector('.outfit-card-head').insertAdjacentHTML('afterend', photoMarkup(photo));
   photoFallback(target, photo);
 }
@@ -319,17 +334,23 @@ const rowsMarkup = rows => {
   return filled.length ? '<dl>' + filled.map(([label, value]) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>').join('') + '</dl>' : '';
 };
 
-// 3 小时单的卡片：先给结论，再给两套，点一下切换。只靠标记和 card.css，不需要脚本。
+// 3 小时单的卡片：先给结论，再给两套。窄屏切换，宽屏并排。
 // looks 每项为 { tab, note, photo 或 look, label, lead, rows }；label 为真时在同一行前面标“为什么适合你”。
 export function renderImageCard({ title, facts = [], conclusions, looks, rows = [], more = [] }) {
   const name = 'outfit-look-' + ++cardCount;
   const tabs = looks.length > 1 ? '<div class="outfit-tabs" role="radiogroup" aria-label="切换搭配">' + looks.map((entry, index) =>
     '<label><input type="radio" name="' + name + '"' + (index ? '' : ' checked') + '>' + esc(entry.tab) + '</label>').join('') + '</div>' : '';
-  const panels = looks.map(({ tab, note, photo, look, label, lead, rows: lines = [] }) =>
-    '<section class="outfit-look" aria-label="' + esc(tab) + '"' + (photo ? ' data-look-photo="' + esc(photo.id) + '"' : '') + '>'
-      + (photo ? photoMarkup(photo) : '<div class="outfit-card-art">' + renderOutfit(look, { title: tab }) + '</div>')
+  const panels = looks.map(({ tab, note, photo, look, label, lead, rows: lines = [] }) => {
+    // 第一套优先展示搭配师写的鞋包。没有手填栏的第二套，按自己的照片或单品列出。
+    const extras = tabs && !lines.some(([, value]) => !isBlank(value))
+      ? rowsMarkup([[fieldLabel('extras'), accessories(photo, look)]]) : '';
+    return '<section class="outfit-look" aria-label="' + esc(tab) + '"' + (photo ? ' data-look-photo="' + esc(photo.id) + '"' : '') + '>'
+      + (tabs ? '<strong class="outfit-look-title" aria-hidden="true">' + esc(tab) + '</strong>' : '')
+      + (photo ? photoMarkup(photo) : '<div class="outfit-card-art">' + renderOutfit(look, { title: tab }) + '</div>' + colorMarkup(lookColors(look)))
       + '<div class="outfit-card-text"><small class="outfit-look-note">' + esc(note) + '</small>'
-      + '<p class="outfit-card-lead">' + (label ? '<small>' + esc(CARD_FIELDS[0].label) + '</small> ' : '') + esc(lead) + '</p>' + rowsMarkup(lines) + '</div></section>').join('');
+      + '<p class="outfit-card-lead">' + (label ? '<small>' + esc(CARD_FIELDS[0].label) + '</small> ' : '') + esc(lead) + '</p>' + rowsMarkup(lines)
+      + (extras ? '<div class="outfit-look-extras">' + extras + '</div>' : '') + '</div></section>';
+  }).join('');
   const text = more.filter(Boolean).map(line => '<p>' + esc(line) + '</p>').join('');
   return '<article class="outfit-card outfit-card-image"><div class="outfit-card-head"><h3>' + esc(title) + '</h3><p>'
     + esc(facts.join(' · ')) + '</p></div>' + (rowsMarkup(conclusions) && '<div class="outfit-card-verdict">' + rowsMarkup(conclusions) + '</div>')
@@ -341,7 +362,7 @@ export function renderImageCard({ title, facts = [], conclusions, looks, rows = 
 export function bindImageCard(target) {
   bindSaveCard(target);
   for (const panel of target.querySelectorAll('[data-look-photo]')) {
-    photoFallback(panel, OUTFIT_PHOTOS.find(photo => photo.id === panel.dataset.lookPhoto));
+    photoFallback(panel, cardPhotos.find(photo => photo.id === panel.dataset.lookPhoto));
   }
 }
 
@@ -366,7 +387,11 @@ function cardParts({ brief, sheet, imagePlan = {} }) {
   }
   return {
     title: '你的形象卡片', facts: [occasion, ...brief.styles, ...brief.goals].slice(0, 3),
-    conclusions: IMAGE_FIELDS.map(field => [field.label, imagePlan[field.id]]), looks,
+    // 两套版型各排一行。网页和保存的图片共用，保留订单里的原文。
+    conclusions: IMAGE_FIELDS.map(({ label, id }) => {
+      const value = imagePlan[id];
+      return [label, id === 'cut' && looks.length === 2 ? value?.replace(/\s*[；;]\s*/, '\n') : value];
+    }), looks,
     // 哪一套没有图，写给它的话就没处放，要单独列出来。
     rows: [...(sheet.look ? [] : [[fieldLabel('summary'), sheet.summary], [fieldLabel('extras'), sheet.extras]]),
       ...(imagePlan.secondLook ? [] : [[SECOND_SUMMARY.label, imagePlan.secondSummary]]), [fieldLabel('hairNow'), sheet.hairNow]],

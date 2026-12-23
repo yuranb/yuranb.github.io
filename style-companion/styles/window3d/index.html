@@ -4,32 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111214">
-  <title>搭伴 · 广州商场陪逛搭配师</title>
+  <title>搭伴 · 广州陪逛搭配师 · 光影橱窗</title>
   <link rel="icon" href="data:,">
   <link rel="preload" as="image" href="./collection.webp">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
 </head>
 <body>
+  <a class="skip" href="#studio">跳到主要内容</a>
   <div class="show">
     <header class="wrap">
       <a class="brand" href="#home">
-        <svg viewBox="0 0 64 44" width="48" height="40" aria-hidden="true">
-          <path fill="currentColor" fill-rule="evenodd" d="M3 40 17 4h11C54 4 40 40 20 40Zm13-9h4c11 0 16-18 7-18h-4Zm16 9c4-2 7-5 10-9 10-2 13-18 5-18h-3c0-4-1-6-4-9h9c23 0 12 36-10 36Z"/>
-        </svg>搭伴<span>广州陪逛搭配师</span>
+        <img src="./brand.svg" width="48" height="40" alt="">搭伴<span>广州陪逛搭配师</span>
       </a>
       <nav aria-label="页面导航">
-        <a href="#studio">试搭配</a><a href="#services">看服务</a><a href="#stylists">找搭配师</a><a href="#plans">费用</a>
+        <a href="#studio">试搭配</a><a href="#services">看服务</a><a href="#stylists">找搭配师</a><a href="#plans">费用</a><a href="../../index.html?style=window3d#orders">我的订单</a>
       </nav>
       <small>演示版，不产生真实交易，人物均为虚构</small>
     </header>
     <section class="hero wrap" id="home" aria-label="广州商场陪逛">
       <div class="pitch">
         <div class="location"><i></i> 广州 · 公共商场</div>
-        <h1>陪你逛商场，<br>帮你搭一身<span>。</span></h1>
-        <p>发型给建议，衣服鞋包陪你进店试。<br>不必懂时尚，买不买都由你。</p>
+        <h1>陪你进店试，<br>帮你搭一身<span>。</span></h1>
+        <p>广州搭配师陪你逛商场，发型也给建议。<br>不推销，买不买由你。</p>
         <div class="action">
-          <div class="price"><strong id="hourly"></strong> / 小时</div>
+          <div class="price"><strong id="hourly"></strong> / 小时，衣服另付</div>
           <a class="cta" href="#studio">试搭一套 <span aria-hidden="true">↘</span></a>
         </div>
       </div>
@@ -62,18 +61,18 @@
     </section>
   </div>
   <main>
-    <section class="studio" id="studio">
+    <section class="studio" id="studio" tabindex="-1">
       <div class="wrap block">
-        <div class="heading"><h2>先试搭，再约人。</h2>
-          <p>选场合和性别，马上挂出一套。<br>资料只在本页使用，不保存、不上传。</p>
+        <div class="heading"><h2>先看一套搭配。</h2>
+          <p>选好场合和性别就能看。<br>资料不上传。约人时会填进预约页，不用重写。</p>
         </div>
         <form id="profile" autocomplete="off" novalidate>
           <div class="pick" id="pick"></div>
           <div class="fitting">
             <div class="tube" aria-hidden="true"></div>
             <div class="bar" aria-hidden="true"></div>
-            <article class="card" id="card" aria-label="形象卡" tabindex="-1"></article>
-            <a href="#stylists" class="more" id="match">找适合这套的搭配师 <span aria-hidden="true">↘</span></a>
+            <article class="card" id="card" aria-label="形象卡片" tabindex="-1"></article>
+            <a href="#stylists" class="more" id="match">看擅长这个场合的搭配师 <span aria-hidden="true">↘</span></a>
           </div>
           <div class="detail">
             <details id="extra">
@@ -81,51 +80,51 @@
               <div id="fields"></div>
             </details>
             <p id="feedback" aria-live="polite"></p>
-            <button class="cta" type="submit">看我的形象卡 <span aria-hidden="true">↘</span></button>
+            <button class="cta" type="submit">看这套搭配 <span aria-hidden="true">↘</span></button>
           </div>
         </form>
       </div>
     </section>
     <section id="services" class="services">
       <div class="wrap block">
-        <div class="heading"><h2>从头到脚，能帮你什么？</h2><p>一项一项来，也可以只做其中一件。</p></div>
+        <div class="heading"><h2>从头到脚，能帮你什么？</h2><p>可以全做，也可以只挑一双鞋。</p></div>
         <div id="service-list" class="vitrine"></div>
         <aside>
-          <h3>先留到眉毛，再约发型设计。</h3>
-          <p>有位男生想换发型，可头发还太短。搭配师就建议他先留一阵。有时候，今天先不花这笔钱更合适。</p>
+          <h3>头发太短，就先留着。</h3>
+          <p>有位男客人想换发型，头发还太短，搭配师劝他先留到眉毛，留长了再约。</p>
         </aside>
       </div>
     </section>
     <section id="stylists" class="arcade">
       <div class="wrap block">
         <div class="heading"><h2>谁适合陪你逛？</h2>
-          <p>一人一扇橱窗，先看这句话说的是不是你。<br>人物虚构，静物为风格示意图。</p>
+          <p>找一句像你的。<br>人物为虚构示例，图片为 AI 示意图。</p>
         </div>
         <div id="filters" class="tabs" role="group" aria-label="按场合筛选搭配师"></div>
+        <p id="selection" role="status"></p>
+        <p id="analysis-note" hidden>约满 3 小时，连服装搭配一起选，才能拿到颜色、版型建议和第二套搭配。</p>
         <div id="list"></div>
-        <div class="book-row"><p>进入预约演示后，请重新选搭配师和填写资料。</p>
-          <a class="cta" href="../../index.html#home">去预约 <span aria-hidden="true">↗</span></a>
-        </div>
+        <p class="booking-note">点上面任意一位直接约，刚才填的会带过去。</p>
       </div>
     </section>
     <section id="plans" class="plans">
       <div class="wrap block">
-        <div class="heading"><h2>这次逛多久？</h2><p id="plan-note"></p></div>
+        <div class="heading"><h2>约几个小时？</h2><p id="plan-note"></p></div>
         <div id="options"></div>
-        <h3 class="steps-title">从预约到拿到建议单</h3>
+        <h3 class="steps-title">从预约到拿到卡片</h3>
         <ol id="steps"></ol>
       </div>
     </section>
     <section class="close">
       <div class="wrap">
         <div>
-          <h2>下次逛街，一起挑。</h2>
-          <ul><li>只在公共商场</li><li>签到前取消全额退款</li><li>不代付，不推销</li><li>双方满 18 岁</li></ul>
+          <h2>选个人，一起试。</h2>
+          <ul><li>只在公共商场</li><li>搭配师到场签到前取消，全额退款</li><li>不代付，不推销</li><li>双方满 18 岁</li></ul>
         </div>
-        <a class="cta" href="../../index.html#home">去预约 <span aria-hidden="true">↗</span></a>
+        <a class="cta" href="#stylists">去选搭配师 <span aria-hidden="true">↗</span></a>
       </div>
     </section>
   </main>
-  <footer class="wrap"><a href="../index.html">← 返回风格总览</a><span>搭伴 · 广州陪逛搭配师</span></footer>
+  <footer class="wrap"><a href="../../index.html?style=window3d#orders">我的订单</a><span>搭伴 · 广州陪逛搭配师</span></footer>
 </body>
 </html>

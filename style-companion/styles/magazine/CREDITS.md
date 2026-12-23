@@ -20,11 +20,21 @@ python3 cutout.py ../../../assets/outfits ../art
 共用照片换图后要重新生成蒙版，奶白外套、白衬衫领和吊带裙的手描轮廓也要跟着改。
 
 ## 字体
-只裁剪了本页用到的字，另外附许可证全文。
+只裁剪了用到的字，另外附许可证全文。
 
 | 文件 | 来源 | 许可证 |
 | --- | --- | --- |
-| `fonts/song-black.woff2`、`fonts/song-light.woff2` | [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)，字重 900 与 200 | [SIL OFL 1.1](fonts/OFL-NotoSerifSC.txt) |
+| `fonts/song-black.woff2`、`fonts/song-light.woff2` | [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)，字重 900 与 200，本页用到的字 | [SIL OFL 1.1](fonts/OFL-NotoSerifSC.txt) |
+| `fonts/song-black-more.woff2`、`fonts/song-light-more.woff2` | 同上，预约页和订单多出来的字 | 同上 |
+| `fonts/song-rest.woff2` | 同上，字重 900，其余常用字。昵称里出现才下载 | 同上 |
 | `fonts/bodoni.woff2` | [Bodoni Moda](https://github.com/google/fonts/tree/main/ofl/bodonimoda)，只含数字与 ¥ | [SIL OFL 1.1](fonts/OFL-BodoniModa.txt) |
+| `fonts/bodoni-text.woff2` | 同上，笔画粗一点，给预约和订单里的数字 | 同上 |
 
-改动页面文字后要重新裁字，否则新字会退回系统宋体。
+改动本页或共用页面的文字后要重新裁字，否则新字会退回系统宋体。`magazine.test.mjs` 会查漏字。需要 fonttools 和 brotli：
+
+```sh
+cd tools
+python3 fonts.py NotoSerifSC.ttf BodoniModa.ttf ../fonts
+```
+
+脚本会顺手改好 `skin.css` 里的字码范围。

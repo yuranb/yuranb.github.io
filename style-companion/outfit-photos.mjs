@@ -56,9 +56,21 @@ export const OUTFIT_PHOTOS = [
     ['约会把夹克拉链拉开，露出白色内搭', '裤脚别堆在鞋面，小包斜挎在身侧']),
 ];
 
+// 首页仍用原来的十张。问答版明确选了热天旅行时，填卡换用这一对。
+export const WARM_TRAVEL = [
+  photo('travel-f-warm', '浅蓝短袖衬衫配米白阔腿裤',
+    ['浅蓝短袖衬衫', '米白阔腿裤', '米白帆布鞋', '焦糖棕斜挎包'],
+    [['浅蓝', '#bdc9dc'], ['米白', '#efe4d6'], ['焦糖棕', '#99542d']],
+    ['衬衫领口敞开，包带调到腰侧', '试穿时走几步，裤脚别拖地']),
+  photo('travel-m-warm', '鼠尾草绿 T 恤配藏蓝短裤',
+    ['鼠尾草绿短袖 T 恤', '藏蓝及膝短裤', '白色低帮鞋', '黑色斜挎包'],
+    [['鼠尾草绿', '#949578'], ['藏蓝', '#222839'], ['黑色', '#242222']],
+    ['短裤下摆到膝盖附近，坐下试试松紧', '斜挎包贴身背，低帮鞋先试走几步']),
+];
+
 // 指定性别返回单条，未指定或无法识别时按女、男顺序返回两条。
-export function pickPhoto(occasion, gender) {
-  const matches = OUTFIT_PHOTOS.filter(p => p.occasion === occasion);
+export function pickPhoto(occasion, gender, warm = false) {
+  const matches = occasion === 'travel' && warm ? WARM_TRAVEL : OUTFIT_PHOTOS.filter(p => p.occasion === occasion);
   const pair = matches.length ? matches : OUTFIT_PHOTOS.filter(p => p.occasion === 'daily');
   if (['f', 'female', '女'].includes(gender)) return pair[0];
   if (['m', 'male', '男'].includes(gender)) return pair[1];

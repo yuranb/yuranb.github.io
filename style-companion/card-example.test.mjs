@@ -67,7 +67,34 @@ test('the reason uses the goals and the avoid box only when the look answers the
   ]) assert.equal(why(id, patch), why(id), id + JSON.stringify(patch));
 });
 
-test('no note ever changes the example text', () => {
+test('the warm travel choice selects matching summer photos, reasons and wearing tips for both genders', () => {
+  for (const [gender, suffix, item, tip] of [['女', 'f', '阔腿裤', '裤脚'], ['男', 'm', '短裤', '坐下']]) {
+    const b = brief({ gender, occasion: 'travel', note: '热天旅行。要走一整天' });
+    const sheet = exampleSheet(b);
+    const plan = exampleImagePlan(b, sheet.look);
+    const photo = matchingPhoto(b, sheet.look);
+    assert.equal(photo.id, 'travel-' + suffix + '-warm');
+    assert.ok(photo.title.includes(item) && plan.cut.includes(item));
+    assert.ok(sheet.summary.includes('短袖') && sheet.detail.includes(tip));
+    assert.match(outfitCopy(b, sheet.look, true).summary, /^热天/);
+    assert.ok(sheet.extras.split('、').every(name => photo.items.includes(name)));
+    validateSheet(sheet, b, true);
+    validateImagePlan(plan, { hours: 3, brief: b, sheet });
+    const html = renderSheet({ hours: 3, brief: b, sheet, imagePlan: plan, endedAt: 1 }, 'customer');
+    assert.ok(html.includes(photo.src) && html.includes(sheet.summary) && html.includes(sheet.detail));
+    assert.doesNotMatch(html, /羽绒|雪地靴|保暖|针织帽/);
+    for (const note of ['热天旅行', '热天旅行，想凉快', '热天旅行。酒店冷气足', '这次是热天旅行。希望凉快一点。', '那边天热']) {
+      const warm = { ...b, note };
+      assert.equal(matchingPhoto(warm, exampleSheet(warm).look).id, 'travel-' + suffix + '-warm', note);
+    }
+    for (const note of ['', '冷天旅行。', '冷天旅行', '冷天旅行。上次去的是热天', '上次热天去的，这次冷', '左肩容易滑']) {
+      const cold = { ...b, note };
+      assert.equal(matchingPhoto(cold, exampleSheet(cold).look).id, 'travel-' + suffix);
+    }
+  }
+});
+
+test('free-form notes do not change the example text', () => {
   const notes = [
     '要走一整天', '周五要见客户', '不想穿高跟鞋', '不介意穿高跟鞋', '那边很冷', '想正式一点', '想每天不重样', '回老家见长辈',
     '走两步路就到', '见客户是上周的事', '明天要见新客户，这是室友的原话，我在家休息', '要见新客户，纯属转述',
@@ -92,6 +119,23 @@ test('every reason fits one line, and the second look does not repeat what the c
   const [first, second] = outfitPhotos(b).map(photoLook);
   assert.match(outfitCopy(b, first).summary, /不穿高跟/);
   assert.doesNotMatch(outfitCopy(b, second, true).summary, /不穿高跟/);
+});
+
+test('every photo used as a second outfit names its purpose, including everyday clothes after travel', () => {
+  for (const photo of OUTFIT_PHOTOS) {
+    const first = OUTFIT_PHOTOS.find(entry => entry.gender === photo.gender && entry.id !== photo.id);
+    const b = brief({ occasion: first.occasion, gender: photo.gender === 'm' ? '男' : '女' });
+    const plan = exampleImagePlan(b, photoLook(first), photoLook(photo));
+    const purpose = plan.secondSummary;
+    assert.ok(purpose.length <= CARD_LINE_MAX, photo.id + ': fits the saved card field');
+    const use = { daily: /平时.*穿/, commute: /上班.*穿/, travel: /冷天.*穿/, newyear: /过年.*穿/, date: /约会.*穿/ }[photo.occasion];
+    assert.match(purpose, use, photo.id);
+    assert.equal(purpose, outfitCopy(b, photoLook(photo), true).summary);
+    assert.ok(!purpose.includes('客户备注'));
+  }
+  const b = brief({ occasion: 'travel', gender: '女' });
+  const daily = OUTFIT_PHOTOS.find(photo => photo.id === 'daily-f');
+  assert.equal(outfitCopy(b, photoLook(daily), true).summary, '回来后平时穿，热了可以脱开衫。');
 });
 
 test('the note sits next to the reason field, escaped and without body details', () => {

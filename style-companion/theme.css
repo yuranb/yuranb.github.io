@@ -43,11 +43,51 @@
   --dur-slow: 420ms;
 
   /* 覆盖 app.css 变量 */
-  --ink: #101a17;
-  --muted: #485450;
-  --paper: #f6f7f5;
-  --line: #d5dbd7;
-  --accent: #f3ece0;
+  --ink: var(--ink-primary);
+  --muted: var(--ink-secondary);
+  --paper: var(--bg-paper);
+  --line: var(--line-hairline);
+  --accent: var(--accent-wash);
+}
+
+html[data-skin] {
+  --status-line: var(--line-hairline);
+  --price-flash: var(--bg-stone);
+  --reject-ink: var(--ink-secondary);
+  --reject-line: var(--line-strong);
+}
+
+html[data-skin] :is(select, textarea, input, .skip) {
+  background-color: var(--bg-surface);
+}
+
+html[data-skin] :is(select, textarea, input):not([aria-invalid="true"]) {
+  border-color: var(--line-strong);
+}
+
+html[data-skin] .empty a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+html[data-skin] nav a {
+  min-width: 44px;
+}
+
+.handoff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.handoff button {
+  padding: 6px 10px;
+  font-size: inherit;
 }
 
 /* 基础重置与排版 */
@@ -2478,7 +2518,7 @@ details summary {
 .status {
   background: var(--accent-wash);
   color: var(--accent-ink);
-  border: 1px solid rgba(110, 80, 32, 0.34);
+  border: 1px solid var(--status-line, rgba(110, 80, 32, 0.34));
   border-radius: 2px;
   padding: 4px 12px;
   font-size: 12px;
@@ -2830,7 +2870,7 @@ details summary {
 
 @keyframes pricePulse {
   0% {
-    background: #e6d7ba;
+    background: var(--price-flash, #e6d7ba);
     transform: scale(1.008);
   }
   100% {
@@ -2850,6 +2890,14 @@ details summary {
   padding: 14px 24px;
   font-size: 15px;
   letter-spacing: 0.05em;
+}
+
+/* 缺项按钮仍能带路。以预约页的判断为准，不能只看浏览器的 :invalid。 */
+html[data-skin] #booking button#pay[type="button"],
+html[data-skin] #sticky-booking-bar #sticky-pay[data-step="pay"][type="button"] {
+  background: var(--red, transparent);
+  color: var(--cream, var(--accent-light-ui));
+  box-shadow: inset 0 0 0 2px currentColor;
 }
 
 .sticky-booking-bar {
@@ -3832,8 +3880,8 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
 /* 拒单和接单分开，也不抢眼。 */
 .actions .reject {
   margin-inline-start: 20px;
-  color: #59615d;
-  border-color: #8b928e;
+  color: var(--reject-ink, #59615d);
+  border-color: var(--reject-line, #8b928e);
 }
 .deliver-note {
   margin: 16px 0 0;

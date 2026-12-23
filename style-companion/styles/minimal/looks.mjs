@@ -43,14 +43,14 @@ export const LOOKS = {
     女: outfit({ inner: 'tee-stripe', shoes: 'sneaker', hat: 'cap', bottom: 'pants-cream', outer: 'denim', bag: 'tote' }, ['bottom', 'outer', 'hat'],
       [['条纹打底，牛仔外套敞开穿。', 'inner outer'], ['白鞋配米白裤，干净。', 'shoes bottom']], '头发扎低一点，戴帽也不乱。'),
     男: outfit({ inner: 'tee', shoes: 'sneaker', hat: 'cap', bottom: 'jeans', outer: 'hoodie', bag: 'backpack' }, ['outer', 'bottom', 'hat'],
-      [['卫衣里露一截白 T，就不邋遢。', 'inner outer'], ['裤子选直筒，别选紧身。', 'bottom']], '头发太短先别剪，留到眉毛再说。'),
+      [['卫衣里露一截白 T。', 'inner outer'], ['裤子选直筒，别选紧身。', 'bottom']], '不用提前剪，见面看脸型再定。'),
   },
   commute: {
     ground: '#A9CFE8', ink: '#0F1A24',
     女: outfit({ inner: 'shirt', shoes: 'loafer', hat: 'glasses', bottom: 'pants-char', outer: 'blazer-camel', jewel: 'watch', bag: 'tote-black' }, ['outer', 'inner', 'bottom'],
       [['驼色西装配浅蓝衬衫，精神。', 'outer inner'], ['平底乐福鞋，赶地铁方便。', 'shoes']], '剪到锁骨，早上好打理。'),
     男: outfit({ inner: 'shirt-white', shoes: 'loafer-brown', hat: 'glasses', bottom: 'pants-grey', outer: 'blazer-navy', bag: 'briefcase', extra: 'belt' }, ['outer', 'bottom', 'shoes'],
-      [['藏蓝配灰，见客户够正式。', 'outer bottom'], ['皮带、鞋和包都用棕色。', 'extra shoes bag']], '头发先留到眉毛，再约设计发型。'),
+      [['藏蓝配灰，见客户够正式。', 'outer bottom'], ['皮带、鞋和包都用棕色。', 'extra shoes bag']], '两侧修清爽，上面留长度好打理。'),
   },
   travel: {
     ground: '#8FD1B4', ink: '#0E1F18',
@@ -78,7 +78,7 @@ export const LOOKS = {
     女: outfit({ inner: 'tee', shoes: 'mary', bottom: 'satin', outer: 'cardigan', jewel: 'necklace', bag: 'minibag' }, ['bottom', 'outer', 'bag'],
       [['裙子有光泽，上衣就穿简单。', 'bottom inner'], ['包和鞋都用红色，其余收着。', 'bag shoes']], '刘海别太厚，露一点额头。'),
     男: outfit({ inner: 'tee', shoes: 'boots', hat: 'glasses', bottom: 'jeans-dark', outer: 'overshirt', jewel: 'watch' }, ['outer', 'bottom', 'inner'],
-      [['麂皮衬衫当外套，不会太隆重。', 'outer'], ['里面白 T，干净最要紧。', 'inner']], '提前三天剪头发，别当天剪。'),
+      [['麂皮衬衫当外套，不会太隆重。', 'outer'], ['里面白 T，干净最要紧。', 'inner']], '要剪就提前三天，太短先留着。'),
   },
   wedding: {
     ground: '#F4B98E', ink: '#25130A',
@@ -99,7 +99,7 @@ export const LOOKS = {
     女: outfit({ inner: 'tee', shoes: 'sneaker', hat: 'cap', bottom: 'jeans', outer: 'cardigan', bag: 'crossbody' }, ['outer', 'bottom', 'bag'],
       [['开衫加牛仔裤，去哪都不突兀。', 'outer bottom'], ['场合见面再细说，先备这身。', '']], '先看脸型，再决定剪不剪。'),
     男: outfit({ inner: 'tee', shoes: 'boots', hat: 'cap', bottom: 'chino', outer: 'overshirt', bag: 'backpack' }, ['outer', 'bottom', 'inner'],
-      [['同色系深浅搭，不用动脑筋。', 'outer bottom'], ['场合见面再细说，先备这身。', '']], '头发先留到眉毛，再约设计发型。'),
+      [['同色系深浅搭，不用动脑筋。', 'outer bottom'], ['场合见面再细说，先备这身。', '']], '见面看脸型和发长再给建议。'),
   },
 };
 

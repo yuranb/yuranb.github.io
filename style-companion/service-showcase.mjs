@@ -3,6 +3,7 @@ import { SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, SAMPLE_CARDS } from './servi
 import { HEAD_TO_TOE_SRC, pickPhoto } from './outfit-photos.mjs';
 import { price } from './rules.mjs';
 import { esc, yuan } from './ui.mjs';
+import { photoPurpose } from './card-example.mjs';
 
 // 每一档比前一档多带走什么，一眼能比。完整服务范围在上面的六项清单里。
 const PLAN_TAKE = {
@@ -14,7 +15,7 @@ const PLAN_TAKE = {
 const FIRST_TIME_PLAN = 'full';
 
 // 首页只留一句，完整说明在搭配师详情页。
-const STEP_LINES = ['选场合和服务，身高体重可不填', '先聊平时怎么穿', '进店试，买不买由你', '颜色和搭配都在上面'];
+const STEP_LINES = ['选场合和服务，身高体重可不填', '先聊平时怎么穿', '进店试，买不买由你', '你选的几项都写在上面'];
 
 // 首页每项一行，完整说明仍在 service-content.mjs。整体分析看的是全身，图上没有对应单品，所以不编号。
 const SERVICE_LINES = {
@@ -23,7 +24,7 @@ const SERVICE_LINES = {
   outfit: '上衣、裤裙、外套，进店试',
   shoes: '看场合，也看要走多少路',
   bags: '大小和颜色，跟整套配得上',
-  accessories: '挑一两件点睛，不堆',
+  accessories: '挑一两件就够',
 };
 const NUMBERED = SERVICES.filter(item => item.id !== 'analysis');
 const numberOf = id => String(NUMBERED.findIndex(item => item.id === id) + 1).padStart(2, '0');
@@ -232,7 +233,7 @@ function renderFullSample(sample) {
     '<div><dt>适合的颜色</dt><dd>' + renderSwatches(colors, '适合的颜色') + '</dd></div>',
     '<div><dt>适合的版型</dt><dd>' + esc(sample.fit) + '</dd></div>',
     '</dl>',
-    '<ul class="sample-card-lines">' + renderWhy(sample.why) + sample.photos.map((photo, i) => '<li class="sample-card-line">第' + '一二'[i] + '套：' + esc(photo.title) + '</li>').join('') + '</ul>',
+    '<ul class="sample-card-lines">' + renderWhy(sample.why) + sample.photos.map((photo, i) => '<li class="sample-card-line">第' + '一二'[i] + '套：' + esc(photoPurpose(photo)) + '</li>').join('') + '</ul>',
     '</div>',
     '</article>',
   ].join('');

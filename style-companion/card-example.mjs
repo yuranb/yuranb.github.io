@@ -5,6 +5,8 @@ import { GARMENTS, lookColors } from './outfit-library.mjs';
 
 // 照着照片写的。flat 是看得出的平底鞋；formal 是撑得起正式场合的那一件。
 const PHOTO_FACTS = {
+  'travel-f-warm': { flat: '帆布鞋', cut: '短袖衬衫配阔腿裤', why: '短袖配阔腿裤，走动时透风' },
+  'travel-m-warm': { flat: '低帮鞋', cut: '短袖 T 恤配及膝短裤', why: '短袖配短裤凉快，斜挎包空出双手' },
   'daily-f': { flat: '帆布鞋', cut: '短开衫配直筒牛仔裤', why: '开衫随时穿脱，帆布鞋好走' },
   'daily-m': { flat: '低帮鞋', cut: '翻领短袖配直筒工装裤', why: '翻领显精神，胸包空出双手' },
   'commute-f': { flat: '乐福鞋', formal: '衬衫', cut: '衬衫配 A 字半裙', why: '衬衫利落，乐福鞋好走' },
@@ -16,6 +18,22 @@ const PHOTO_FACTS = {
   'date-f': { flat: '平底鞋', cut: '短开衫配收腰长裙', why: '浅粉温柔，平底鞋好散步' },
   'date-m': { flat: '帆布鞋', cut: '短夹克配直筒裤', why: '夹克随意，白内搭显干净' },
 };
+
+const PHOTO_USES = {
+  'travel-f-warm': '热天旅行穿，宽裤腿走动时透风。',
+  'travel-m-warm': '热天出游穿，短袖配短裤凉快。',
+  'daily-f': '平时出门穿，热了可以脱开衫。',
+  'daily-m': '平时出门穿，胸包空出双手。',
+  'commute-f': '上班穿，衬衫下摆收进裙腰。',
+  'commute-m': '上班见客户穿，西装配衬衫够正式。',
+  'travel-f': '冷天旅行穿，帽子盖住耳朵。',
+  'travel-m': '冷天出游穿，羽绒服和靴子保暖。',
+  'newyear-f': '过年走亲戚穿，梅子色添点年味。',
+  'newyear-m': '过年聚会穿，露一点白衬衫领。',
+  'date-f': '约会散步穿，平底鞋走路方便。',
+  'date-m': '约会出门穿，夹克可以敞开。',
+};
+export const photoPurpose = photo => PHOTO_USES[photo.id];
 
 // 改过单品的搭配没有照片，从单品库里推。
 function drawnFacts(look) {

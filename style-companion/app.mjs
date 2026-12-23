@@ -5,13 +5,22 @@ import { freshState, loadStateInfo, serializeState, STORAGE_KEY } from './store.
 import { mergeStates, writeSingleTab } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
-import { home } from './home.mjs';
-import { detail, clearBookingDraft } from './detail.mjs';
+import { getSkin } from './skins.mjs?v=5';
+import { detail, clearBookingDraft, bookingChanged } from './detail.mjs?v=5';
+import { clearHandoff, readHandoff } from './handoff.mjs?v=5';
 import { orders } from './orders.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocator } from './navigation.mjs';
+
+const skin = getSkin(document.documentElement?.dataset.skin);
+// 首页模块会绑定筛选事件并下载 WebGL 布料。风格页有自己的首页。
+let home;
+if (skin) {
+  document.querySelector('meta[name="theme-color"]').content = skin.themeColor;
+  $('#brand').href = skin.home;
+}
 
 function readLatest() {
   try {
@@ -127,6 +136,7 @@ function adopt(state) {
 }
 
 const ctx = {
+  skin,
   state: initial.state,
   role: 'customer',
   now: () => Date.now() + ctx.state.clockOffset,
@@ -219,15 +229,28 @@ function resolveView(path) {
 }
 
 function updateNav(path, viewName) {
-  const links = ctx.role === 'customer' ? [['home', '寻找搭配师'], ['orders', '我的订单']]
+  const links = ctx.role === 'customer' ? [['home', '找搭配师'], ['orders', '我的订单']]
     : ctx.role === 'stylist' ? [['desk', '接单台'], ['apply', '入驻申请']] : [['admin', '管理概览']];
-  $('#nav').innerHTML = links.map(([target, text]) =>
-    '<a href="#' + target + '"' + (path === target || (target === 'orders' && viewName === 'confirmation') ? ' aria-current="page"' : '') + '>' + text + '</a>').join('');
+  $('#nav').innerHTML = links.map(([target, text]) => {
+    const href = skin && target === 'home' ? skin.home + skin.anchor : '#' + target;
+    const current = path === target || (target === 'orders' && viewName === 'confirmation');
+    return '<a href="' + href + '"' + (current ? ' aria-current="page"' : '') + '>' + text + '</a>';
+  }).join('');
 }
 
 function renderView(preserve = false) {
   const path = location.hash.slice(1) || 'home';
+  if (skin) {
+    // 刷新、前进和后退时，体验角色跟着地址走。
+    ctx.role = path === 'admin' ? 'admin' : ['apply', 'desk'].includes(path) ? 'stylist' : 'customer';
+    $('#role').value = ctx.role;
+  }
   const viewName = resolveView(path);
+  if (skin && viewName === 'home') {
+    location.replace(skin.home + (isAnchorPath(path) ? skin.anchor : ''));
+    $('#main').textContent = '正在返回首页…';
+    return false;
+  }
   updateNav(path, viewName);
 
   // 异步同步或超时刷新停留在首页时，原地更新价格与列表，避免重建 WebGL 上下文、闪烁或跳回顶部。
@@ -245,6 +268,11 @@ function renderView(preserve = false) {
   else if (viewName === 'confirmation') confirmationView(ctx, path.split('/')[1]);
   else if (viewName === 'orders') orders(ctx);
   else home(ctx);
+  if (skin) {
+    for (const link of $('#main').querySelectorAll('a[href="#home"]')) {
+      link.href = skin.home + (viewName === 'confirmation' ? '' : skin.anchor);
+    }
+  }
   return false;
 }
 
@@ -317,7 +345,7 @@ function receiveStorage() {
 }
 
 $('#brand').textContent = CONFIG.brand;
-document.title = CONFIG.brand + ' · 广州陪逛搭配师演示';
+document.title = CONFIG.brand + ' · 广州陪逛搭配师（演示）';
 $('.skip').onclick = event => {
   event.preventDefault();
   $('#main').focus();
@@ -332,6 +360,7 @@ $('#role').disabled = Boolean(saving);
 $('#reset').onclick = () => ctx.run(async () => {
   await ctx.save(true);
   clearBookingDraft();
+  clearHandoff();
   ctx.setRole('customer', 'home');
   render();
   notify('演示数据与快进时间已重置。');
@@ -397,6 +426,16 @@ window.addEventListener('hashchange', () => {
     restoringScroll = false;
   }
 });
+if (skin) {
+  let previous;
+  window.addEventListener('pagehide', () => {
+    previous = document.body.dataset.view === 'detail' ? readHandoff() : null;
+  });
+  window.addEventListener('pageshow', event => {
+    // 浏览器在 pageshow 之后还会回填旧表单值，等它完成再重画。
+    if (event.persisted && previous && bookingChanged(previous)) requestAnimationFrame(() => render());
+  });
+}
 window.addEventListener('storage', event => {
   if (event.key === STORAGE_KEY || event.key === null) receiveStorage();
 });
@@ -404,11 +443,16 @@ setInterval(() => {
   updateTimeouts().catch(error => notify(error.message));
 }, 30000);
 
-render();
-if (freshEntry && isAnchorPath(location.hash.slice(1))) {
-  document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'start' });
+export function start(homeView) {
+  home = homeView;
+  render();
+  if (freshEntry && isAnchorPath(location.hash.slice(1))) {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
+  syncInitialState();
 }
-(async () => {
+
+async function syncInitialState() {
   try {
     if (initial.recovered) {
       await recoverIfNeeded();
@@ -419,4 +463,11 @@ if (freshEntry && isAnchorPath(location.hash.slice(1))) {
   } catch (error) {
     notify(error.message);
   }
-})();
+}
+
+if (skin) start();
+else if (window.bootApp && !window.bootApp.silkEntry) {
+  // 缓存里的旧 index.html 直接加载 app.mjs。等首页画好再让旧入口检查启动结果。
+  const { onload, onerror } = window.bootApp;
+  window.bootApp.onload = () => import('./home.mjs').then(module => start(module.home)).then(onload, onerror);
+}

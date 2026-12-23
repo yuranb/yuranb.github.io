@@ -49,10 +49,10 @@ test('a picked plan is restored after a refresh, and broken fields fall back ins
     assert.deepEqual(parseChoice(JSON.stringify({ plan: 'full', hours: 2, services })).services, PLANS[1].services);
   }
   // 旧版只存方案和时长。
-  assert.deepEqual([parseChoice('{"plan":"image","hours":4}').hours, parseChoice('{"plan":"image","hours":4}').title], [4, '自定义']);
+  assert.deepEqual([parseChoice('{"plan":"image","hours":4}').hours, parseChoice('{"plan":"image","hours":4}').title], [4, '自选服务']);
 });
 
-test('services, hours and 自定义 changed in detail are the same choice the directory reads', () => {
+test('services, hours and 自选服务 changed in detail are the same choice the directory reads', () => {
   const storage = memoryStorage();
   const choice = createPlanChoice(() => storage);
   const focus = PLANS[0];
@@ -62,8 +62,8 @@ test('services, hours and 自定义 changed in detail are the same choice the di
   const services = PLANS[2].services.filter(id => id !== 'analysis');
   assert.equal(choice.edit({ hours: 3, services, trimmed: true }), true);
   for (const seen of [choice.get(), createPlanChoice(() => storage).get()]) {
-    assert.deepEqual([seen.hours, seen.services, seen.plan, seen.title, seen.trimmed], [3, services, 'custom', '自定义', true]);
-    assert.match(plain(planBarMarkup(seen, CONFIG)), /已选「自定义」，3 小时 ¥600\.00/);
+    assert.deepEqual([seen.hours, seen.services, seen.plan, seen.title, seen.trimmed], [3, services, 'custom', '自选服务', true]);
+    assert.match(plain(planBarMarkup(seen, CONFIG)), /已选「自选服务」，3 小时 ¥600\.00/);
   }
   // 重新选一档，之前加的、去掉的都不留。
   choice.edit({ hours: 5, services: ['hair'], extras: ['hair'], trimmed: true });
@@ -167,7 +167,7 @@ test('3 hour sample shows colors, fit and two outfits, marked as fictional', () 
   assert.equal(card.match(/class="sample-card-swatch"/g).length, 3);
   const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
   assert.ok(card.includes('<b>为什么适合你</b>' + FULL_SAMPLE.why));
-  assert.deepEqual(lines, FULL_SAMPLE.photos.map((photo, i) => '第' + '一二'[i] + '套：' + photo.title));
+  assert.deepEqual(lines, ['第一套：上班见客户穿，西装配衬衫够正式。', '第二套：约会出门穿，夹克可以敞开。']);
   const others = SAMPLE_CARDS.map(sample => pickPhoto(...sample.id.split('-')).src);
   FULL_SAMPLE.photos.forEach(photo => assert.ok(!others.includes(photo.src)));
 });
@@ -260,7 +260,7 @@ test('the app only loads after the browser check, so an old browser never touche
   assert.match(html, /id="boot-status" role="status"><\/p>/, '停用脚本时不能一直说正在打开');
   assert.doesNotMatch(html.match(/<script>([\s\S]*?)<\/script>/)[1], /=>|\blet\b|\bconst\b|`|\?\./, '老浏览器读不了新写法');
   const fine = boot();
-  assert.deepEqual(fine.scripts.map(node => [node.type, node.src]), [['module', './app.mjs?v=3']]);
+  assert.deepEqual(fine.scripts.map(node => [node.type, node.src]), [['module', './silk-entry.mjs?v=5']]);
   assert.match(fine.status.textContent, /正在打开/);
   for (const missing of ['noModule', 'structuredClone', 'hasOwn']) {
     const old = boot({ missing });
@@ -424,10 +424,12 @@ test('after filters are cleared or widened, focus moves only through the helper 
 });
 
 test('modules cached from the last release still work with the new page', () => {
-  // 入口带版本号，不会命中旧的 app.mjs；别的模块不能再导入它，否则会跑两份。
+  // 两个入口互斥，只有丝绸版入口会导入共用 app.mjs。
   assert.match(read('index.html'), /bootApp\.src = '\.\/app\.mjs\?v=\d+'/);
   const modules = fs.readdirSync(new URL('.', import.meta.url)).filter(name => name.endsWith('.mjs') && !name.endsWith('.test.mjs'));
-  for (const name of modules) assert.doesNotMatch(read(name), /(?:from|import)\s*\(?\s*['"]\.\/app\.mjs/, name);
+  for (const name of modules) {
+    if (name !== 'silk-entry.mjs') assert.doesNotMatch(read(name), /(?:from|import)\s*\(?\s*['"]\.\/app\.mjs/, name);
+  }
   // 旧 looks.mjs 的返回值没有 band。
   assert.match(read('home.mjs'), /visual\.band\?\.length/);
   // 旧 looks.mjs 切场合时要靠它数人数。
@@ -451,10 +453,11 @@ test('a chosen time slot keeps its own colors under the mouse', () => {
 });
 
 test('a fresh link to the directory is scrolled to, while refresh and back are left to the browser', () => {
+  assert.match(read('silk-entry.mjs'), /from '\.\/home\.mjs';[\s\S]*start\(home\)/);
   const app = read('app.mjs');
   const fresh = app.indexOf('const freshEntry = history.state?.scNavId == null;');
   assert.ok(fresh > 0 && fresh < app.indexOf('history.replaceState({ ...(history.state || {}), scNavId: currentNavId }'), '要在写入标记之前判断');
-  assert.match(app, /\nrender\(\);\nif \(freshEntry && isAnchorPath\(location\.hash\.slice\(1\)\)\) \{/);
+  assert.match(app, /\n\s*render\(\);\n\s*if \(freshEntry && isAnchorPath\(location\.hash\.slice\(1\)\)\) \{/);
 });
 
 test('the skip link sits above the sticky demo line', () => {
@@ -556,4 +559,14 @@ test('the unused font is gone and nothing points at it', () => {
   assert.equal(fs.existsSync(new URL('fonts/editorial-serif.woff', import.meta.url)), false);
   for (const file of ['theme.css', 'app.css', 'card.css', 'index.html']) assert.doesNotMatch(read(file), /editorial-serif/, file);
   assert.equal(fs.readdirSync(new URL('assets/', import.meta.url)).filter(name => name.startsWith('swatch-')).length, 8);
+});
+
+test('the homes and the booking page use the same words for custom plans, the full plan and usual prices', () => {
+  const read = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
+  assert.equal(PLANS.find(plan => plan.id === 'full').text, '默认有发型建议、衣服、鞋包和配饰，都可以改。');
+  const magazine = read('./styles/magazine/magazine.mjs');
+  assert.match(magazine, /\$\{plan\.title\} · \$\{plan\.hours\} 小时 · /);
+  assert.doesNotMatch(magazine, /已选自定义|item\.text\.replace/);
+  assert.match(read('./detail.mjs'), /<dt>常配的价位<\/dt>/);
+  assert.match(read('./styles/minimal/app.mjs'), /\['常配的价位', person\.budget\]/);
 });

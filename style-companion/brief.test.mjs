@@ -9,6 +9,7 @@ import { book, transition, complain, adjudicate, REPORT_REASONS, RESOLVED } from
 import { OUTFIT_PHOTOS } from './outfit-photos.mjs';
 import { orderCard } from './orders.mjs';
 import { whyForYou } from './card-example.mjs';
+import { lookItems } from './outfit-library.mjs';
 
 const brief = (patch = {}) => ({
   occasion: 'travel', services: ['outfit'], gender: '女', age: '18–24 岁', height: 162, weight: 50.5,
@@ -131,7 +132,11 @@ test('all occasions and genders use the shared photo, its copy and colors, inclu
       validateSheet(sheet, b, true);
       assert.equal(matchingPhoto(b, sheet.look), photo);
       assert.equal(sheet.summary, whyForYou(b, sheet.look, photo));
-      assert.equal(sheet.extras, photo.lines[1]);
+      const wornExtras = new Set(photo.items);
+      assert.ok(sheet.extras && sheet.extras.length <= CARD_LINE_MAX);
+      for (const item of sheet.extras.split('、')) assert.ok(wornExtras.has(item), photo.id + ': accessories describe items actually worn');
+      for (const line of photo.lines) assert.ok(sheet.detail.includes(line), photo.id + ': every wearing tip is kept');
+      assert.doesNotMatch(sheet.extras, /裤脚|袖口|衬衫领|烫线/);
       const order = transition({ ...start(booking({ brief: b })), sheet }, 'end', 'stylist', 3);
       const html = renderSheet(load(order).state.orders[0], 'customer');
       assert.ok(html.includes('data-photo="' + photo.id + '"'));
@@ -163,6 +168,34 @@ test('all occasions and genders use the shared photo, its copy and colors, inclu
     }
   }
   assert.equal(seen.size, OUTFIT_PHOTOS.length);
+});
+
+test('all ten photo cards keep one name per accessory, and edited looks use library names', () => {
+  const expected = {
+    'daily-f': '米白帆布鞋、原色帆布托特包', 'daily-m': '白色低帮鞋、橄榄绿月牙胸包',
+    'commute-f': '黑色乐福鞋、黑色托特包', 'commute-m': '黑色系带皮鞋、黑色公文托特包',
+    'travel-f': '棕色雪地靴、棕色斜挎包、雾蓝针织帽', 'travel-m': '棕色系带户外靴、深灰双肩包、灰色针织帽',
+    'newyear-f': '深棕短靴、梅子色手提包', 'newyear-m': '棕色系带短靴、深咖邮差包',
+    'date-f': '棕色平底鞋、棕色腋下包', 'date-m': '藏蓝帆布鞋、黑色竖款斜挎包',
+  };
+  assert.equal(Object.keys(expected).length, OUTFIT_PHOTOS.length);
+  for (const photo of OUTFIT_PHOTOS) {
+    const b = brief({ occasion: photo.occasion, gender: photo.gender === 'm' ? '男' : '女' });
+    const sheet = exampleSheet(b, photo.id);
+    assert.equal(sheet.extras, expected[photo.id], photo.id);
+    for (const name of sheet.extras.split('、')) assert.ok(photo.items.includes(name), photo.id + ': photo name');
+    const ended = transition({ ...start(booking({ brief: b })), sheet }, 'end', 'stylist', 3);
+    const html = renderSheet(ended, 'customer');
+    assert.ok(html.includes(sheet.extras));
+    for (const item of lookItems(sheet.look).filter(item => ['shoes', 'bag', 'hat', 'accessory'].includes(item.slot))) {
+      if (!photo.items.includes(item.text)) assert.ok(!html.includes(item.text), photo.id + ': conflicting library alias ' + item.text);
+    }
+    const changed = structuredClone(sheet.look);
+    changed.shoes = ['runner', 'red'];
+    assert.equal(matchingPhoto(b, changed), undefined);
+    assert.match(outfitCopy(b, changed).extras, /正红运动鞋/);
+    assert.doesNotMatch(outfitCopy(b, changed).extras, /雪地靴|帆布鞋|低帮鞋/);
+  }
 });
 
 test('customer sees only released cards including complaints after delivery and completion', () => {
@@ -252,7 +285,7 @@ test('order and application ids also work on local HTTP without randomUUID', asy
 });
 
 test('lost selection stays empty across refreshes instead of silently scheduling another time', async () => {
-  const { updateSlots } = await import('./detail.mjs');
+  const { updateSlots } = await import('./detail.mjs?v=5');
   const slots = [10, 14, 19].map(value => ({ value: String(value), checked: value === 19 }));
   const person = freshState().stylists[0];
   const state = { requested: '19', picked: 'true' };
@@ -299,7 +332,7 @@ test('readBrief reads all selections, trims text and preserves decimal weight', 
 });
 
 test('selecting each plan updates hours and services, then recalculates the current price', async () => {
-  const { applyPlan, bookingTotal } = await import('./detail.mjs');
+  const { applyPlan, bookingTotal } = await import('./detail.mjs?v=5');
   const hours = new EventTarget();
   const services = SERVICES.map(service => Object.assign(new EventTarget(), { value: service.id }));
   const form = { dataset: {}, elements: { hours }, querySelectorAll: () => services };
@@ -312,7 +345,7 @@ test('selecting each plan updates hours and services, then recalculates the curr
     const config = { hourlyCents: 21000, stylistCents: 5000 };
     assert.equal(bookingTotal(hours.value, plan.services, config).amount, '合计 ¥' + plan.hours * 210 + '.00');
     assert.equal(bookingTotal(hours.value, plan.services, config).durationLabel, plan.title + ' · ' + plan.hours + ' 小时');
-    assert.equal(bookingTotal(5, plan.services, config).durationLabel, '自定义 · 5 小时');
+    assert.equal(bookingTotal(5, plan.services, config).durationLabel, '自选服务 · 5 小时');
   }
   assert.equal(changes, PLANS.length);
   form.dataset.extras = 'hair';
@@ -321,7 +354,7 @@ test('selecting each plan updates hours and services, then recalculates the curr
 });
 
 test('sticky payment waits until the slot section clears the fixed bar', async () => {
-  const { stickyReady } = await import('./detail.mjs');
+  const { stickyReady } = await import('./detail.mjs?v=5');
   assert.equal(stickyReady(804, 1700, 812, 70), false);
   assert.equal(stickyReady(735, 1700, 812, 70), false);
   assert.equal(stickyReady(698, 1700, 812, 70), true);
@@ -354,7 +387,7 @@ test('the no-lock app refuses stale saves both before work and immediately befor
   const originals = Object.getOwnPropertyDescriptors(globalThis);
   try {
     for (const [name, value] of Object.entries(mocks)) Object.defineProperty(globalThis, name, { value, configurable: true });
-    await import('./app.mjs?single-tab-test');
+    await import('./silk-entry.mjs?v=5');
     for (const offset of [1, 5]) {
       raw = null;
       changeAt = reads + offset;
@@ -420,7 +453,7 @@ test('cross-field checks detect contact and address only, without inventing bloc
 });
 
 test('booking click and default both survive a draft restore, report a taken slot and clear on a free date', async () => {
-  const { detail } = await import('./detail.mjs');
+  const { detail } = await import('./detail.mjs?v=5');
   const { trackDrafts, captureDrafts, restoreDrafts } = await import('./drafts.mjs');
   const state = freshState();
   const date = '2099-01-01';
@@ -463,7 +496,7 @@ test('booking click and default both survive a draft restore, report a taken slo
     return { slots, listeners };
   }
   try {
-    globalThis.document = { querySelector: key => nodes[key] ??= {}, getElementById: () => form };
+    globalThis.document = { querySelector: key => nodes[key] ??= { style: {} }, getElementById: () => form };
     globalThis.window = { innerWidth: 390, innerHeight: 664, scrollTo() {}, addEventListener(type, fn) { this[type] = fn; } };
     for (const requested of ['10', '14']) {
       state.orders = [];

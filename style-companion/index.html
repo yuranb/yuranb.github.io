@@ -5,18 +5,39 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#070e0c">
-  <title>陪逛搭配师 · 演示</title>
+  <title>搭伴 · 广州陪逛搭配师（演示）</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./app.css">
-  <link rel="stylesheet" href="./theme.css">
-  <link rel="stylesheet" href="./card.css">
+  <link rel="stylesheet" href="./theme.css?v=5">
+  <link rel="stylesheet" href="./card.css?v=5">
+  <script id="skin-start">
+    // 先隐藏正文等皮肤，最多等 3 秒。让浏览器能在样式仍未到达时绘制页面。
+    var bootSkin = typeof URLSearchParams === 'function' && new URLSearchParams(location.search).get('style');
+    if (['magazine', 'window3d', 'minimal'].indexOf(bootSkin) !== -1) {
+      var root = document.documentElement;
+      root.setAttribute('data-skin', bootSkin);
+      root.hidden = true;
+      var skinSheet = document.createElement('link');
+      skinSheet.rel = 'stylesheet';
+      skinSheet.href = 'styles/' + bootSkin + '/skin.css?v=5';
+      skinSheet.onload = skinSheet.onerror = function () {
+        clearTimeout(skinTimer);
+        root.hidden = false;
+      };
+      var skinTimer = setTimeout(skinSheet.onload, 3000);
+      document.head.appendChild(skinSheet);
+    } else {
+      bootSkin = null;
+    }
+  </script>
+  <style>html[data-skin] body[data-view="home"] { visibility: hidden; }</style>
 </head>
 <body data-view="home">
   <a class="skip" href="#main">跳到主要内容</a>
   <div class="demo">演示版，不产生真实交易 · 所有身份、评价和订单均为虚构</div>
   <header>
     <a class="brand" href="#home" id="brand">搭伴</a>
-    <span class="city">广州首发</span>
+    <span class="city">广州陪逛搭配师</span>
     <nav aria-label="主要导航" id="nav"></nav>
     <label class="role">体验角色
       <select id="role" autocomplete="off" disabled>
@@ -40,7 +61,7 @@
         <div class="hero-copy">
           <p class="hero-lead">搭配师在广州的商场和你见面，陪你挑衣服、鞋和包，发型也给建议。当场试穿，最后给你一张形象卡片。</p>
           <div class="hero-price"><strong class="hero-price-value">¥200</strong><span>/ 小时 · 价格提前确认</span></div>
-          <p class="hero-price-note">1 小时先解决一件事，全面形象分析建议 3 小时。</p>
+          <p class="hero-price-note">只挑一两件，约 1 小时。全面形象分析约 3 小时。</p>
           <div class="hero-actions boot-actions">
             <p class="boot-note" id="boot-status" role="status"></p>
             <noscript><p class="boot-note">选人和预约需要打开浏览器的 JavaScript。</p></noscript>
@@ -54,14 +75,20 @@
     </section>
   </main>
   <footer>
-    <strong>一起逛，交流日常穿搭。</strong>
-    <p>仅限成年人在商场公共区域进行正规陪逛与穿搭建议。禁止色情及变相交易。</p>
-    <p>商场仅作见面地点示例，与平台没有合作关系。不收集真实个人信息。</p>
+    <strong>买衣服，带个懂的人。</strong>
+    <p>只在公共商场陪逛、给穿搭建议，双方都要满 18 岁。拒绝色情和变相交易。</p>
+    <p>别填姓名、联系方式或住址。</p>
     <button id="reset" class="quiet">重置演示数据</button>
   </footer>
   <script>
     // 只用老浏览器也认识的写法。接口齐全才加载应用；缺接口时只留摘要和升级提示，不碰已存的订单。
     var bootStatus = document.getElementById('boot-status');
+    if (typeof bootSkin === 'string') {
+      document.body.setAttribute('data-view', 'loading');
+      var bootMain = document.getElementById('main');
+      bootMain.textContent = '';
+      bootMain.appendChild(bootStatus);
+    }
     var bootRetryKey = 'style-companion-boot-retry';
     // 发布后 10 分钟内，浏览器可能把缓存里的旧脚本和新脚本配在一起。先绕过缓存重取一遍，再刷新；最多等 8 秒。
     // 一个页面只跑一次，连点也不会重复下载。
@@ -127,13 +154,15 @@
     } else {
       bootStatus.textContent = '正在打开搭配师名录…';
       // 手机打开首页时，首屏图不等脚本，先放进占位里。图和 hero.mjs 的手机图是同一张。
-      if (/^#?(home)?$/.test(location.hash) && typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches) {
+      if (typeof bootSkin !== 'string' && /^#?(home)?$/.test(location.hash) && typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches) {
         document.getElementById('boot-looks').innerHTML = '<img class="hero-look hero-look-front" src="./assets/outfits/daily-f.webp" width="900" height="1200" alt=""><figcaption>AI 示意图</figcaption>';
       }
       var bootApp = document.createElement('script');
       bootApp.type = 'module';
       // 网页文件会缓存 10 分钟。改了 app.mjs 就换这个版本号，免得新页面配上旧脚本。
-      bootApp.src = './app.mjs?v=3';
+      bootApp.silkEntry = typeof bootSkin !== 'string';
+      if (bootApp.silkEntry) bootApp.src = './silk-entry.mjs?v=5';
+      else bootApp.src = './app.mjs?v=5';
       bootApp.onload = bootReady;
       bootApp.onerror = bootLost;
       document.body.appendChild(bootApp);
