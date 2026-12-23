@@ -19,12 +19,12 @@ for (const node of document.querySelectorAll('[data-yuan]')) node.textContent = 
 
 /* 从头到脚：同一张搭配照，滚到哪一项，镜头就推到哪一处。坐标是照片里的比例 */
 const STOPS = {
-  analysis: { at: [.5, .5, 1], tags: [['驼色', .33, .52], ['酒红', .73, .19], ['深棕', .73, .56]], text: '约满 3 小时，给你颜色和版型建议，再搭两套。' },
-  hair: { at: [.26, .2, 2.5], tags: [['长度、刘海、发色', .26, .25]], text: '推荐长度、刘海和发色。只给建议，不剪不染。' },
-  outfit: { at: [.47, .5, 1.3], tags: [['短外套', .22, .5], ['白内搭', .37, .45], ['长裤', .73, .6]], text: '陪你进店试上衣、下装、外套或裙子，说清楚为什么合适。' },
-  shoes: { at: [.21, .79, 2.3], tags: [['皮鞋', .21, .9]], text: '看场合，也看要走多少路。裤长裙长顺便配好。' },
-  bags: { at: [.5, .5, 1], tags: [['针织帽', .48, .2], ['手提包', .45, .81]], text: '颜色配得上整套衣服，也装得下你要带的东西。' },
-  accessories: { at: [.73, .8, 2.1], tags: [['项链', .69, .8], ['手链', .83, .84]], text: '项链、手链、围巾，挑一两件就够。' },
+  analysis: { at: [.5, .5, 1], tags: [['驼色', .33, .52], ['酒红', .73, .19], ['深棕', .73, .56]] },
+  hair: { at: [.26, .2, 2.5], tags: [['长度、刘海、发色', .26, .25]] },
+  outfit: { at: [.47, .5, 1.3], tags: [['短外套', .22, .5], ['白内搭', .37, .45], ['长裤', .73, .6]] },
+  shoes: { at: [.21, .79, 2.3], tags: [['皮鞋', .21, .9]] },
+  bags: { at: [.5, .5, 1], tags: [['针织帽', .48, .2], ['手提包', .45, .81]] },
+  accessories: { at: [.73, .8, 2.1], tags: [['项链', .69, .8], ['手链', .83, .84]] },
 };
 {
   const cam = $('cam'), img = $('cam-img'), items = [];
@@ -36,16 +36,20 @@ const STOPS = {
     const w = cam.clientWidth, h = cam.clientHeight, base = Math.max(w, h * .75), [x, y, zoom] = now.at, W = base * zoom, H = W / .75;
     const left = Math.min(0, Math.max(w - W, w / 2 - x * W)), top = Math.min(0, Math.max(h - H, h / 2 - y * H));
     img.style.width = base + 'px'; img.style.transform = `translate(${left}px,${top}px) scale(${zoom})`;
-    [...$('cam-tags').children].forEach((tag, i) => { tag.style.left = left + now.tags[i][1] * W + 'px'; tag.style.top = top + now.tags[i][2] * H + 'px'; });
+    // 标签整个留在画框里，右边让开竖排的“AI 示意图”。
+    const within = (at, size, full, end) => Math.min(full - end - size / 2, Math.max(size / 2 + 10, at));
+    [...$('cam-tags').children].forEach((tag, i) => {
+      tag.style.left = within(left + now.tags[i][1] * W, tag.offsetWidth, w, 40) + 'px'; tag.style.top = within(top + now.tags[i][2] * H, tag.offsetHeight, h, 10) + 'px';
+    });
   };
   const go = id => {
     if (now === STOPS[id]) return; now = STOPS[id];
     for (const item of items) item.classList.toggle('on', item.dataset.id === id);
     $('cam-tags').replaceChildren(...now.tags.map(([text]) => el('span', { textContent: text }))); aim();
   };
-  const watch = new IntersectionObserver(entries => { for (const e of entries) if (e.isIntersecting) go(e.target.dataset.id); }, { rootMargin: matchMedia('(max-width: 899px)').matches ? '-72% 0px -26%' : '-50% 0px -49%' });
+  const watch = new IntersectionObserver(entries => { for (const e of entries) if (e.isIntersecting) go(e.target.dataset.id); }, { rootMargin: matchMedia('(max-width: 599px)').matches ? '-72% 0px -26%' : '-50% 0px -49%' });
   for (const service of SERVICES) {
-    const item = el('li', { className: 'stop' }, el('h3', { textContent: service.label }), el('p', { textContent: STOPS[service.id]?.text || service.desc }));
+    const item = el('li', { className: 'stop' }, el('h3', { textContent: service.label }), el('p', { textContent: service.desc }));
     item.dataset.id = service.id; items.push(item); $('services').append(item); watch.observe(item);
   }
   go('analysis'); new ResizeObserver(aim).observe(cam);
@@ -66,10 +70,11 @@ const STOPS = {
   svg.innerHTML = `<path class="lock" d="${d}"/><path class="shine" d="${shine}" vector-effect="non-scaling-stroke"/>`;
 }
 
-/* 填空。填过的随手记下，约谁都一起带到预约页；从预约页回来也还在 */
+/* 填空。填过的随手记下，约谁都一起带到预约页；从预约页回来，显示的是客户最后的选择。
+   touched 只记这次在本页亲手动过的，点“约某某”之后清空 */
 const answers = {}, touched = new Set();
 let plan = null;
-function keep() { if (touched.size || plan) carry(answers, plan, touched); }
+function keep() { if (touched.size) carry(answers, plan, touched); }
 const FIELDS = [
   { id: 'occasion', ask: '去哪里穿？', blank: '什么场合', options: OCCASIONS, must: 1, use: '决定整套搭配。' },
   { id: 'climate', ask: '那边冷吗？', blank: '冷不冷', options: CLIMATES, use: '冷和不冷，配两套不同的衣服。', when: () => answers.occasion?.id === 'travel' },
@@ -141,17 +146,25 @@ function open(id, focus) {
       el('button', { type: 'button', className: 'pick ok', textContent: '就这个数', onclick: () => set(id, Number(input.value)) }));
   }
   if (!field.must) tray.append(el('button', { type: 'button', className: 'plain', textContent: '不想说，跳过', onclick: () => { delete answers[id]; touched.add(id); lastNote = ''; keep(); next(id); } }));
-  sync(); if (focus) tray.querySelector('.pick[aria-pressed=true], .pick, input')?.focus({ preventScroll: true });
+  sync(); if (focus) reveal(tray.querySelector('.pick[aria-pressed=true], .pick, input'), tray);
+}
+// 焦点换到哪，就把那一题整个露出来；本来就看得见的不动。
+function reveal(node, box = node) {
+  node.focus({ preventScroll: true });
+  const top = $('bar').offsetHeight + 12, frame = box.getBoundingClientRect(), spot = node.getBoundingClientRect();
+  let by = frame.top < top ? frame.top - top : Math.max(0, Math.min(frame.bottom + 16 - innerHeight, frame.top - top));
+  by = Math.max(by, spot.bottom + 16 - innerHeight);
+  if (Math.abs(by) > 1) scrollBy({ top: by, behavior: calm.matches ? 'auto' : 'smooth' });
 }
 function next(from) {
   const at = FIELDS.findIndex(f => f.id === from), rest = [...FIELDS.slice(at + 1), ...FIELDS.slice(0, at)].find(f => answers[f.id] == null && !f.passed && (!f.when || f.when()));
   FIELDS[at].passed = answers[from] == null;
-  open(rest?.id || null, true); if (!rest) $('print').focus({ preventScroll: true });
-  update();
+  open(rest?.id || null); update();
+  if (rest) reveal($('tray').querySelector('.pick[aria-pressed=true], .pick, input'), $('tray')); else reveal($('print'));
 }
 function set(id, value) {
   answers[id] = value; last = id; if (id === 'occasion' && value.id !== 'travel') delete answers.climate; if (id === 'gender' || id === 'occasion') answers.second = false;
-  touched.add(id); if (id === 'occasion') touched.add('climate'); keep();
+  touched.add(id); if (id === 'occasion') { touched.add('climate'); choose(value.scene || 'all'); } keep();
   lastNote = NOTE[id](); $('live').textContent = lastNote;
   next(id);
 }
@@ -187,7 +200,7 @@ function update() {
   $('chips').replaceChildren(...look.colors.map(({ label, hex }) => { const li = el('li', { textContent: label }); li.style.background = hex; li.style.color = inkOn(hex); return li; }));
   $('lines').replaceChildren(...look.lines.map(([t, d]) => el('div', {}, el('dt', { textContent: t }), el('dd', {}, ...d.split(/(?<=，)/).map(part => el('span', { textContent: part }))))));
   const [label, line] = look.lines[LINE[last] ?? 0];
-  $('rail').replaceChildren(el('img', { src: look.src, alt: '', width: 900, height: 1200 }), el('p', {}, el('b', { textContent: look.title }), `${label}：${line}`));
+  $('rail').replaceChildren(el('img', { src: look.src, alt: '', width: 900, height: 1200 }), el('p', {}, el('b', { textContent: look.title }), `${label}：${line}`, el('small', { textContent: 'AI 示意图' })));
   [...$('swap').children].forEach((node, i) => node.setAttribute('aria-pressed', String(Boolean(answers.second) === Boolean(i))));
   if (printed) after();
   sync();
@@ -199,15 +212,18 @@ function after() {
   $('after').hidden = false;
 }
 $('print').onclick = () => {
-  printed = true; active = null; lastNote = '卡片好了，点上面还能改。'; open(null); update(); after(); choose(answers.occasion.scene || 'all');
+  printed = true; active = null; lastNote = '卡片好了，点上面还能改。'; open(null); update();
   $('card').classList.remove('proofing', 'inked'); void $('card').offsetWidth; $('card').classList.add('inked');
   $('live').textContent = '形象卡片好了。' + $('card-h').textContent;
+  $('card-h').focus({ preventScroll: true });
   $('proof').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: innerWidth < 900 ? 'start' : 'nearest' });
 };
+// 点卡片下面的按钮去名单，看到的就是上面推荐的那几位。
+$('after').querySelector('a').addEventListener('click', () => choose(answers.occasion.scene || 'all'));
 $('reset').onclick = () => {
   for (const key of Object.keys(answers)) delete answers[key];
   for (const field of FIELDS) field.passed = false;
-  touched.clear(); forget(); if (plan) touched.add('plan'); keep();
+  const pickedPlan = touched.has('plan'); touched.clear(); forget(); if (pickedPlan) touched.add('plan'); keep(); choose('all');
   printed = false; lastNote = ''; $('card').classList.remove('inked'); $('card').classList.add('proofing'); open('occasion', true); update();
 };
 $('card').classList.add('proofing');
@@ -233,7 +249,7 @@ const rows = seedStylists.map(person => {
   const panel = el('div', { className: 'row-more', id: 'p-' + person.id }, el('div', {},
     el('p', { className: 'row-bio', textContent: person.bio }),
     el('p', { className: 'row-facts', textContent: `${person.styles}。会说${person.languages.replace(' / ', '和')}，${person.available[0]} 点到 ${person.available[1]} 点可约。常配 ${person.budget}的衣服。` }),
-    el('a', { className: 'link', href: bookingUrl('magazine', person.id), onclick: keep, textContent: `约${person.name}` })));
+    el('a', { className: 'link', href: bookingUrl('magazine', person.id), onclick: () => { keep(); touched.clear(); }, textContent: `约${person.name}` })));
   const li = el('li', {}, button, panel);
   button.onclick = () => pick(picked === person.id && matchMedia('(max-width: 899px)').matches ? null : person.id);
   button.onpointerenter = event => { if (event.pointerType === 'mouse' && innerWidth >= 900) stage(person.id); };
@@ -278,9 +294,10 @@ function showPlan() {
     const { id, hours } = PLANS.find(p => p.id === button.dataset.plan), on = plan?.id === id;
     button.setAttribute('aria-pressed', String(on)); button.textContent = (on ? '已选 ' : '选 ') + hours + ' 小时'; button.closest('.plan').classList.toggle('on', on);
   }
-  $('plan-go').hidden = !plan; if (plan) $('plan-picked').textContent = `${plan.hours} 小时，${yuan(plan.hours)}。预约页会替你选好。`;
+  $('plan-go').hidden = !plan; if (plan) $('plan-picked').textContent = `${plan.hours} 小时，${yuan(plan.hours)}。${plan.id ? '预约页会替你选好。' : '服务按你在预约页勾的。'}`;
 }
-const chosenPlan = () => PLANS.find(p => p.id === planChoice.get()?.plan) || null;
+// 预约页可以选到三档以外，那时没有 id，只有时长。
+const chosenPlan = () => { const now = planChoice.get(); return now && (PLANS.find(p => p.id === now.plan) || { hours: now.hours }); };
 plan = chosenPlan(); showPlan();
 // 从预约页按“返回”，浏览器可能直接拿出旧页面。以存着的为准：那边改过的接回来，付过款就清空。
 addEventListener('pageshow', event => {
@@ -288,11 +305,10 @@ addEventListener('pageshow', event => {
   planChoice.load(); touched.clear(); plan = chosenPlan(); showPlan();
   for (const key of Object.keys(answers)) delete answers[key];
   printed = false; lastNote = ''; $('card').classList.replace('inked', 'proofing');
-  resume();
+  resume(); choose(answers.occasion?.scene || 'all');
 });
 $('plan-note').textContent = PLAN_NOTE;
-const BRIEF = ['选时间、商场、场合和想做什么。身高、预算可以空着。', '在约好的商场见。再问问你平时怎么穿、最想改什么。', '发型给建议，衣服鞋子进店试，再配包和首饰。', '这次的搭配、发型和鞋包，都在一页上。'];
-SERVICE_STEPS.forEach((step, i) => $('steps').append(el('li', {}, el('h4', { textContent: step.title }), el('p', { textContent: BRIEF[i] || step.text }))));
+SERVICE_STEPS.forEach(step => $('steps').append(el('li', {}, el('h4', { textContent: step.title }), el('p', { textContent: step.text }))));
 
 /* 翻封面、长头发、大衣在衣架上晃 */
 const front = document.querySelector('.front'), sheet = document.querySelector('.front-sheet'), letter = document.querySelector('.letter'), coat = document.querySelector('.front-coat'), hair = $('hair');

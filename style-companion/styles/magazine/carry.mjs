@@ -24,7 +24,7 @@ export function restore({ occasion, styles, goals, note, ...rest }) {
   return answers;
 }
 
-// touched 是客户这次在本页动过的空，只交这些；新旧怎么取舍由 handoff.mjs 判断。
+// touched 是客户这次在本页亲手动过的空，只交这些，并告诉 handoff.mjs 一律用新值，哪怕和上次传的一样。
 export function carry(answers, plan, touched) {
   const all = toHandoff(answers), mine = {};
   for (const field of touched) {
@@ -34,8 +34,9 @@ export function carry(answers, plan, touched) {
   const { edited, data } = readHandoff();
   // 客户在预约页自己写的说明不覆盖。
   if (edited.includes('note') && !Object.values(CLIMATE_NOTE).includes(data.note)) delete mine.note;
-  if (plan && touched.has('plan')) mine.hours = plan.hours;
-  return saveHandoff(mine);
+  const names = Object.keys(mine);
+  if (plan && touched.has('plan')) { mine.hours = plan.hours; names.push('plan'); }
+  return saveHandoff(mine, { touched: names });
 }
 
 // 只清本页填的，选好的时长留着。

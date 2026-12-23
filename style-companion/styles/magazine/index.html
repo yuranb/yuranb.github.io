@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>搭伴 · 广州陪逛搭配师</title>
-<meta name="description" content="广州搭配师陪你逛商场，从头发到鞋搭一遍，逛完给你一张形象卡片。演示版，不产生真实交易，人物均为虚构。">
+<meta name="description" content="广州搭配师陪你逛商场，从头发到鞋都能帮你看，逛完给你一张形象卡片。演示版，不产生真实交易，人物均为虚构。">
 <meta name="theme-color" content="#cbd2d4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23741420'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/song-black.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,7 +28,7 @@
       <img class="front-coat" src="art/hero-coat.webp" width="1003" height="1801" alt="衣架上挂着一件酒红色长大衣，里面没有人（代码绘制的示意图）" fetchpriority="high">
       <div class="front-line">
         <p class="front-head"><span>买衣服，</span><span>带个懂的人。</span></p>
-        <p class="front-what"><span>广州搭配师陪你逛商场，从头发到鞋搭一遍。</span><span>不推销，逛完把这次的搭配写成一张卡片给你。</span></p>
+        <p class="front-what"><span>广州搭配师陪你逛商场，从头发到鞋都能帮你看。</span><span>不推销，逛完把这次的搭配写成一张卡片给你。</span></p>
       </div>
       <div class="front-price">
         <p class="price"><span class="num" data-yuan="1">¥200</span><span class="per">每小时<br>衣服另付</span></p>
@@ -102,7 +102,7 @@
         </figure>
         <ul class="chips" id="chips" aria-label="三个颜色"></ul>
         <div class="card-text">
-          <h3 id="card-h"></h3>
+          <h3 id="card-h" tabindex="-1"></h3>
           <dl id="lines"></dl>
         </div>
       </div>
@@ -121,12 +121,11 @@
     <h2 id="who-h">谁陪你逛？</h2>
     <div class="filter" id="filter" role="group" aria-label="按场合筛选搭配师"></div>
   </div>
+  <p class="who-how"><span>点名字看介绍，再点“约小岚”这样的按钮去预约。填过的资料会带过去。</span> <small>搭配师均为虚构，配图为 AI 示意图，不是本人。</small></p>
   <div class="who-main">
     <ul class="people" id="people"></ul>
     <div class="who-stage" id="who-stage" aria-hidden="true"><img id="who-art" alt="" loading="lazy" width="900" height="1200"><span>AI 示意图</span></div>
   </div>
-  <p class="who-how">点名字直接进预约页，带上刚才填的。</p>
-  <p class="small">八位都是虚构的示例搭配师。图片是 AI 示意图，不是本人，也不是本人的搭配作品。</p>
 </section>
 
 <section class="hours" id="hours" aria-labelledby="hours-h">
