@@ -25,6 +25,8 @@ export function captureDrafts(root) {
     forms: [...root.querySelectorAll('form[id]')].map(form => ({
       id: form.id,
       conflict: form.dataset.remoteConflict,
+      requested: form.dataset.requested,
+      reselect: form.dataset.reselect,
       detailOpen: form.querySelector?.('details')?.open,
       open: form.closest('details')?.open,
       initial: tracked.get(form)?.initial || {},
@@ -45,6 +47,8 @@ export function restoreDrafts(root, snapshot) {
     const form = document.getElementById(draft.id);
     if (!form || !root.contains(form)) continue;
     if (draft.conflict) form.dataset.remoteConflict = draft.conflict;
+    if (draft.requested) form.dataset.requested = draft.requested;
+    if (draft.reselect) form.dataset.reselect = draft.reselect;
     if ((form.id === 'pricing' || form.id.startsWith('sheet-')) && draft.controls.length
       && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) {
       form.dataset.remoteConflict = 'true';
@@ -65,8 +69,9 @@ export function restoreDrafts(root, snapshot) {
       const input = group(form, entry.name)[entry.index || 0];
       if (!input) continue;
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      if (input.tagName === 'SELECT' || input.type === 'date' || (input.name === 'start' && input.checked)) input.dispatchEvent(new Event('change', { bubbles: true }));
+      if (input.tagName === 'SELECT' || input.type === 'date') input.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    if (form.id === 'booking') form.dispatchEvent(new Event('restorebooking'));
   }
   restoring = false;
   const focus = snapshot.focus;

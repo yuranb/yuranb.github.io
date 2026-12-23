@@ -122,3 +122,14 @@ export function refreshSeedDisplay(state) {
   }
   return state;
 }
+
+// 旧 v3 页会把不认识的 sceneIds 判成损坏并重置整个存储。只裁剪写出的
+// 示例资料，用户订单里的 brief.occasion 原样保留，读取时按 seed 补回展示值。
+export function serializeState(state) {
+  const stylists = state.stylists.map(person => {
+    if (!seedStylists.some(seed => seed.id === person.id)) return person;
+    const sceneIds = person.sceneIds.filter(id => ['commute', 'weekend', 'date', 'travel'].includes(id));
+    return { ...person, sceneIds: sceneIds.length ? sceneIds : ['weekend'] };
+  });
+  return JSON.stringify({ ...state, stylists });
+}

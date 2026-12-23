@@ -2,7 +2,7 @@ import { PLANS, PLAN_NOTE, SERVICE_STEPS, OCCASIONS, SERVICES, GENDERS, AGE_RANG
 import { readBrief } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
-import { book, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
+import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, handleForm, liveModeration } from './ui.mjs';
 import { getStylistGallery } from './looks.mjs';
 
@@ -85,7 +85,7 @@ export function detail(ctx, id) {
     '<label>时长<select name="hours">' + [1, 2, 3, 4, 5, 6, 7, 8].map(hours => option(hours, hours + ' 小时')).join('') + '</select></label>',
     '<fieldset class="full slot-options" id="slots"><legend class="slot-label">选择可约时段（不可约时段已禁用）</legend>',
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),
-    '</fieldset>',
+    '<span id="slot-problem" class="field-error full" role="alert"></span></fieldset>',
     '<label>公共商场<select name="mall" required>' + options(CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name)) + '</select></label>',
     profileMarkup(),
     '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已年满 18 岁，同意公共区域陪逛及服务边界</label>',
@@ -133,18 +133,15 @@ export function detail(ctx, id) {
     const duration = Number(hours.value);
     const selectedDate = dateInput.value;
     const now = ctx.now();
-    for (const slot of slots) {
-      slot.disabled = !slotAvailable(person, ctx.state.orders, selectedDate, Number(slot.value), duration, now);
-      if (slot.disabled) slot.checked = false;
-    }
-    const selected = slots.find(slot => slot.checked) || slots.find(slot => !slot.disabled);
-    if (selected) selected.checked = true;
+    const { selected, reason } = updateSlots(slots, form.dataset, person, ctx.state.orders, selectedDate, duration, now);
+    const problem = $('#slot-problem');
+    if (problem.textContent !== reason) problem.textContent = reason;
     hasValidSlot = Boolean(selected);
     syncButtons();
     const range = selected ? selected.value + ':00–' + (Number(selected.value) + duration) + ':00' : '';
-    const amount = '合计 ' + yuan(price(duration, ctx.state.config).paid);
-    const summary = selected ? selectedDate + ' · ' + range + '（' + duration + ' 小时）'
-      : '当前日期暂无可约的连续 ' + duration + ' 小时时段';
+    const { amount, durationLabel } = bookingTotal(duration, form.elements.plan.value, ctx.state.config);
+    const summary = selected ? selectedDate + ' · ' + range + '（' + durationLabel + '）'
+      : reason || '当前日期暂无可约的连续 ' + duration + ' 小时时段';
     if (lastTotal === amount && lastSummary === summary) return;
     const total = $('#total');
     total.innerHTML = '<strong id="total-amount">' + esc(amount) + '</strong><span id="total-summary">' + esc(summary) + '</span>';
@@ -161,21 +158,25 @@ export function detail(ctx, id) {
   for (const input of form.querySelectorAll('[name=plan]')) {
     input.onchange = () => {
       const plan = PLANS.find(entry => entry.id === input.value);
-      hours.value = plan.hours;
-      const services = form.querySelectorAll('[name=services]');
-      for (const item of services) item.checked = plan.services.includes(item.value);
-      services[0].dispatchEvent(new Event('input', { bubbles: true }));
-      hours.dispatchEvent(new Event('change', { bubbles: true }));
+      applyPlan(form, plan);
     };
   }
-  $('#slots').addEventListener('change', refresh);
+  const selectSlot = event => {
+    if (event.target.name !== 'start' || !event.target.checked) return;
+    form.dataset.requested = event.target.value;
+    delete form.dataset.reselect;
+    refresh();
+  };
+  $('#slots').addEventListener('change', selectSlot);
+  $('#slots').addEventListener('click', selectSlot);
+  form.addEventListener('restorebooking', refresh);
   dateInput.onchange = refresh;
   hours.onchange = refresh;
   refresh();
   bindBookingValidation(form, ctx, person);
   form.onsubmit = event => {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || !hasValidSlot) return;
     submitting = true;
     syncButtons();
     handleForm(form, async () => {
@@ -186,7 +187,7 @@ export function detail(ctx, id) {
           date: data.date, mall: data.mall, brief, city: CONFIG.city, stylistId: id,
           start: Number(data.start), hours: Number(data.hours), adult: data.adult === 'on',
         }, person, ctx.state.orders, ctx.state.config, dateString(ctx.now()), ctx.now());
-        order.id = crypto.randomUUID();
+        order.id = newId();
         ctx.state.orders.unshift(order);
         await ctx.save();
         ctx.go('confirmation/' + order.id);
@@ -205,16 +206,60 @@ export function detail(ctx, id) {
   };
 }
 
+export function updateSlots(slots, selection, person, orders, date, hours, now) {
+  for (const slot of slots) {
+    slot.disabled = !slotAvailable(person, orders, date, Number(slot.value), hours, now);
+    if (slot.disabled) slot.checked = false;
+  }
+  let selected;
+  let reason = '';
+  if (selection.requested) {
+    const requested = slots.find(slot => slot.value === selection.requested);
+    if (!requested || requested.disabled) selection.reselect = 'true';
+    if (selection.reselect) {
+      reason = selection.requested + ':00 原时段已失效，请重选连续 ' + hours + ' 小时的时段。';
+    } else selected = requested;
+  } else {
+    selected = slots.find(slot => slot.checked) || slots.find(slot => !slot.disabled);
+  }
+  for (const slot of slots) slot.checked = slot === selected;
+  return { selected, reason };
+}
+
+export function bookingTotal(duration, planId, config) {
+  const custom = PLANS.find(plan => plan.id === planId)?.hours !== duration;
+  return {
+    amount: '合计 ' + yuan(price(duration, config).paid),
+    durationLabel: (custom ? '已改为 ' : '') + duration + ' 小时',
+  };
+}
+
+export function applyPlan(form, plan) {
+  const { hours } = form.elements;
+  hours.value = plan.hours;
+  const services = form.querySelectorAll('[name=services]');
+  for (const item of services) item.checked = plan.services.includes(item.value);
+  services[0].dispatchEvent(new Event('input', { bubbles: true }));
+  hours.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+export function stickyReady(slotsTop, formBottom, viewportHeight, barHeight) {
+  return slotsTop + 44 <= viewportHeight - barHeight && formBottom > 0;
+}
+
 function bindStickyBar(ctx, form, stickyPay, mainPay, syncButtons) {
   const bar = $('#sticky-booking-bar');
   const inView = element => {
     const rect = element.getBoundingClientRect();
     return rect.bottom > 0 && rect.top < window.innerHeight;
   };
+  const slots = $('#slots');
+  const readyToPay = () => stickyReady(slots.getBoundingClientRect().top, form.getBoundingClientRect().bottom,
+    window.innerHeight, bar.offsetHeight);
   const sync = () => {
     const mobile = window.innerWidth <= 820;
     const hide = !mobile || inView(mainPay);
-    const ready = inView(form);
+    const ready = readyToPay();
     if (stickyPay.type !== (ready ? 'submit' : 'button')) {
       stickyPay.type = ready ? 'submit' : 'button';
       stickyPay.textContent = ready ? mainPay.textContent : '选时间和需求';
@@ -227,21 +272,16 @@ function bindStickyBar(ctx, form, stickyPay, mainPay, syncButtons) {
     stickyPay.tabIndex = hide ? -1 : 0;
   };
   stickyPay.onclick = event => {
-    if (stickyPay.type === 'submit' && inView(form)) return;
+    if (stickyPay.type === 'submit' && readyToPay()) return;
     event.preventDefault();
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     form.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
     form.querySelector('[name=plan]:checked').focus({ preventScroll: true });
   };
-  const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(sync) : null;
-  if (observer) {
-    observer.observe(mainPay);
-    observer.observe(form);
-  } else window.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('scroll', sync, { passive: true });
   window.addEventListener('resize', sync);
   sync();
   ctx.onCleanup?.(() => {
-    observer?.disconnect();
     window.removeEventListener('scroll', sync);
     window.removeEventListener('resize', sync);
   });

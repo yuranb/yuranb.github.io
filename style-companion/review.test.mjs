@@ -5,7 +5,8 @@ import { book, slotAvailable, moderate, adjudicate, complain, transition, confli
 import { dateString } from './ui.mjs';
 import { freshState, validState } from './store.mjs';
 
-const data = { city: '广州', stylistId: 's1', date: '2099-01-01', start: 10, hours: 1, mall: '正佳广场', note: '挑通勤装', adult: true };
+const data = { city: '广州', stylistId: 's1', date: '2099-01-01', start: 10, hours: 1, mall: '正佳广场', brief: { occasion: 'commute', services: ['analysis'], gender: '', age: '', height: null, weight: null,
+      size: '', styles: [], goals: [], avoid: '', budget: '', note: '挑通勤装' }, adult: true };
 const make = () => ({ ...book(data, seedStylists[0], [], CONFIG, '2026-01-01', 0), id: 'review-order' });
 
 test('R1 Guangzhou today ignores American browser timezone', () => {
@@ -57,8 +58,8 @@ test('R3 reject end time preceding creation', () => {
   assert.equal(validState(state), false);
 });
 
-test('R5 required note and partial refund errors identify their input', () => {
-  assert.throws(() => book({ ...data, note: ' ' }, seedStylists[0], [], CONFIG, '2026-01-01', 0), error => error.field === 'note');
+test('R5 required note for other occasions and partial refund errors identify their input', () => {
+  assert.throws(() => book({ ...data, brief: { ...data.brief, occasion: 'other', note: '' } }, seedStylists[0], [], CONFIG, '2026-01-01', 0), error => error.field === 'note');
   const accepted = transition(make(), 'accept', 'stylist', 1);
   const complaint = complain(accepted, 'customer', '未按约提供服务', '请核对服务', 2);
   assert.throws(() => adjudicate(complaint, 'partial', 20000, '理由', 'admin', 3), error => error.field === 'amount');

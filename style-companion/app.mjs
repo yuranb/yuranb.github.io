@@ -1,6 +1,6 @@
 import { CONFIG } from './config.mjs';
 import { expireOrders } from './rules.mjs';
-import { freshState, loadStateInfo, STORAGE_KEY } from './store.mjs';
+import { freshState, loadStateInfo, serializeState, STORAGE_KEY } from './store.mjs';
 import { mergeStates, writeSingleTab } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
@@ -97,7 +97,7 @@ async function locked(callback) {
 }
 
 function writeState(state) {
-  const raw = JSON.stringify(state);
+  const raw = serializeState(state);
   if (singleTab) writeSingleTab(localStorage, STORAGE_KEY, lastRaw, raw);
   else localStorage.setItem(STORAGE_KEY, raw);
   lastRaw = raw;

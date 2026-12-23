@@ -14,10 +14,10 @@ const brief = (patch = {}) => ({
 
 function booking(patch = {}) {
   const state = freshState();
-  return book({
-    id: 'test', city: '广州', stylistId: 's1', date: '2099-01-01', start: 10, hours: 1, adult: true,
+  return { id: 'test', ...book({
+    city: '广州', stylistId: 's1', date: '2099-01-01', start: 10, hours: 1, adult: true,
     mall: '正佳广场', brief: brief(), ...patch,
-  }, state.stylists[0], [], state.config);
+  }, state.stylists[0], [], state.config) };
 }
 
 const start = order => transition(transition(order, 'accept', 'stylist', 1), 'checkin', 'stylist', 2);
@@ -148,7 +148,7 @@ test('customer sees only released cards including complaints after delivery and 
 test('legacy orders keep v3 storage, normal booking rules and a card-free lifecycle', () => {
   assert.equal(STORAGE_KEY, 'style-companion-v3');
   assert.equal(freshState().version, 3);
-  const old = booking({ brief: undefined, note: '通勤装' });
+  const old = { ...booking(), note: '通勤装' };
   delete old.brief;
   const active = start(old);
   const done = transition(transition(active, 'end', 'stylist', 3), 'confirm', 'customer', 4);
@@ -188,4 +188,135 @@ test('single-tab fallback checks raw data immediately before every write', () =>
   storage.value = 'remote';
   assert.throws(() => writeSingleTab(storage, STORAGE_KEY, 'second', 'overwrite'), /刷新/);
   assert.equal(storage.value, 'remote');
+});
+
+test('v3 wire data keeps a newyear order but uses only scene ids understood by old tabs', async () => {
+  const { serializeState } = await import('./store.mjs');
+  const state = freshState();
+  state.orders.push(booking({ brief: brief({ occasion: 'newyear' }) }));
+  const raw = serializeState(state);
+  const legacy = JSON.parse(raw);
+  for (const person of legacy.stylists) {
+    assert.ok(person.sceneIds.length && person.sceneIds.every(id => ['commute', 'travel', 'weekend', 'date'].includes(id)));
+  }
+  assert.equal(legacy.orders[0].brief.occasion, 'newyear');
+  assert.ok(state.stylists.some(person => person.sceneIds.includes('newyear')));
+  assert.deepEqual(loadStateInfo(raw).state, state);
+});
+
+test('order and application ids also work on local HTTP without randomUUID', async () => {
+  const { newId } = await import('./rules.mjs');
+  const fallback = { getRandomValues: array => array.fill(255) };
+  assert.match(newId(fallback), /^ffffffff-ffff-4fff-bfff-ffffffffffff$/);
+  assert.equal(newId({ randomUUID: () => 'native' }), 'native');
+});
+
+test('lost selection stays empty across refreshes instead of silently scheduling another time', async () => {
+  const { updateSlots } = await import('./detail.mjs');
+  const slots = [10, 14, 19].map(value => ({ value: String(value), checked: value === 19 }));
+  const person = freshState().stylists[0];
+  const state = { requested: '19' };
+  const update = (hours, orders = []) => updateSlots(slots, state, person, orders, '2099-01-01', hours, 0);
+  assert.equal(update(2).selected.value, '19');
+  assert.match(update(3).reason, /19:00.*重选.*3/);
+  assert.equal(slots.some(slot => slot.checked), false);
+  assert.equal(update(2).selected, undefined);
+  state.requested = '14';
+  slots[1].checked = true;
+  assert.match(update(2, [booking({ start: 14 })]).reason, /14:00.*重选/);
+  assert.equal(slots.some(slot => slot.checked), false);
+});
+
+test('book requires brief, ignores unrecognized top-level client data and checks combined free text', () => {
+  assert.throws(() => booking({ brief: undefined, note: '通勤' }));
+  assert.ok(!Object.hasOwn(booking({ height: 166 }), 'height'));
+  assert.throws(() => validateBrief(brief({ size: '138 0013', avoid: '8000' })));
+  assert.throws(() => validateBrief(brief({ size: '微信', avoid: 'abc12345' })));
+  validateBrief(brief({ size: '衣'.repeat(500), avoid: '甲'.repeat(500), note: '乙'.repeat(500) }));
+});
+
+test('readBrief reads all selections, trims text and preserves decimal weight', async () => {
+  const { readBrief } = await import('./brief.mjs');
+  const expected = brief({ note: '五天', services: ['outfit', 'hair'], styles: ['简约', '复古'] });
+  const data = new FormData();
+  for (const [key, value] of Object.entries(expected)) {
+    for (const entry of [].concat(value)) data.append(key, String(entry));
+  }
+  const elements = { namedItem: key => ({ value: ' ' + data.get(key) + ' ' }) };
+  const original = globalThis.FormData;
+  try {
+    globalThis.FormData = class { constructor() { return data; } };
+    assert.deepEqual(readBrief({ elements }), expected);
+  } finally {
+    globalThis.FormData = original;
+  }
+});
+
+test('selecting each plan updates hours and services, then recalculates the current price', async () => {
+  const { applyPlan, bookingTotal } = await import('./detail.mjs');
+  const hours = new EventTarget();
+  const services = SERVICES.map(service => Object.assign(new EventTarget(), { value: service.id }));
+  const form = { elements: { hours }, querySelectorAll: () => services };
+  let changes = 0;
+  hours.addEventListener('change', () => changes++);
+  for (const plan of PLANS) {
+    applyPlan(form, plan);
+    assert.equal(hours.value, plan.hours);
+    assert.deepEqual(services.filter(item => item.checked).map(item => item.value), plan.services);
+    const config = { hourlyCents: 21000, stylistCents: 5000 };
+    assert.equal(bookingTotal(hours.value, plan.id, config).amount, '合计 ¥' + plan.hours * 210 + '.00');
+    assert.match(bookingTotal(5, plan.id, config).durationLabel, /已改为 5 小时/);
+  }
+  assert.equal(changes, PLANS.length);
+});
+
+test('sticky payment waits until the slot section clears the fixed bar', async () => {
+  const { stickyReady } = await import('./detail.mjs');
+  assert.equal(stickyReady(804, 1700, 812, 70), false);
+  assert.equal(stickyReady(735, 1700, 812, 70), false);
+  assert.equal(stickyReady(698, 1700, 812, 70), true);
+  assert.equal(stickyReady(-230, 460, 812, 70), true);
+  assert.equal(stickyReady(-900, -10, 812, 70), false);
+});
+
+test('the no-lock app refuses stale saves both before work and immediately before writing', async () => {
+  const nodes = {};
+  const node = selector => nodes[selector] ??= {
+    querySelectorAll: () => [], insertAdjacentHTML() {}, style: { removeProperty() {} },
+    getBoundingClientRect: () => ({ bottom: 0 }),
+  };
+  let raw = null;
+  let reads = 0;
+  let changeAt = Infinity;
+  let writes = 0;
+  const mocks = {
+    navigator: {}, history: { state: { scNavId: 1 } }, location: { hash: '#orders' },
+    setInterval() {}, window: { addEventListener() {}, scrollY: 0 },
+    document: { querySelector: node, querySelectorAll: () => [], addEventListener() {}, body: { dataset: {} } },
+    localStorage: {
+      getItem() {
+        if (++reads === changeAt) raw = JSON.stringify({ ...freshState(), clockOffset: 123 });
+        return raw;
+      },
+      setItem(key, value) { writes++; raw = value; },
+    },
+  };
+  const originals = Object.getOwnPropertyDescriptors(globalThis);
+  try {
+    for (const [name, value] of Object.entries(mocks)) Object.defineProperty(globalThis, name, { value, configurable: true });
+    await import('./app.mjs?single-tab-test');
+    for (const offset of [1, 5]) {
+      raw = null;
+      changeAt = reads + offset;
+      await node('#reset').onclick();
+      assert.equal(writes, 0);
+      assert.equal(JSON.parse(raw).clockOffset, 123);
+      assert.match(node('#notice').textContent, /刷新/);
+    }
+  } finally {
+    for (const name of Object.keys(mocks)) {
+      if (originals[name]) Object.defineProperty(globalThis, name, originals[name]);
+      else delete globalThis[name];
+    }
+  }
 });

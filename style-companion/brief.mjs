@@ -54,6 +54,15 @@ export function validateBrief(b) {
   requireValue(b.weight === null || (Number.isFinite(b.weight) && b.weight >= 30 && b.weight <= 200
     && Number.isInteger(b.weight * 10)), '体重请填 30–200 之间的数字，最多一位小数。', 'weight');
   for (const key of freeText) checkText(b[key], key, 500);
+  // 单字段已各自限长。合并检查跨字段的联系方式时，只忽略总长错误。
+  try {
+    moderate(freeText.map(key => b[key]).join(' '));
+  } catch (error) {
+    if (error.message !== '文字最多 500 字。') {
+      error.field = freeText.filter(key => b[key]).at(-1);
+      throw error;
+    }
+  }
   requireValue(b.occasion !== 'other' || b.note, '其他场合请填写补充说明。', 'note');
   return b;
 }
