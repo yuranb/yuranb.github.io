@@ -47,7 +47,7 @@ test('pending and refunded orders omit reviews, explain next step and secondary 
   assert.match(orderCard({ state, role: 'customer' }, { ...base, status: '已完成' }), /review-details/);
 });
 
-for (const text of ['我家在珠江新城，3栋502室', '我住天河区，体育西路12号', '138,00138000', '138,001,380,00', '13800，138000', '13,80,01,38,00,0', '1,3,8,0,0,1,3,8,0,0,0', '1，3，8，0，0，1，3，8，0，0，0']) {
+for (const text of ['我家在珠江新城，3栋502室', '我住天河区，体育西路12号', '138,00138000', '138,001,380,00', '13800，138000', '13,80,01,38,00,0', '1,3,8,0,0,1,3,8,0,0,0', '1，3，8，0，0，1，3，8，0，0，0', '159,8888,6666', '159，8888，6666', '139,2345,6789', '139，2345，6789']) {
   test('comma-separated private information: ' + text, () => assert.throws(() => moderate(text)));
 }
 for (const text of ['预算1500，1800，300都可以', '预算1500,1800,300都可以', '衣服1300，1500，1700左右', '想买1380，1350，1390这三件', '预算1300,1400,1500,1600', '我住在天河，想逛正佳3楼', '我住番禺，太古汇2楼集合', 'A-line skirt', 'online shop', '想看online store款式', 'deadline friday', 'offline store']) {

@@ -30,7 +30,7 @@ export function moderate(value = '') {
     const groups = value.split(/\s*,\s*/);
     const number = groups.join('');
     const prices = groups.every(group => /^[1-9]\d{2,4}$/.test(group));
-    return /^1[3-9]\d{9}$/.test(number) && !prices;
+    return /^1[3-9]\d{9}$/.test(number) && (/^\d{3}\s*,\s*\d{4}\s*,\s*\d{4}$/.test(value) || !prices);
   });
   const landline = /(?<!\d)0\d{2,3}[ ()-]*\d{7,8}(?!\d)/;
   const marker = '(?:微信|薇信|威信|微[ _.-]*信|v[ _.-]*x|w[ _.-]*x|薇|wechat|weixin|扣扣|qq|q(?=\\s*[:：])|telegram|whatsapp|电话|加\\s*个?\\s*v|小红书(?:号|同名)?|抖音|(?<![a-z-])line\\b|邮箱)';
