@@ -70,6 +70,7 @@ const letters = text => Intl.Segmenter
 export function wrapText(text, width, measure) {
   const lines = [];
   for (const paragraph of String(text).trim().split(/\s*\n\s*/)) {
+    const start = lines.length;
     let line = '';
     let end = 0;
     const ends = new Set(letters(paragraph).map(letter => end += letter.length));
@@ -86,6 +87,15 @@ export function wrapText(text, width, measure) {
         } else line += part;
       }
       piece = '';
+    }
+    // 自填的长句只剩一两个字时，连同前面的几个汉字一起移下去。
+    if (lines.length > start && letters(line).length <= 2) {
+      const previous = lines.at(-1);
+      const tail = previous.match(/(?:配\p{Script=Han}{2,4}|\p{Script=Han}{3})$/u);
+      if (tail && tail.index >= 3 && !/[A-Za-z] $/.test(previous.slice(0, tail.index)) && measure(tail[0] + line) <= width) {
+        lines[lines.length - 1] = previous.slice(0, tail.index);
+        line = tail[0] + line;
+      }
     }
     lines.push(line.trimEnd());
   }
