@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import {
   SLUGS, SILK, STORAGE_KEY, safeColor, previewInk, normalizeStyle,
@@ -249,4 +250,11 @@ test('entry has keyboard landmarks, local assets, manual fallback and demo discl
   assert.match(css, /grid-template-columns: minmax\(0, 1fr\)/);
   assert.doesNotMatch(html + css + source, /https?:\/\//);
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|document\.write/);
+});
+
+test('港风画报的小海报图片都在主站素材库里', () => {
+  const source = readFileSync(new URL('./hkposter/app.mjs', import.meta.url), 'utf8');
+  const names = [...source.matchAll(/'((?:swatch|look)-[a-z]+)'/g)].map(match => match[1]);
+  assert.ok(names.length >= 8);
+  for (const name of names) assert.ok(existsSync(new URL(`../assets/${name}.webp`, import.meta.url)), name);
 });
