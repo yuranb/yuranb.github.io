@@ -2,6 +2,8 @@
 
 原生静态页面，品牌、开放城市、商圈、公共商场、默认价格与分成在 `config.mjs`；违禁词示例在 `blocked-words.mjs`；业务规则在 `rules.mjs`，UI 在 `app.mjs`。
 
+完整范围见 [SPEC.md](./SPEC.md)，已完成、限制与验收证据见 [ACCEPTANCE.md](./ACCEPTANCE.md)。下一步由仓库维护者审阅 PR，决定是否合并。
+
 在仓库根目录运行 `python3 -m http.server 8765 --bind 127.0.0.1`，打开 <http://127.0.0.1:8765/style-companion/>。页面使用 ES modules，应通过静态服务器打开，不能直接双击 file URL。完成后在终端 Ctrl-C 关闭服务器。
 
 在仓库根目录运行 `node --test`（Node 24；不安装任何依赖）。首页选择客户、搭配师或管理员体验不同流程；搭配师接单台可选择虚构账号。页面底部“重置演示数据”只重置本应用命名空间内的数据。
