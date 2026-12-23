@@ -12,7 +12,7 @@ const PLAN_TAKE = {
 };
 
 // 首页只留一句，完整说明在搭配师详情页。
-const STEP_LINES = ['选好场合，其余可不填', '先聊平时怎么穿', '进店试，买不买由你', '颜色和搭配都在上面'];
+const STEP_LINES = ['选场合和服务，身高体重可不填', '先聊平时怎么穿', '进店试，买不买由你', '颜色和搭配都在上面'];
 
 const SERVICE_ZONE_LABEL = {
   analysis: '整体',
@@ -256,9 +256,9 @@ export function renderSampleCardsMarkup(cards = SAMPLE_CARDS) {
     '<div class="sample-cards-head">',
     '<div>',
     '<p class="section-eyebrow">形象卡片 · 示例</p>',
-    '<h2 id="sample-cards-heading" class="service-title">逛完给你一张卡片，10 秒看懂怎么穿。</h2>',
+    '<h2 id="sample-cards-heading" class="service-title">逛完带走一张卡，回家照着搭。</h2>',
     '</div>',
-    '<p class="sample-cards-lead">3 小时的卡片多两条结论和第二套搭配。以后自己买衣服，照着看就行。</p>',
+    '<p class="sample-cards-lead">3 小时的卡片多两条结论和第二套搭配。以后自己买衣服，也可以拿出来看。</p>',
     '</div>',
     '<div class="sample-cards-grid" id="sample-cards-grid" role="group" aria-label="示例卡片，可左右滑动">' + renderFullSample(FULL_SAMPLE) + cards.map(renderSampleCard).join('') + '</div>',
     '</section>',

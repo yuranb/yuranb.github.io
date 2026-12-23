@@ -87,19 +87,10 @@ const STYLIST_VISUAL_PROFILES = {
 };
 
 const FAMILY_ACCENT = {
-  commute: { accentColor: '#1B352D', materialLabel: '中性色 · 剪裁通勤' },
-  casual: { accentColor: '#4A6B82', materialLabel: '柔和色 · 舒适休闲' },
-  retro: { accentColor: '#6B4226', materialLabel: '大地色 · 复古层次' },
+  commute: { motif: 's1', accentColor: '#1B352D', materialLabel: '中性色 · 剪裁通勤' },
+  casual: { motif: 's2', accentColor: '#4A6B82', materialLabel: '柔和色 · 舒适休闲' },
+  retro: { motif: 's3', accentColor: '#6B4226', materialLabel: '大地色 · 复古层次' },
 };
-
-function stableHash(text) {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
 
 function inferFamily(person) {
   const styleText = String(person?.styles || '');
@@ -115,30 +106,38 @@ function inferFamily(person) {
 function resolveProfile(person) {
   const known = STYLIST_VISUAL_PROFILES[person?.id];
   if (known) return { ...known, cover: person.id };
-  // 新入驻的搭配师还没有自己的封面，按风格固定取一张。
+  // 新入驻的搭配师还没有自己的图，用姓名、风格和配色占位，不借别人的。
   const family = inferFamily(person);
-  const pool = Object.keys(STYLIST_VISUAL_PROFILES).filter(id => STYLIST_VISUAL_PROFILES[id].styleFamily === family);
-  const cover = pool[stableHash(String(person?.id || person?.name || 'stylist')) % pool.length];
-  return { ...STYLIST_VISUAL_PROFILES[cover], ...FAMILY_ACCENT[family], cover };
+  return { styleFamily: family, ...FAMILY_ACCENT[family], cover: '' };
 }
 
 export function getStylistVisual(person, _index = 0) {
-  const { cover, alt, accentColor, materialLabel, styleFamily } = resolveProfile(person);
+  const { cover, motif, alt, accentColor, materialLabel, styleFamily } = resolveProfile(person);
   return {
-    src: './assets/covers/' + cover + '.webp',
+    src: cover && './assets/covers/' + cover + '.webp',
     width: 720,
     height: 960,
     alt,
-    caption: 'AI 示意图 · 非本人照片',
+    name: String(person?.name || ''),
+    styles: String(person?.styles || ''),
+    caption: cover ? 'AI 示意图 · 非本人照片' : '还没有搭配图',
     accentColor,
     materialLabel,
     styleFamily,
-    motifSvg: MOTIFS[cover],
+    motifSvg: MOTIFS[cover || motif],
   };
 }
 
+// 有封面放封面，没有就放占位：姓名、风格和配色，都是本人资料里的。
+export function coverMarkup(visual, attrs = '') {
+  if (visual.src) {
+    return '<img src="' + esc(visual.src) + '" width="' + visual.width + '" height="' + visual.height + '" alt="' + esc(visual.alt) + '"' + attrs + ' decoding="async">';
+  }
+  return '<div class="cover-blank" style="--stylist-accent:' + esc(visual.accentColor) + '"><strong>' + esc(visual.name) + '</strong><span>' + esc(visual.styles) + '</span></div>';
+}
+
 export function getStylistGallery(person, index = 0) {
-  const { cover, details } = resolveProfile(person);
+  const { cover, details = [] } = resolveProfile(person);
   return [getStylistVisual(person, index), ...details.map((text, i) => ({
     src: './assets/covers/' + cover + '-' + (i + 1) + '.webp',
     width: 400,
@@ -163,7 +162,7 @@ function renderPanelInner(scene, gender, matchCount) {
     '<div class="look-frame">',
     '<img src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt) + '" loading="lazy" decoding="async">',
     '</div>',
-    '<figcaption class="look-visual-meta"><span>AI 示意图，只作参考</span><span>衣服另外花钱买</span></figcaption>',
+    '<figcaption class="look-visual-meta"><span>AI 示意图，只作参考</span><span>衣服另付，买不买由你</span></figcaption>',
     '</figure>',
     '<div class="look-editorial">',
     '<p class="look-index">' + esc(scene.code) + ' · ' + esc(scene.label) + ' · ' + genderLabel + '</p>',

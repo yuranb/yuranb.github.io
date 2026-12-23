@@ -43,7 +43,7 @@
             <li>全面形象分析</li><li>发型建议</li><li>服装搭配</li><li>鞋子</li><li>包和帽子</li><li>配饰</li>
           </ul>
           <p class="boot-note">只在公共商场见面。买不买由你决定，不推销不代付。</p>
-          <p class="boot-note" id="boot-status" role="status">正在打开搭配师名录…</p>
+          <p class="boot-note" id="boot-status" role="status"></p>
           <noscript><p class="boot-note">选人和预约需要打开浏览器的 JavaScript。</p></noscript>
         </div>
       </div>
@@ -56,16 +56,47 @@
     <button id="reset" class="quiet">重置演示数据</button>
   </footer>
   <script>
-    // 只用老浏览器也认识的写法：缺少所需接口，或脚本没下载完，都给一句话。
+    // 只用老浏览器也认识的写法。接口齐全才加载应用；缺接口时只留摘要和升级提示，不碰已存的订单。
     var bootStatus = document.getElementById('boot-status');
-    function bootFailed(text) {
-      if (document.documentElement.contains(bootStatus)) bootStatus.textContent = text;
+    var bootRetryKey = 'style-companion-boot-retry';
+    function bootReload() {
+      location.reload();
+    }
+    // 有模块没下载到：自动重来一次。标记写不进去就不自动重来，免得一直刷新。
+    function bootLost() {
+      try {
+        if (!sessionStorage.getItem(bootRetryKey)) {
+          sessionStorage.setItem(bootRetryKey, '1');
+          if (sessionStorage.getItem(bootRetryKey)) {
+            bootReload();
+            return;
+          }
+        }
+      } catch (error) { /* 存储不可用，直接给按钮。 */ }
+      bootStatus.textContent = '页面没有加载完整，请检查网络后再试。';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'boot-reload';
+      button.textContent = '重新加载';
+      button.onclick = bootReload;
+      bootStatus.parentNode.appendChild(button);
+    }
+    function bootReady() {
+      try {
+        sessionStorage.removeItem(bootRetryKey);
+      } catch (error) { /* 没有标记可清。 */ }
     }
     if (!('noModule' in document.createElement('script')) || typeof structuredClone !== 'function' || !Object.hasOwn) {
-      bootFailed('你的浏览器版本太旧，选人和预约打不开。请更新浏览器，或换一个新一点的再试。');
+      bootStatus.textContent = '你的浏览器版本太旧，选人和预约打不开。请更新浏览器，或换一个新一点的再试。';
+    } else {
+      bootStatus.textContent = '正在打开搭配师名录…';
+      var bootApp = document.createElement('script');
+      bootApp.type = 'module';
+      bootApp.src = './app.mjs';
+      bootApp.onload = bootReady;
+      bootApp.onerror = bootLost;
+      document.body.appendChild(bootApp);
     }
   </script>
-  <script type="module" src="./notice-ui.mjs"></script>
-  <script type="module" src="./app.mjs" onerror="bootFailed('页面没有加载完整，请检查网络后刷新。')"></script>
 </body>
 </html>

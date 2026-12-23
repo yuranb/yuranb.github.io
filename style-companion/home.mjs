@@ -3,7 +3,7 @@ import { REFUND_COPY, price } from './rules.mjs';
 import { PLAN_STORAGE_KEY, readSavedPlan, writeSavedPlan, rememberPlanEdit, sessionStore as safeSessionStorage } from './plan-choice.mjs';
 import { $, esc, yuan, option, options, boundary, mallDisclaimer } from './ui.mjs';
 import { renderHeroMarkup, mountHero, updateHeroPrice } from './hero.mjs';
-import { renderLookbookMarkup, mountLookbook, getStylistVisual, LOOK_GENDERS } from './looks.mjs';
+import { renderLookbookMarkup, mountLookbook, getStylistVisual, coverMarkup, LOOK_GENDERS } from './looks.mjs';
 import { renderServiceOverviewMarkup, mountServiceOverview, updateServicePlanPrices, renderSampleCardsMarkup, mountSampleCards, markPickedPlan } from './service-showcase.mjs';
 
 export const SCENE_STORAGE_KEY = 'style-companion-scene';
@@ -161,6 +161,24 @@ export function planBarMarkup(saved, config) {
     + '<button type="button" class="active-scene-clear" id="clear-plan">不选了</button>';
 }
 
+// 从几点开始、逛几小时，都要落在这位搭配师的可约范围里。具体哪天有空，进详情才知道。
+export function fitsHours(person, start, hours) {
+  const from = start || person.available[0];
+  return from >= person.available[0] && from + hours <= person.available[1];
+}
+
+export function countText(count, filters, saved) {
+  return count + (saved || summarizeFilters(filters).length ? ' 位符合，空档看详情' : ' 位搭配师');
+}
+
+export function emptyText(filters, saved) {
+  const start = Number(filters.time);
+  if (start && saved && start + saved.hours > 21) {
+    return start + ':00 开始逛 ' + saved.hours + ' 小时，就超过 21:00 了。换个早点的时间，或选短一点的方案。';
+  }
+  return '没有合适的人，放宽一点筛选试试。';
+}
+
 export function stylistCard(person, index, config, saved = null) {
   const visual = getStylistVisual(person, index);
   const ratingMarkup = person.rating === null
@@ -169,7 +187,7 @@ export function stylistCard(person, index, config, saved = null) {
   return [
     '<article class="stylist-card" data-stylist-id="' + esc(person.id) + '" style="--stylist-accent:' + esc(visual.accentColor) + '">',
     '<figure class="look-plate">',
-    '<img src="' + esc(visual.src) + '" width="' + visual.width + '" height="' + visual.height + '" alt="' + esc(visual.alt) + '" loading="lazy" decoding="async">',
+    coverMarkup(visual, ' loading="lazy"'),
     '<figcaption class="look-plate-caption">' + esc(visual.caption) + '</figcaption>',
     '</figure>',
     '<div class="stylist-card-body">',
@@ -248,7 +266,7 @@ export function home(ctx) {
     && (!filters.scene || person.sceneIds.includes(filters.scene))
     && (!filters.style || person.styles === filters.style)
     && (!filters.language || person.languages.includes(filters.language))
-    && (!filters.time || (person.available[0] <= Number(filters.time) && person.available[1] > Number(filters.time))));
+    && fitsHours(person, Number(filters.time) || 0, readSavedPlan(storage)?.hours || 1));
 
   const toggleBtn = $('#filter-toggle');
   let activeFilterCount = 0;
@@ -293,10 +311,11 @@ export function home(ctx) {
     updateFiltersBar(filters);
     renderSceneBar(filters.scene);
     const found = matchStylists(filters);
-    $('#count').textContent = found.length + ' 位可约';
+    const saved = readSavedPlan(storage);
+    $('#count').textContent = countText(found.length, filters, saved);
     $('#results').innerHTML = found.length
-      ? found.map((person, index) => stylistCard(person, index, currentCtx.state.config, readSavedPlan(storage))).join('')
-      : '<p class="empty">没有合适的人，放宽一点筛选试试。</p>';
+      ? found.map((person, index) => stylistCard(person, index, currentCtx.state.config, saved)).join('')
+      : '<p class="empty">' + emptyText(filters, saved) + '</p>';
   };
 
   const goToDirectory = () => {

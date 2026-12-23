@@ -225,6 +225,11 @@ test('stylist visual assets exist on disk, never reference removed linen, and st
     assert.deepEqual(v0, v7, `${person.id} visual must not change with filter index 7`);
     assert.ok(!v0.src.includes('linen'), `${person.id} must not use deleted linen swatch`);
 
+    if (!person.id.startsWith('s')) {
+      assert.equal(v0.src, '', `${person.id} must not borrow a cover`);
+      assert.equal(getStylistGallery(person, 0).length, 1);
+      continue;
+    }
     const assetPath = assetFile(v0.src);
     assert.ok(fs.existsSync(assetPath), `${person.id} asset missing: ${assetPath}`);
 

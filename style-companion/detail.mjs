@@ -4,7 +4,7 @@ import { CONFIG } from './config.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
 import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, handleForm, liveModeration } from './ui.mjs';
-import { getStylistGallery } from './looks.mjs';
+import { getStylistGallery, coverMarkup } from './looks.mjs';
 
 // 换一位搭配师时带过去的资料。只在这个页面的内存里，下单或重置后清空，不写任何存储。
 const CARRIED = ['plan', 'hours', 'date', 'occasion', 'services', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
@@ -58,19 +58,17 @@ export function detail(ctx, id) {
     '</div>',
     '<div class="detail-split">',
     '<section class="detail-showcase">',
-    '<div class="detail-gallery" aria-label="风格示意图画廊">',
+    '<div class="detail-gallery' + (mainImg.src ? '' : ' is-blank') + '" aria-label="搭配示意图">',
     '<figure class="detail-gallery-main">',
-    '<img src="' + esc(mainImg.src) + '" width="' + mainImg.width + '" height="' + mainImg.height + '" alt="' + esc(mainImg.alt) + '" decoding="async">',
-    '<figcaption class="look-badge">AI 示意图 · 非本人照片或作品</figcaption>',
+    coverMarkup(mainImg),
+    '<figcaption class="look-badge">' + esc(mainImg.caption) + '</figcaption>',
     '</figure>',
-    '<div class="detail-gallery-side">',
-    secondaryImgs.map(item => [
+    !secondaryImgs.length ? '' : '<div class="detail-gallery-side">' + secondaryImgs.map(item => [
       '<figure class="detail-gallery-sub">',
       '<img src="' + esc(item.src) + '" width="' + item.width + '" height="' + item.height + '" alt="' + esc(item.alt) + '" loading="lazy" decoding="async">',
       '<figcaption>' + esc(item.caption) + '</figcaption>',
       '</figure>',
-    ].join('')).join(''),
-    '</div>',
+    ].join('')).join('') + '</div>',
     '</div>',
     '<div class="panel detail-profile">',
     badges(person),

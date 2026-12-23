@@ -341,7 +341,7 @@ test('the no-lock app refuses stale saves both before work and immediately befor
   const mocks = {
     navigator: {}, history: { state: { scNavId: 1 } }, location: { hash: '#orders' },
     setInterval() {}, window: { addEventListener() {}, scrollY: 0 },
-    document: { querySelector: node, querySelectorAll: () => [], addEventListener() {}, body: { dataset: {} } },
+    document: { querySelector: node, getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, body: { dataset: {} } },
     localStorage: {
       getItem() {
         if (++reads === changeAt) raw = JSON.stringify({ ...freshState(), clockOffset: 123 });

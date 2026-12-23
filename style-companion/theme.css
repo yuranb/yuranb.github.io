@@ -175,6 +175,11 @@ body[data-view="home"] nav :focus-visible,
   text-align: center;
 }
 
+/* 跳转链接要盖过吸顶的演示说明，键盘第一下就看得全 */
+.skip {
+  z-index: 50;
+}
+
 /* 浅色页：演示说明用浅底，跟着页面走，不吸顶 */
 body:not([data-view="home"]) .demo {
   position: static;
@@ -534,6 +539,14 @@ body[data-view="home"] main {
   margin: 12px 0;
   padding: 0;
   font-size: 14px;
+}
+
+#boot-status:empty {
+  display: none;
+}
+
+#boot-reload {
+  margin-top: 12px;
 }
 
 .boot-note {
@@ -1643,6 +1656,38 @@ textarea:focus {
   aspect-ratio: 4 / 5;
   object-fit: cover;
   display: block;
+}
+
+/* 新入驻还没有图：姓名、风格和配色占位 */
+.cover-blank {
+  aspect-ratio: 4 / 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  background: var(--stylist-accent);
+  color: #fff;
+  text-align: center;
+}
+
+.cover-blank strong {
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 600;
+}
+
+.cover-blank span {
+  font-size: 12px;
+}
+
+.detail-gallery.is-blank {
+  grid-template-columns: 1fr;
+}
+
+.detail-gallery.is-blank .cover-blank {
+  aspect-ratio: 2 / 1;
 }
 
 /* 标注放在图外，不压衣服 */

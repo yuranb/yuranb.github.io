@@ -6,7 +6,7 @@ import { CONFIG, seedStylists } from './config.mjs';
 import { PLANS, SAMPLE_CARDS, SERVICES } from './service-content.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
 import { PLAN_STORAGE_KEY, readSavedPlan, writeSavedPlan, rememberPlanEdit } from './plan-choice.mjs';
-import { FILTERS_STORAGE_KEY, bindHomeSession, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
+import { FILTERS_STORAGE_KEY, bindHomeSession, countText, emptyText, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
 import { FULL_SAMPLE, renderSampleCardsMarkup, renderServiceOverviewMarkup } from './service-showcase.mjs';
 import { renderHeroMarkup } from './hero.mjs';
 import { getStylistGallery, getStylistVisual, renderLookbookMarkup } from './looks.mjs';
@@ -192,25 +192,112 @@ test('static summary matches the live hero, price and services', () => {
   assert.match(main, /<noscript>/);
 });
 
-test('old browsers get an upgrade line, current ones do not', () => {
-  const script = read('index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
-  assert.doesNotMatch(script, /=>|\blet\b|\bconst\b|`|\?\./, '老浏览器读不了新写法');
-  const run = missing => {
-    const status = { textContent: '正在打开' };
-    const page = {
-      document: {
-        getElementById: () => status,
-        createElement: () => (missing === 'noModule' ? {} : { noModule: false }),
-        documentElement: { contains: () => true },
-      },
-      structuredClone() {},
-    };
-    const context = vm.createContext(page);
-    if (missing === 'structuredClone') delete page.structuredClone;
-    if (missing === 'hasOwn') vm.runInContext('delete Object.hasOwn', context);
-    vm.runInContext(script, context);
-    return status.textContent;
+// 把 index.html 里的启动脚本单独跑一遍，记下它加载了什么、动了哪些存储。
+function boot({ missing, storage = memoryStorage() } = {}) {
+  const status = { textContent: '', parentNode: { appendChild: node => buttons.push(node) } };
+  const buttons = [];
+  const scripts = [];
+  let reloads = 0;
+  let touched = 0;
+  const watched = { get: () => { touched++; return storage; } };
+  const page = {
+    document: {
+      getElementById: () => status,
+      createElement: tag => (tag === 'script' && missing !== 'noModule' ? { noModule: false } : {}),
+      body: { appendChild: node => scripts.push(node) },
+    },
+    location: { reload: () => { reloads++; } },
+    structuredClone() {},
   };
-  assert.equal(run(), '正在打开');
-  for (const missing of ['noModule', 'structuredClone', 'hasOwn']) assert.match(run(missing), /更新浏览器/, missing);
+  Object.defineProperty(page, 'sessionStorage', watched);
+  Object.defineProperty(page, 'localStorage', watched);
+  const context = vm.createContext(page);
+  if (missing === 'structuredClone') delete page.structuredClone;
+  if (missing === 'hasOwn') vm.runInContext('delete Object.hasOwn', context);
+  vm.runInContext(read('index.html').match(/<script>([\s\S]*?)<\/script>/)[1], context);
+  return { status, buttons, scripts, reloads: () => reloads, touched: () => touched };
+}
+
+test('the app only loads after the browser check, so an old browser never touches saved orders', () => {
+  const html = read('index.html');
+  assert.doesNotMatch(html, /<script[^>]+(?:src|type)=/, '模块只能由检查通过后的脚本加载');
+  assert.match(html, /id="boot-status" role="status"><\/p>/, '停用脚本时不能一直说正在打开');
+  assert.doesNotMatch(html.match(/<script>([\s\S]*?)<\/script>/)[1], /=>|\blet\b|\bconst\b|`|\?\./, '老浏览器读不了新写法');
+  const fine = boot();
+  assert.deepEqual(fine.scripts.map(node => [node.type, node.src]), [['module', './app.mjs']]);
+  assert.match(fine.status.textContent, /正在打开/);
+  for (const missing of ['noModule', 'structuredClone', 'hasOwn']) {
+    const old = boot({ missing });
+    assert.match(old.status.textContent, /更新浏览器/, missing);
+    assert.deepEqual([old.scripts.length, old.touched()], [0, 0], missing);
+  }
+});
+
+test('a module that fails to download reloads the page once, then offers a button', () => {
+  const storage = memoryStorage();
+  const first = boot({ storage });
+  first.scripts[0].onerror();
+  assert.deepEqual([first.reloads(), first.buttons.length], [1, 0]);
+  const second = boot({ storage });
+  second.scripts[0].onerror();
+  assert.equal(second.reloads(), 0);
+  assert.match(second.status.textContent, /没有加载完整/);
+  assert.equal(second.buttons[0].textContent, '重新加载');
+  second.buttons[0].onclick();
+  assert.equal(second.reloads(), 1);
+  // 打开成功后清掉标记，下次再断网还能自动重来。
+  const third = boot({ storage });
+  third.scripts[0].onload();
+  const fourth = boot({ storage });
+  fourth.scripts[0].onerror();
+  assert.equal(fourth.reloads(), 1);
+});
+
+test('without session storage a failed download never reloads by itself', () => {
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() {}, removeItem() {} };
+  const full = { getItem: () => null, setItem() { throw new Error('full'); }, removeItem() {} };
+  const silent = { getItem: () => null, setItem() {}, removeItem() {} };
+  for (const storage of [blocked, full, silent]) {
+    const page = boot({ storage });
+    page.scripts[0].onerror();
+    assert.deepEqual([page.reloads(), page.buttons.length], [0, 1]);
+  }
+});
+
+test('a newly approved stylist shows a placeholder instead of someone else\'s photos', () => {
+  const person = { ...structuredClone(seedStylists[0]), id: 'new-1', name: '小夏', styles: '简约通勤', status: 'approved', rating: null };
+  const card = stylistCard(person, 8, CONFIG);
+  assert.deepEqual(imagesIn(card), []);
+  const blank = card.match(/<div class="cover-blank"[\s\S]*?<\/div>/)[0];
+  assert.match(blank, /小夏/);
+  assert.match(blank, /简约通勤/);
+  assert.doesNotMatch(card, /AI 示意图/);
+  assert.deepEqual(getStylistGallery(person).map(item => item.src), ['']);
+});
+
+test('time filter counts the picked hours and never promises a free slot', () => {
+  const person = { available: [10, 21] };
+  assert.equal(fitsHours(person, 19, 1), true);
+  assert.equal(fitsHours(person, 19, 2), true);
+  assert.equal(fitsHours(person, 19, 3), false);
+  assert.equal(fitsHours({ available: [14, 16] }, 0, 3), false);
+  assert.equal(fitsHours({ available: [14, 20] }, 10, 1), false);
+  const image = { plan: PLANS[2], hours: 3 };
+  assert.match(emptyText({ time: '19' }, image), /19:00 开始逛 3 小时，就超过 21:00/);
+  assert.match(emptyText({ time: '14' }, image), /放宽/);
+  assert.equal(countText(8, {}, null), '8 位搭配师');
+  assert.match(countText(7, { time: '19' }, null), /符合.*看详情/);
+});
+
+test('the skip link sits above the sticky demo line', () => {
+  const css = read('theme.css');
+  const layer = name => Number(css.match(new RegExp('\\n' + name + ' \\{[^}]*z-index: (\\d+)'))[1]);
+  assert.ok(layer('\\.skip') > layer('\\.demo'));
+});
+
+test('home copy says what is required and does not push buying', () => {
+  const html = renderServiceOverviewMarkup(CONFIG) + renderSampleCardsMarkup() + renderLookbookMarkup(seedStylists, 'commute', 'f');
+  assert.match(html, /选场合和服务，身高体重可不填/);
+  assert.match(html, /衣服另付，买不买由你/);
+  assert.doesNotMatch(html, /10 秒|另外花钱|其余可不填/);
 });
