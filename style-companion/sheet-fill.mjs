@@ -62,21 +62,20 @@ export function sheetFiller(form, { order, image, show = () => {} }) {
   const keep = next => { form.dataset.filled = JSON.stringify(next); };
   const owns = name => marks().auto.includes(name);
 
-  // 这一格说的是哪套搭配。还没选好时不知道，返回 undefined。
+  // 这一格说的是哪几套搭配：颜色和版型看两套，其余只看自己那套。没选齐的那套是 undefined。
   function about(name) {
-    const looks = ['look', 'secondLook'].map(key => form.elements[OUTFITS[key].prefix + 'top'] && selectedLook(form, key));
-    if (looks.some(look => look && lookProblem(look))) return undefined;
-    if (IMAGE_FIELDS.some(field => field.id === name)) return image && !(looks[0] && looks[1]) ? undefined : JSON.stringify(looks.map(look => look ?? null));
+    const both = image && IMAGE_FIELDS.some(field => field.id === name);
+    const looks = (both ? ['look', 'secondLook'] : [name === SECOND_SUMMARY.id ? 'secondLook' : 'look'])
+      .map(key => form.elements[OUTFITS[key].prefix + 'top'] && wholeLook(form, key));
     // 发型只看男装还是女装。
-    if (name === 'hairNow') return matchingPhoto(brief, looks[0])?.gender;
-    const look = looks[name === SECOND_SUMMARY.id ? 1 : 0];
-    return look && JSON.stringify(look);
+    if (name === 'hairNow') return [matchingPhoto(brief, looks[0])?.gender];
+    return looks.map(look => look && JSON.stringify(look));
   }
 
   const checked = [...Object.values(OUTFITS.look.copy), 'hairNow', SECOND_SUMMARY.id, ...IMAGE_FIELDS.map(field => field.id)]
     .filter(name => form.elements[name]);
 
-  // 找出要核对的格子。第一次选好搭配不算换。
+  // 找出要核对的格子。第一次选好搭配不算换；暂时没选齐的先留着原来那套，选齐了再比。
   function check() {
     const next = marks();
     const stale = checked.filter(name => {
@@ -85,9 +84,8 @@ export function sheetFiller(form, { order, image, show = () => {} }) {
         return false;
       }
       const now = about(name);
-      if (now === undefined) return false;
-      next.base[name] ??= now;
-      return next.base[name] !== now;
+      next.base[name] = now.map((look, index) => next.base[name]?.[index] ?? look);
+      return now.some((look, index) => look && look !== next.base[name][index]);
     });
     keep(next);
     show(stale);
@@ -95,9 +93,12 @@ export function sheetFiller(form, { order, image, show = () => {} }) {
   }
 
   const write = (name, text = '') => {
+    if (owns(name) && value(name) === text) return;
     writing = true;
     try {
-      setValue(form.elements[name], text);
+      // 字没变也发 input：这一格的来源变了，算动过。
+      form.elements[name].value = text;
+      form.elements[name].dispatchEvent(new Event('input', { bubbles: true }));
     } finally {
       writing = false;
     }
@@ -152,12 +153,10 @@ export function sheetFiller(form, { order, image, show = () => {} }) {
     return partial();
   }
 
-  // 和这次要存的草稿配成一份。没核对的也记下，重开后还会提示。
+  // 和这次要存的草稿配成一份。手写的格对着哪套也记下，重开后接着比。
   function record(card) {
-    const stale = check();
-    const { auto, base } = marks();
-    if (!auto.length && !stale.length) return undefined;
-    return { auto, base: Object.fromEntries(stale.map(name => [name, base[name]])), draft: stamp(card) };
+    check();
+    return { ...marks(), draft: stamp(card) };
   }
 
   keep(savedMarks(order));

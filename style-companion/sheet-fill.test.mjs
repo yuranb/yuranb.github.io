@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { restoreDrafts } from './drafts.mjs';
 import { selectedLook, setValue, sheetFiller, wholeLook, writeLook } from './sheet-fill.mjs';
 import { conclusionsFor, matchingPhoto, outfitCopy, outfitPhotos, photoLook, sheetFields } from './brief.mjs';
 import { IMAGE_FIELDS, PLANS, SECOND_SUMMARY } from './service-content.mjs';
@@ -242,6 +243,72 @@ test('a kept line asks to be checked after a swap, until it is edited or the loo
   // 换单品也算换。
   again.piece('look', 'bag', 'tote');
   assert.deepEqual(again.stale(), ['summary']);
+});
+
+test('each reason is checked against its own look, even while the other look is not whole', () => {
+  for (const [key, other, name, shared] of [['look', 'secondLook', 'summary', 'cut'], ['secondLook', 'look', 'secondSummary', 'colors']]) {
+    const page = mount();
+    page.pick(key, 'commute-f');
+    page.piece(other, 'top', 'tee');
+    page.example();
+    page.type(name, '说的是原来那套');
+    page.type(shared, '也提到原来那套');
+    page.pick(key, 'travel-m');
+    assert.deepEqual(page.stale(), [name, shared]);
+    page.pick(other, 'date-m');
+    assert.deepEqual(page.stale(), [name, shared], '补齐另一套后还在');
+    assert.equal(page.get(name), '说的是原来那套');
+    page.pick(key, 'commute-f');
+    assert.deepEqual(page.stale(), []);
+  }
+});
+
+test('text saved while its look is empty is still compared with the look it was written for', () => {
+  const page = mount();
+  page.example();
+  page.type('cut', '衬衫搭半裙，开衫配牛仔裤');
+  page.type('secondSummary', '开衫搭配牛仔裤');
+  const kept = selectedLook(page.form, 'secondLook');
+  writeLook(page.form, 'secondLook', {});
+  page.follow('secondLook');
+  assert.deepEqual(page.stale(), []);
+  const order = page.save();
+  assert.equal(order.imagePlan.secondLook, undefined);
+  const again = mount({ order });
+  again.pick('secondLook', 'travel-m');
+  assert.deepEqual(again.stale(), ['secondSummary', 'cut']);
+  writeLook(again.form, 'secondLook', kept);
+  again.follow('secondLook');
+  assert.deepEqual(again.stale(), []);
+});
+
+test('a redraw keeps this page\'s record only for the lines it touched', () => {
+  const [oldDocument, oldWindow] = [globalThis.document, globalThis.window];
+  const page = mount();
+  page.example();
+  const local = page.form.dataset.filled;
+  // 另一页把颜色原样手写了一遍并暂存。
+  page.type('colors', page.get('colors'));
+  const latest = JSON.stringify(mount({ order: page.save() }).record({}));
+  const restore = touched => {
+    const elements = Object.assign([], { namedItem: () => null });
+    const form = { id: 'sheet-0', dataset: { filled: latest }, elements, closest: () => null };
+    globalThis.document = { getElementById: () => form };
+    globalThis.window = { scrollTo() {} };
+    restoreDrafts({ contains: () => true }, { forms: [{ id: form.id, filled: local, initial: {}, controls: touched.map(name => ({ name })) }] });
+    return JSON.parse(form.dataset.filled);
+  };
+  try {
+    for (const touched of [[], ['next'], ['summary']]) {
+      assert.equal(restore(touched).auto.includes('colors'), false);
+      assert.ok(restore(touched).base.colors);
+      assert.ok(restore(touched).auto.includes('summary'));
+    }
+    assert.ok(restore(['colors']).auto.includes('colors'));
+    assert.equal(restore(['colors']).base.colors, undefined);
+  } finally {
+    Object.assign(globalThis, { document: oldDocument, window: oldWindow });
+  }
 });
 
 test('an order without two looks only fills the first one, and its colour lines are left alone', () => {

@@ -48,6 +48,16 @@ export function captureDrafts(root) {
   };
 }
 
+// 哪些格是程序写的：这一页动过的格用自己的记录，其余以刚读到的草稿为准。
+function mergeFilled(latest, local, touched) {
+  const [theirs, mine] = [latest, local].map(text => JSON.parse(text));
+  const from = name => touched.includes(name) ? mine : theirs;
+  return JSON.stringify({
+    auto: [...new Set([...theirs.auto, ...mine.auto])].filter(name => from(name).auto.includes(name)),
+    base: Object.fromEntries(Object.keys({ ...theirs.base, ...mine.base }).filter(name => from(name).base[name]).map(name => [name, from(name).base[name]])),
+  });
+}
+
 export function restoreDrafts(root, snapshot) {
   restoring = true;
   for (const draft of snapshot.forms) {
@@ -64,8 +74,9 @@ export function restoreDrafts(root, snapshot) {
     if (draft.picked) form.dataset.picked = draft.picked;
     if (draft.extras) form.dataset.extras = draft.extras;
     if (draft.dropped) form.dataset.dropped = draft.dropped;
-    // 只跟着没暂存的内容走；没改过的表单以刚读到的草稿为准。
-    if (draft.filled && draft.controls.length) form.dataset.filled = draft.filled;
+    if (draft.filled && form.dataset.filled) {
+      form.dataset.filled = mergeFilled(form.dataset.filled, draft.filled, draft.controls.map(entry => entry.name));
+    }
     if (draft.reselect) form.dataset.reselect = draft.reselect;
     if ((form.id === 'pricing' || form.id.startsWith('sheet-')) && draft.controls.length
       && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) {
