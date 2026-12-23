@@ -1,0 +1,50 @@
+// 只用于异步刷新；用户主动提交或导航时仍使用正常渲染。
+export function captureDrafts(root) {
+  const active = document.activeElement;
+  return {
+    scrollX: window.scrollX,
+    scrollY: window.scrollY,
+    forms: [...root.querySelectorAll('form[id]')].map(form => ({
+      id: form.id,
+      open: form.closest('details')?.open,
+      controls: [...form.elements].filter(input => input.name).map(input => ({
+        name: input.name, value: input.value, checked: input.checked,
+      })),
+    })),
+    focus: active?.form?.id ? {
+      form: active.form.id, name: active.name,
+      start: active.selectionStart, end: active.selectionEnd,
+    } : null,
+  };
+}
+
+export function restoreDrafts(root, snapshot) {
+  for (const draft of snapshot.forms) {
+    const form = document.getElementById(draft.id);
+    if (!form || !root.contains(form)) continue;
+    if (draft.open !== undefined && form.closest('details')) form.closest('details').open = draft.open;
+    const changed = [];
+    for (const entry of draft.controls) {
+      const input = form.elements.namedItem(entry.name);
+      if (!input) continue;
+      if (input.value !== entry.value || (typeof entry.checked === 'boolean' && input.checked !== entry.checked)) changed.push(entry);
+      input.value = entry.value;
+      if (typeof entry.checked === 'boolean') input.checked = entry.checked;
+    }
+    // 先恢复全部数据，再由原有事件重新校验时段和表单关联。
+    for (const entry of changed) {
+      const input = form.elements.namedItem(entry.name);
+      if (!input) continue;
+      input.dispatchEvent(new Event(input.tagName === 'SELECT' || input.type === 'date' ? 'change' : 'input', { bubbles: true }));
+    }
+  }
+  const focus = snapshot.focus;
+  const input = focus && document.getElementById(focus.form)?.elements.namedItem(focus.name);
+  if (input) {
+    input.focus({ preventScroll: true });
+    if (typeof focus.start === 'number' && typeof input.setSelectionRange === 'function') {
+      input.setSelectionRange(focus.start, focus.end);
+    }
+  }
+  window.scrollTo(snapshot.scrollX, snapshot.scrollY);
+}

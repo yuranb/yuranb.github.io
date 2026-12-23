@@ -10,7 +10,7 @@ function resolveHourlyCents(config) {
     return config.hourlyCents;
   }
   try {
-    const saved = loadState(localStorage.getItem(STORAGE_KEY));
+    const saved = loadState(localStorage.getItem(STORAGE_KEY), Date.now());
     if (Number.isSafeInteger(saved?.config?.hourlyCents) && saved.config.hourlyCents > 0) {
       return saved.config.hourlyCents;
     }
@@ -22,6 +22,14 @@ function resolveHourlyCents(config) {
 
 function formatHourlyLabel(cents) {
   return cents % 100 === 0 ? '¥' + (cents / 100) : yuan(cents);
+}
+
+export function updateHeroPrice(stageElement, config) {
+  if (!stageElement) return;
+  const priceItem = stageElement.querySelector('[data-hero-price]');
+  if (!priceItem) return;
+  const priceText = formatHourlyLabel(resolveHourlyCents(config));
+  priceItem.textContent = priceText + '/小时，价格提前确认';
 }
 
 export function renderHeroMarkup(config) {
@@ -44,7 +52,7 @@ export function renderHeroMarkup(config) {
     '<a class="hero-cta-secondary" href="#discover">直接筛选搭配师</a>',
     '</div>',
     '<ul class="hero-notes" aria-label="服务要点">',
-    '<li>' + esc(priceText) + '/小时，价格提前确认</li>',
+    '<li data-hero-price>' + esc(priceText) + '/小时，价格提前确认</li>',
     '<li>' + esc(REFUND_COPY) + '</li>',
     '<li>只在公共商场见面</li>',
     '</ul>',

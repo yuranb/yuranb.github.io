@@ -1,8 +1,8 @@
 import { CONFIG, SCENES } from './config.mjs';
 import { REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, boundary, mallDisclaimer } from './ui.mjs';
-import { renderHeroMarkup, mountHero } from './hero.mjs';
-import { renderLookbookMarkup, mountLookbook, getStylistVisual } from './looks.mjs';
+import { renderHeroMarkup, mountHero, updateHeroPrice } from './hero.mjs';
+import { renderLookbookMarkup, mountLookbook, getStylistVisual, countStylistsForScene } from './looks.mjs';
 
 function card(person, index, config) {
   const visual = getStylistVisual(person, index);
@@ -33,7 +33,7 @@ function card(person, index, config) {
 
 export function home(ctx) {
   $('#main').innerHTML = [
-    renderHeroMarkup(),
+    renderHeroMarkup(ctx.state.config),
     '<div class="home-interior">',
     renderLookbookMarkup(ctx.state.stylists, 'commute'),
     '<section id="discover" class="discover-section" aria-label="寻找搭配师">',
@@ -58,18 +58,19 @@ export function home(ctx) {
     '<div class="trust-item"><b>03 / 取消与投诉</b><p>' + REFUND_COPY + '。签到后只能通过投诉处理。</p></div>',
     '</section>',
     '<section class="recruit"><div><h2>想把搭配经验用于兼职？</h2>',
-    '<p>演示默认到手 ' + yuan(ctx.state.config.stylistCents) + '/小时，不保证单量。实际每单以预约时的分成快照为准。</p></div>',
+    '<p data-recruit-copy>演示默认到手 ' + yuan(ctx.state.config.stylistCents) + '/小时，不保证单量。实际每单以预约时的分成快照为准。</p></div>',
     '<button id="join" class="quiet">了解演示入驻申请</button></section>',
     '</div>',
   ].join('');
 
-  const matchStylists = filters => ctx.state.stylists.filter(person => person.status === 'approved'
+  let currentCtx = ctx;
+  const matchStylists = filters => currentCtx.state.stylists.filter(person => person.status === 'approved'
     && (!filters.query || (person.name + person.styles + person.bio).includes(filters.query))
     && (!filters.area || person.area === filters.area)
     && (!filters.scene || person.sceneIds.includes(filters.scene))
     && (!filters.style || person.styles === filters.style)
     && (!filters.language || person.languages.includes(filters.language))
-    && (!filters.budget || ctx.state.config.hourlyCents <= Number(filters.budget))
+    && (!filters.budget || currentCtx.state.config.hourlyCents <= Number(filters.budget))
     && (!filters.time || (person.available[0] <= Number(filters.time) && person.available[1] > Number(filters.time))));
 
   const renderSceneBar = sceneId => {
@@ -90,22 +91,23 @@ export function home(ctx) {
 
   const filter = () => {
     const form = $('#filters');
+    if (!form) return;
     const filters = Object.fromEntries(new FormData(form));
     const found = matchStylists(filters);
     renderSceneBar(filters.scene);
     $('#count').textContent = found.length + ' 位可了解';
     $('#results').innerHTML = found.length
-      ? found.map((person, index) => card(person, index, ctx.state.config)).join('')
+      ? found.map((person, index) => card(person, index, currentCtx.state.config)).join('')
       : '<p class="empty">暂无符合条件的搭配师，试试调整筛选。</p>';
   };
 
   const destroyHero = mountHero($('#hero-stage'));
   const lookbook = mountLookbook($('#lookbook'), {
-    stylists: ctx.state.stylists,
+    stylists: currentCtx.state.stylists,
     onSelectScene(scene) {
       const form = $('#filters');
       form.elements.scene.value = scene.id;
-      let filters = Object.fromEntries(new FormData(form));
+      const filters = Object.fromEntries(new FormData(form));
       if (matchStylists(filters).length === 0) {
         form.reset();
         form.elements.scene.value = scene.id;
@@ -122,8 +124,28 @@ export function home(ctx) {
     lookbook.destroy();
   });
 
+  // 原地刷新价格、招募分成、场景匹配人数与搭配师列表，不销毁丝绸 WebGL 上下文，不改动滚动与已选 Tab。
+  ctx.onRefresh?.(nextCtx => {
+    currentCtx = nextCtx;
+    updateHeroPrice($('#hero-stage'), currentCtx.state.config);
+    const recruitCopy = document.querySelector('[data-recruit-copy]');
+    if (recruitCopy) {
+      recruitCopy.textContent = '演示默认到手 ' + yuan(currentCtx.state.config.stylistCents) + '/小时，不保证单量。实际每单以预约时的分成快照为准。';
+    }
+    const filterBtn = document.querySelector('#lookbook [data-filter-scene]');
+    if (filterBtn) {
+      const sceneId = filterBtn.dataset.filterScene;
+      const scene = SCENES.find(entry => entry.id === sceneId);
+      if (scene) {
+        const count = countStylistsForScene(currentCtx.state.stylists, sceneId);
+        filterBtn.innerHTML = '筛选擅长「' + esc(scene.label) + '」的 ' + count + ' 位搭配师 <span aria-hidden="true">→</span>';
+      }
+    }
+    filter();
+  });
+
   $('#filters').oninput = filter;
   $('#filters').onsubmit = event => event.preventDefault();
-  $('#join').onclick = () => ctx.setRole('stylist', 'apply');
+  $('#join').onclick = () => currentCtx.setRole('stylist', 'apply');
   filter();
 }

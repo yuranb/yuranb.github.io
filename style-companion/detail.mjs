@@ -1,5 +1,6 @@
 import { CONFIG } from './config.mjs';
-import { book, price, slotAvailable, REFUND_COPY } from './rules.mjs';
+import { bindBookingValidation } from './booking-validation.mjs';
+import { book, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, checkedText, handleForm, liveModeration } from './ui.mjs';
 import { getStylistGallery } from './looks.mjs';
 
@@ -10,7 +11,7 @@ export function detail(ctx, id) {
     $('#main').innerHTML = '<p class="empty">该搭配师当前不可预约。</p>';
     return;
   }
-  const date = dateString(ctx.now());
+  const date = firstBookableDate(person, ctx.state.orders, ctx.now());
   const reviews = ctx.state.orders.filter(order => order.stylistId === id && order.reviews.customer);
   const gallery = getStylistGallery(person, index);
   const mainImg = gallery[0];
@@ -86,17 +87,27 @@ export function detail(ctx, id) {
   const form = $('#booking');
   liveModeration(form, ['note']);
   let lastTotal = '';
+  let hasValidSlot = false;
+  let submitting = false;
+
+  const syncButtons = () => {
+    const disabled = !hasValidSlot || submitting;
+    $('#pay').disabled = disabled;
+    $('#sticky-pay').disabled = disabled;
+  };
+
   const refresh = () => {
     const start = form.elements.start;
     const hours = Number(form.elements.hours.value);
     const selectedDate = form.elements.date.value;
+    const now = ctx.now();
     for (const entry of start.options) {
-      entry.disabled = !slotAvailable(person, ctx.state.orders, selectedDate, Number(entry.value), hours);
+      entry.disabled = !slotAvailable(person, ctx.state.orders, selectedDate, Number(entry.value), hours, now);
     }
     const valid = [...start.options].filter(entry => !entry.disabled);
     if (start.selectedOptions[0]?.disabled) start.value = valid[0]?.value || '';
     $('#slots').innerHTML = times.map(time => {
-      const available = slotAvailable(person, ctx.state.orders, selectedDate, time, hours);
+      const available = slotAvailable(person, ctx.state.orders, selectedDate, time, hours, now);
       return '<button type="button" class="quiet slot" data-slot="' + time + '"'
         + (available ? '' : ' disabled') + ' aria-pressed="' + (start.value === String(time)) + '">' + time + ':00</button>';
     }).join('');
@@ -110,7 +121,7 @@ export function detail(ctx, id) {
     const amountText = '合计 ' + yuan(price(hours, ctx.state.config).paid);
     const rangeText = start.value
       ? selectedDate + ' · ' + start.value + ':00–' + (Number(start.value) + hours) + ':00（' + hours + ' 小时）'
-      : '当前日期暂无连续 ' + hours + ' 小时可约时段';
+      : '当前日期暂无可约的连续 ' + hours + ' 小时时段';
     const totalEl = $('#total');
     $('#total-amount').textContent = amountText;
     $('#total-summary').textContent = rangeText;
@@ -123,10 +134,10 @@ export function detail(ctx, id) {
 
     $('#sticky-total').textContent = amountText;
     $('#sticky-summary').textContent = start.value
-      ? start.value + ':00–' + (Number(start.value) + hours) + ':00 · ' + hours + ' 小时'
-      : '请更换时段或时长';
-    $('#pay').disabled = !valid.length;
-    $('#sticky-pay').disabled = !valid.length;
+      ? selectedDate + ' ' + start.value + ':00–' + (Number(start.value) + hours) + ':00'
+      : '请更换日期、时段或时长';
+    hasValidSlot = valid.length > 0;
+    syncButtons();
   };
   form.elements.date.onchange = refresh;
   form.elements.hours.onchange = refresh;
@@ -134,7 +145,10 @@ export function detail(ctx, id) {
   refresh();
   form.onsubmit = event => {
     event.preventDefault();
-    handleForm(form, () => {
+    if (submitting) return;
+    submitting = true;
+    syncButtons();
+    handleForm(form, async () => {
       const note = checkedText(form, 'note');
       const data = Object.fromEntries(new FormData(form));
       const order = book({
@@ -143,9 +157,13 @@ export function detail(ctx, id) {
       }, person, ctx.state.orders, ctx.state.config, dateString(ctx.now()), ctx.now());
       order.id = crypto.randomUUID();
       ctx.state.orders.unshift(order);
-      ctx.save();
+      await ctx.save();
       ctx.go('confirmation/' + order.id);
       ctx.notify('模拟支付成功，已为您生成预约邀约函（演示）。');
-    }, 'start');
+    }, 'start').finally(() => {
+      submitting = false;
+      if (document.getElementById('pay') && document.getElementById('sticky-pay')) syncButtons();
+    });
   };
+  bindBookingValidation(form, ctx, person);
 }

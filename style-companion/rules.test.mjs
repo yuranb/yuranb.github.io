@@ -117,7 +117,7 @@ test('unavailable and conflicting slots disabled by same booking rule', () => {
 test('safety boundaries reject city, age, private place, dates and time', () => {
   for (const extra of [
     { city: '上海' }, { adult: false }, { mall: '私人住址' }, { start: 9 },
-    { start: 20, hours: 2 }, { date: '2020-01-01' }, { date: '2099-02-30' }, { start: 10.5 }, { stylistId: 'other' },
+    { start: 20, hours: 2 }, { date: '1969-01-01' }, { date: '2099-02-30' }, { start: 10.5 }, { stylistId: 'other' },
   ]) assert.throws(() => make(extra));
   assert.throws(() => book(data, { ...seedStylists[0], adult: false }, [], CONFIG));
   assert.throws(() => book(data, { ...seedStylists[0], status: 'suspended' }, [], CONFIG));

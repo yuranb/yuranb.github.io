@@ -16,11 +16,11 @@ export function desk(ctx) {
     orders.length ? orders.map(order => orderCard(ctx, order)).join('') : '<p class="empty">暂时没有订单。</p>',
   ].join('');
   $('#active-stylist').value = person.id;
-  $('#active-stylist').onchange = event => {
+  $('#active-stylist').onchange = event => ctx.run(async () => {
     ctx.state.activeStylist = event.target.value;
-    ctx.save();
+    await ctx.save();
     desk(ctx);
-  };
+  });
   bindOrders(ctx);
   if (person.status !== 'approved') {
     document.querySelectorAll('[data-action]').forEach(button => {
@@ -53,7 +53,7 @@ export function application(ctx) {
   form.elements.to.value = '21';
   form.onsubmit = event => {
     event.preventDefault();
-    handleForm(form, () => {
+    handleForm(form, async () => {
       for (const name of ['name', 'styles', 'bio']) checkedText(form, name);
       const data = Object.fromEntries(new FormData(form));
       const person = apply({
@@ -63,7 +63,7 @@ export function application(ctx) {
       person.id = crypto.randomUUID();
       ctx.state.stylists.push(person);
       ctx.state.activeStylist = person.id;
-      ctx.save();
+      await ctx.save();
       ctx.go('desk');
       ctx.notify('申请已保存为待审核，身份资料未核验。');
     }, 'bio');
