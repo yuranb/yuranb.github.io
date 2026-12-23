@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>形象卡片与搭配图 · 预览</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./card.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f4f0; color: #17201d; font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+    main { max-width: 1440px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { margin: 0; font-size: 24px; line-height: 1.3; }
+    h2 { margin: 48px 0 16px; font-size: 18px; line-height: 1.4; }
+    main > p { margin: 6px 0 0; color: #5c6662; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 24px; align-items: start; }
+    #samples { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 480px)); gap: 24px 48px; justify-content: center; }
+    .pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 210px), 1fr)); gap: 12px; }
+    figure { margin: 0; background: #e9eae5; }
+    figcaption { padding: 6px 10px; background: #fff; font-size: 13px; }
+    label { display: inline-flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    select { min-height: 44px; padding: 0 8px; font: inherit; }
+    @media (min-width: 700px) { main { padding: 48px 32px 80px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>形象卡片与搭配图</h1>
+    <p>演示内容，人物与案例均为虚构。</p>
+    <h2>示例卡片</h2>
+    <div class="cards" id="samples"></div>
+    <h2>不同场合的组合</h2>
+    <div class="cards" id="sets"></div>
+    <h2>全部单品</h2>
+    <label>换个颜色看看 <select id="color"><option value="">每款默认</option></select></label>
+    <div class="pieces" id="pieces"></div>
+  </main>
+  <script type="module">
+    import { COLORS, GARMENTS, SLOTS } from './outfit-library.mjs';
+    import { SAMPLE_CARDS } from './service-content.mjs';
+    import { renderCard, renderPiece } from './outfit-art.mjs';
+
+    const badge = '示例 · 人物虚构';
+    const SETS = [
+      { title: '见客户的一天', facts: ['上班通勤', '女', '165 cm'], card: { summary: '西装压住场面，里面放软一点。', extras: '乐福鞋走一天也不累。' }, look: { outer: ['blazer', 'navy'], top: ['blouse', 'white'], bottom: ['trousers', 'grey'], shoes: ['loafer', 'black'], bag: ['tote', 'black'], accessory: ['earrings', 'gold'] } },
+      { title: '办公室里不拘束', facts: ['上班通勤', '男', '178 cm'], card: { summary: '针织衫代替衬衫，照样得体。', extras: '腰带和皮鞋用同一种棕。' }, look: { outer: ['coat', 'charcoal'], top: ['polo', 'forest'], bottom: ['trousers', 'oat'], shoes: ['derby', 'brown'], accessory: ['belt', 'brown'] } },
+      { title: '海边三天两夜', facts: ['旅行', '女', '158 cm'], card: { summary: '一条长裙，拍照吃饭都能穿。', extras: '帽檐宽一点，防晒也上镜。' }, look: { outer: ['cardigan', 'cream'], dress: ['slip', 'forest'], shoes: ['flats', 'camel'], bag: ['tote', 'oat'], hat: ['bucket', 'cream'], accessory: ['necklace', 'gold'] } },
+      { title: '走很多路的旅行', facts: ['旅行', '男', '172 cm'], card: { summary: '风衣挡风，里面穿卫衣。', next: '一双备用的走路鞋。' }, look: { outer: ['trench', 'oat'], top: ['hoodie', 'grey'], bottom: ['jeans', 'navy'], shoes: ['runner', 'white'], bag: ['backpack', 'olive'], hat: ['cap', 'navy'] } },
+      { title: '回老家见长辈', facts: ['过年', '女', '160 cm'], card: { summary: '红色放在裙子上，外面压住。', extras: '一对珍珠耳饰就够了。' }, look: { outer: ['coat', 'camel'], top: ['knit', 'cream'], bottom: ['aline', 'red'], shoes: ['ankleboot', 'black'], bag: ['shoulder', 'wine'], accessory: ['earrings', 'white'] } },
+      { title: '过年和朋友聚会', facts: ['过年', '男', '180 cm'], card: { summary: '一点酒红，喜气又不抢眼。', extras: '围巾用浅灰，不抢外套。' }, look: { outer: ['puffer', 'black'], top: ['knit', 'wine'], bottom: ['jeans', 'denim'], shoes: ['ankleboot', 'brown'], hat: ['beanie', 'charcoal'], accessory: ['scarf', 'grey'] } },
+      { title: '第一次约会', facts: ['约会', '女', '163 cm'], card: { summary: '贴身针织裙，配一只小包。' }, look: { dress: ['knitdress', 'oat'], shoes: ['ankleboot', 'brown'], bag: ['shoulder', 'brown'], hat: ['beret', 'wine'], accessory: ['bracelet', 'gold'] } },
+      { title: '看完展去吃饭', facts: ['约会', '男', '176 cm'], card: { summary: '浅蓝衬衫，看着干净。', extras: '手表是唯一的配饰。' }, look: { outer: ['blazer', 'olive'], top: ['shirt', 'sky'], bottom: ['straight', 'cream'], shoes: ['loafer', 'brown'], accessory: ['watch', 'brown'] } },
+      { title: '周末带娃出门', facts: ['日常', '女', '165 cm'], card: { summary: '好洗耐穿，也要有样子。', extras: '斜挎包，两只手空出来。' }, look: { outer: ['jacket', 'denim'], top: ['tee', 'white'], bottom: ['wide', 'oat'], shoes: ['sneaker', 'white'], bag: ['crossbody', 'brown'], hat: ['cap', 'cream'] } },
+      { title: '夏天出门最省事', facts: ['日常', '男', '170 cm'], card: { summary: '三件就够，颜色别超过三种。' }, look: { top: ['tee', 'navy'], bottom: ['shorts', 'oat'], shoes: ['sneaker', 'white'] } },
+      { title: '一条裙子出门', facts: ['日常', '女', '168 cm'], card: { summary: '收好腰，别的都不用想。' }, look: { dress: ['shirtdress', 'sky'], shoes: ['flats', 'red'] } },
+      { title: '全部配齐的一套', facts: ['上班通勤', '女', '170 cm'], card: { summary: '同一个色系，深浅拉开。', hairNow: '低马尾，露出耳朵。', hairNext: '留到肩下再烫。', extras: '手链细一点，别和包抢。', next: '一条深色阔腿裤。' }, look: { outer: ['trench', 'camel'], top: ['shirt', 'white'], bottom: ['wide', 'brown'], shoes: ['loafer', 'black'], bag: ['crossbody', 'black'], hat: ['beret', 'cream'], accessory: ['bracelet', 'white'] } },
+    ];
+    const DEFAULTS = {
+      puffer: 'oat', coat: 'camel', trench: 'oat', blazer: 'navy', jacket: 'olive', cardigan: 'cream', tee: 'white', shirt: 'sky', knit: 'cream', polo: 'forest', hoodie: 'grey', blouse: 'white',
+      straight: 'charcoal', wide: 'cream', trousers: 'grey', jeans: 'denim', aline: 'wine', shorts: 'oat', shirtdress: 'sky', knitdress: 'oat', slip: 'wine',
+      sneaker: 'white', runner: 'grey', loafer: 'brown', ankleboot: 'black', flats: 'red', derby: 'black', crossbody: 'forest', tote: 'cream', backpack: 'black', shoulder: 'wine',
+      beanie: 'forest', cap: 'navy', bucket: 'oat', beret: 'wine', scarf: 'wine', necklace: 'gold', bracelet: 'silver', belt: 'brown', watch: 'black', earrings: 'gold',
+    };
+    const $ = (id) => document.getElementById(id);
+    $('samples').innerHTML = SAMPLE_CARDS.map(renderCard).join('');
+    $('sets').innerHTML = SETS.map((set) => renderCard({ ...set, badge })).join('');
+    $('color').insertAdjacentHTML('beforeend', Object.entries(COLORS).map(([id, [label]]) => `<option value="${id}">${label}</option>`).join(''));
+    const draw = () => {
+      const picked = $('color').value;
+      $('pieces').innerHTML = SLOTS.flatMap((slot) => Object.keys(GARMENTS[slot].items).map((item) => {
+        const color = picked || DEFAULTS[item];
+        return `<figure>${renderPiece(slot, item, color)}<figcaption>${COLORS[color][0]}${GARMENTS[slot].items[item]}</figcaption></figure>`;
+      })).join('');
+    };
+    $('color').addEventListener('change', draw);
+    draw();
+  </script>
+</body>
+</html>
