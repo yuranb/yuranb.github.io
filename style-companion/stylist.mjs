@@ -3,7 +3,16 @@ import { apply } from './rules.mjs';
 import { $, esc, yuan, options, option, verification, checkedText, handleForm, liveModeration } from './ui.mjs';
 import { orderCard, bindOrders } from './orders.mjs';
 
+export function defaultStylist(state) {
+  const pending = state.orders.find(order => ['待接单', '已接单', '服务中', '待确认'].includes(order.status)
+    && state.stylists.some(person => person.id === order.stylistId && person.status === 'approved'));
+  return pending?.stylistId || state.activeStylist;
+}
+
 export function desk(ctx) {
+  if (!$('#active-stylist')) {
+    ctx.state.activeStylist = defaultStylist(ctx.state);
+  }
   const person = ctx.state.stylists.find(entry => entry.id === ctx.state.activeStylist);
   const orders = ctx.state.orders.filter(order => order.stylistId === person.id);
   $('#main').innerHTML = [

@@ -33,29 +33,32 @@ export function orderCard(ctx, order) {
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
     '<p class="subtle">' + REFUND_COPY + '。签到后只能通过投诉处理。</p>',
-    '<div class="actions">' + actions.map(([action, label]) => '<button data-action="' + action + '">' + label + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">查看邀约函</a>' : '') + '</div>',
+    order.status === '待接单' && ctx.role === 'customer' ? '<p>等待搭配师接单（演示：把右上角角色切到‘搭配师’即可接单）</p>' : '',
+    '<div class="actions">' + actions.map(([action, label]) => '<button' + (action === 'cancel' ? ' class="quiet"' : '') + ' data-action="' + action + '">' + label + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">查看邀约函</a>' : '') + '</div>',
   ];
   if (order.status === '服务中' && ctx.role !== 'admin') {
     html.push('<div class="emergency"><button class="quiet" data-emergency>紧急求助（演示）</button><p class="error">演示按钮，无人响应；遇险请拨打 110</p></div>');
   }
   if (ctx.role !== 'admin') {
-    html.push('<details class="review-details"><summary>评价' + (ctx.role === 'customer' ? '搭配师' : '客户') + ' / 查看评价</summary>');
-    if (order.reviews[ctx.role]) {
-      html.push('<p>已评价：' + order.reviews[ctx.role].stars + ' 星 · ' + esc(order.reviews[ctx.role].text) + '</p>');
-    } else {
-      html.push(
-        '<form id="review-' + esc(order.id) + '" class="review form-grid">',
-        '<p class="full subtle">仅已完成订单可评价，双方各一次。</p>',
-        '<label>评分<select name="stars">' + options([5, 4, 3, 2, 1]) + '</select></label>',
-        '<label class="full">评价内容<textarea name="text" required maxlength="500" aria-describedby="review-' + esc(order.id) + '-text-error"></textarea>',
-        '<span id="review-' + esc(order.id) + '-text-error" class="field-error" role="alert"></span></label>',
-        '<button>提交评价</button></form>',
-      );
+    if (!['待接单', '已取消', '已拒单'].includes(order.status)) {
+      html.push('<details class="review-details"><summary>评价' + (ctx.role === 'customer' ? '搭配师' : '客户') + ' / 查看评价</summary>');
+      if (order.reviews[ctx.role]) {
+        html.push('<p>已评价：' + order.reviews[ctx.role].stars + ' 星 · ' + esc(order.reviews[ctx.role].text) + '</p>');
+      } else {
+        html.push(
+          '<form id="review-' + esc(order.id) + '" class="review form-grid">',
+          '<p class="full subtle">仅已完成订单可评价，双方各一次。</p>',
+          '<label>评分<select name="stars">' + options([5, 4, 3, 2, 1]) + '</select></label>',
+          '<label class="full">评价内容<textarea name="text" required maxlength="500" aria-describedby="review-' + esc(order.id) + '-text-error"></textarea>',
+          '<span id="review-' + esc(order.id) + '-text-error" class="field-error" role="alert"></span></label>',
+          '<button>提交评价</button></form>',
+        );
+      }
+      for (const [role, entry] of Object.entries(order.reviews)) {
+        if (role !== ctx.role) html.push('<p>对方评价：' + entry.stars + ' 星 · ' + esc(entry.text) + '</p>');
+      }
+      html.push('</details>');
     }
-    for (const [role, entry] of Object.entries(order.reviews)) {
-      if (role !== ctx.role) html.push('<p>对方评价：' + entry.stars + ' 星 · ' + esc(entry.text) + '</p>');
-    }
-    html.push('</details>');
     if (canComplain) {
       html.push(
         '<details class="complaint-details"><summary>举报 / 投诉（演示）</summary>',
@@ -67,6 +70,7 @@ export function orderCard(ctx, order) {
       );
     }
   }
+  if (ctx.role !== 'admin' && !canComplain) html.push('<p class="subtle">投诉入口在已接单、服务中、待确认或已完成阶段开放；当前订单不可新增投诉。</p>');
   for (const complaint of order.complaints) {
     html.push('<p class="warning">投诉记录：' + esc(complaint.category) + ' · ' + esc(complaint.reason) + '</p>');
   }
@@ -92,6 +96,7 @@ export function bindOrders(ctx) {
     element.querySelectorAll('[data-action]').forEach(button => {
       button.onclick = () => ctx.run(async () => {
         const position = index();
+        if (button.dataset.action === 'cancel' && !window.confirm('确认取消订单？将全额模拟退款 ' + yuan(ctx.state.orders[position].money.paid) + '。')) return;
         const person = ctx.state.stylists.find(entry => entry.id === ctx.state.orders[position].stylistId);
         if (ctx.role === 'stylist' && person.status !== 'approved') throw new Error('账号待审核或已暂停。');
         ctx.state.orders[position] = transition(ctx.state.orders[position], button.dataset.action, ctx.role, ctx.now());
@@ -126,7 +131,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = complain(ctx.state.orders[position], ctx.role, complaintForm.elements.category.value, reason, ctx.now());
           await ctx.save();
           ctx.render();
-          ctx.notify('订单已进入投诉处理中，可切换管理员裁决。');
+          ctx.notify(ctx.role === 'customer' ? '已提交，等待平台处理（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
         }, 'reason');
       };
     }
