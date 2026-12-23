@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { HEAD_TO_TOE_SRC, OUTFIT_PHOTOS, pickPhoto } from './outfit-photos.mjs';
+import { HEAD_TO_TOE_SRC, OUTFIT_PHOTOS, WARM_TRAVEL, pickPhoto } from './outfit-photos.mjs';
 
 test('each occasion offers female and male looks, with daily fallback', () => {
   assert.equal(OUTFIT_PHOTOS.length, 10);
@@ -21,7 +21,7 @@ test('each occasion offers female and male looks, with daily fallback', () => {
 });
 
 test('photo captions describe the visible items and stay compact', () => {
-  for (const { colors, items, lines, title, alt } of OUTFIT_PHOTOS) {
+  for (const { colors, items, lines, title, alt } of [...OUTFIT_PHOTOS, ...WARM_TRAVEL]) {
     assert.ok(title.trim());
     assert.equal(colors.length, 3);
     for (const { label, hex } of colors) {
@@ -36,7 +36,7 @@ test('photo captions describe the visible items and stay compact', () => {
 });
 
 test('module-relative WebP files are 900 by 1200 within the byte budget', () => {
-  for (const { id, src } of [...OUTFIT_PHOTOS, { id: 'head-to-toe', src: HEAD_TO_TOE_SRC }]) {
+  for (const { id, src } of [...OUTFIT_PHOTOS, ...WARM_TRAVEL, { id: 'head-to-toe', src: HEAD_TO_TOE_SRC }]) {
     const url = new URL(`./assets/outfits/${id}.webp`, import.meta.url);
     assert.equal(src, url.href);
     const data = readFileSync(url);

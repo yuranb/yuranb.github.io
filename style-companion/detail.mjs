@@ -25,6 +25,21 @@ export function clearBookingDraft() {
   carried = null;
 }
 
+// 从往返缓存回来时，内存里的方案和草稿还停在离开前。只让变过的资料重新带入。
+export function bookingChanged(previous) {
+  const choice = planChoice.get();
+  if (planChoice.isSaved()) planChoice.load();
+  const current = readHandoff();
+  const changed = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+  if (carried) {
+    for (const name of previous.edited) {
+      if (!current.edited.includes(name) || changed(previous.data[name], current.data[name])) delete carried[name];
+    }
+  }
+  return changed(choice, planChoice.get()) || changed(previous.data, current.data)
+    || changed(importedFields(previous), importedFields(current));
+}
+
 // 首页选过的场合和开始时间。隐私模式下读不到，仍可在这里手动选。
 function homeChoices() {
   const read = key => {

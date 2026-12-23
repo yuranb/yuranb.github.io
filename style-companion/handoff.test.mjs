@@ -6,7 +6,7 @@ import { getSkin, SKINS } from './skins.mjs?v=5';
 import { saveHandoff, bookingUrl, readHandoff, rememberEdit, clearHandoff, clearImported, importedFields } from './handoff.mjs?v=5';
 import { planChoice, PLAN_STORAGE_KEY } from './plan-choice.mjs';
 import { PLANS } from './service-content.mjs';
-import { updateSlots } from './detail.mjs?v=5';
+import { bookingChanged, updateSlots } from './detail.mjs?v=5';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const key = 'style-companion-handoff';
@@ -226,6 +226,23 @@ test('new plan after a manual choice applies and clearing imports preserves late
   assert.deepEqual(importedFields(readHandoff()), []);
   saveHandoff({ hours: 3 });
   assert.equal(planChoice.get().hours, 1);
+});
+
+test('cached booking refreshes only when displayed values, imports or the stored plan change', t => {
+  const state = storage(t);
+  saveHandoff({ height: 165, hours: 1 });
+  const initial = readHandoff();
+  assert.equal(bookingChanged(initial), false);
+  state.set(PLAN_STORAGE_KEY, JSON.stringify({ plan: 'full' }));
+  assert.equal(bookingChanged(initial), true);
+  assert.equal(planChoice.get().hours, 2);
+  assert.equal(bookingChanged(initial), false);
+  saveHandoff({ height: 158 });
+  assert.equal(bookingChanged(initial), true);
+  const next = readHandoff();
+  rememberEdit('height', 158);
+  assert.equal(bookingChanged(next), true);
+  assert.equal(bookingChanged(readHandoff()), false);
 });
 
 test('blocked session storage leaves the booking usable', t => {
