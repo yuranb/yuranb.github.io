@@ -129,6 +129,11 @@ summary:focus-visible {
   outline-offset: 3px;
 }
 
+main:focus:not(:focus-visible),
+main h1[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
 body[data-view="home"] header :focus-visible,
 body[data-view="home"] nav :focus-visible,
 .hero-window :focus-visible {

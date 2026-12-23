@@ -10,6 +10,7 @@ import { orders } from './orders.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
 import { renderInvitationCard } from './looks.mjs';
+import { isAnchorPath, decideHashNavigation, focusViewTarget } from './navigation.mjs';
 
 function readLatest() {
   try {
@@ -25,6 +26,44 @@ let saving = 0;
 let deferredStorage = false;
 let viewCleanup = null;
 let viewRefresh = null;
+let nextNavId = 1;
+let currentNavId = history.state?.scNavId ?? 0;
+const knownHistoryIds = new Set([currentNavId]);
+const savedScroll = new Map();
+let pendingActiveNav = false;
+let restoringScroll = false;
+
+function rememberScroll() {
+  if (!restoringScroll) savedScroll.set(currentNavId, window.scrollY);
+}
+
+function allocateNavEntry() {
+  const id = nextNavId++;
+  currentNavId = id;
+  knownHistoryIds.add(id);
+  history.replaceState({ ...(history.state || {}), scNavId: id }, '');
+}
+
+function scrollToTopAndFocus() {
+  restoringScroll = true;
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  focusViewTarget($('#main'));
+  requestAnimationFrame(() => {
+    restoringScroll = false;
+  });
+}
+
+function scrollToAnchor(anchorId) {
+  const target = document.getElementById(anchorId);
+  if (!target) return;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+}
+
+if (history.state?.scNavId == null) {
+  history.replaceState({ ...(history.state || {}), scNavId: currentNavId }, '');
+}
+savedScroll.set(currentNavId, window.scrollY);
 
 function clearViewHooks() {
   if (viewCleanup) {
@@ -99,8 +138,19 @@ const ctx = {
     }
   },
   go(path) {
-    if (location.hash === '#' + path) render();
-    else location.hash = path;
+    rememberScroll();
+    if (location.hash === '#' + path) {
+      if (isAnchorPath(path)) {
+        scrollToAnchor(path);
+      } else {
+        allocateNavEntry();
+        render();
+        scrollToTopAndFocus();
+      }
+    } else {
+      pendingActiveNav = true;
+      location.hash = path;
+    }
   },
   setRole(role, path) {
     ctx.role = role;
@@ -234,9 +284,60 @@ $('#reset').onclick = () => ctx.run(async () => {
   render();
   notify('演示数据与快进时间已重置。');
 });
+window.addEventListener('scroll', () => {
+  rememberScroll();
+}, { passive: true });
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.('a[href^="#"]');
+  if (!link || (link.target && link.target !== '_self')) return;
+  const targetPath = (link.getAttribute('href') || '').slice(1) || 'home';
+  if (isAnchorPath(targetPath) || (location.hash.slice(1) || 'home') === targetPath) return;
+  rememberScroll();
+  pendingActiveNav = true;
+});
 window.addEventListener('hashchange', () => {
+  const isActiveTrigger = pendingActiveNav;
+  pendingActiveNav = false;
+  const path = location.hash.slice(1) || 'home';
+  const currentView = document.body.dataset.view || '';
+  const decision = decideHashNavigation({
+    path,
+    currentView,
+    isActiveTrigger,
+    historyStateId: history.state?.scNavId,
+    knownHistoryIds,
+  });
+
+  if (decision.action === 'anchor') {
+    scrollToAnchor(decision.anchorId);
+    return;
+  }
+  if (decision.action === 'navigate-anchor') {
+    allocateNavEntry();
+    render();
+    scrollToAnchor(decision.anchorId);
+    return;
+  }
+  if (decision.action === 'navigate') {
+    allocateNavEntry();
+    render();
+    scrollToTopAndFocus();
+    return;
+  }
+  currentNavId = decision.historyId;
+  restoringScroll = true;
   render();
-  $('#main').focus({ preventScroll: true });
+  if (savedScroll.has(currentNavId)) {
+    const y = savedScroll.get(currentNavId);
+    window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+      restoringScroll = false;
+    });
+  } else {
+    restoringScroll = false;
+  }
 });
 window.addEventListener('storage', event => {
   if (event.key === STORAGE_KEY || event.key === null) receiveStorage();
