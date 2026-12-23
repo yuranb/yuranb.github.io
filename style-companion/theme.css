@@ -2892,6 +2892,14 @@ details summary {
   letter-spacing: 0.05em;
 }
 
+/* 缺项按钮仍能带路。以预约页的判断为准，不能只看浏览器的 :invalid。 */
+html[data-skin] #booking button#pay[type="button"],
+html[data-skin] #sticky-booking-bar #sticky-pay[data-step="pay"][type="button"] {
+  background: var(--red, transparent);
+  color: var(--cream, var(--accent-light-ui));
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
 .sticky-booking-bar {
   display: none;
 }

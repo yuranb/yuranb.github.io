@@ -285,7 +285,7 @@ test('order and application ids also work on local HTTP without randomUUID', asy
 });
 
 test('lost selection stays empty across refreshes instead of silently scheduling another time', async () => {
-  const { updateSlots } = await import('./detail.mjs');
+  const { updateSlots } = await import('./detail.mjs?v=5');
   const slots = [10, 14, 19].map(value => ({ value: String(value), checked: value === 19 }));
   const person = freshState().stylists[0];
   const state = { requested: '19', picked: 'true' };
@@ -332,7 +332,7 @@ test('readBrief reads all selections, trims text and preserves decimal weight', 
 });
 
 test('selecting each plan updates hours and services, then recalculates the current price', async () => {
-  const { applyPlan, bookingTotal } = await import('./detail.mjs');
+  const { applyPlan, bookingTotal } = await import('./detail.mjs?v=5');
   const hours = new EventTarget();
   const services = SERVICES.map(service => Object.assign(new EventTarget(), { value: service.id }));
   const form = { dataset: {}, elements: { hours }, querySelectorAll: () => services };
@@ -354,7 +354,7 @@ test('selecting each plan updates hours and services, then recalculates the curr
 });
 
 test('sticky payment waits until the slot section clears the fixed bar', async () => {
-  const { stickyReady } = await import('./detail.mjs');
+  const { stickyReady } = await import('./detail.mjs?v=5');
   assert.equal(stickyReady(804, 1700, 812, 70), false);
   assert.equal(stickyReady(735, 1700, 812, 70), false);
   assert.equal(stickyReady(698, 1700, 812, 70), true);
@@ -387,7 +387,7 @@ test('the no-lock app refuses stale saves both before work and immediately befor
   const originals = Object.getOwnPropertyDescriptors(globalThis);
   try {
     for (const [name, value] of Object.entries(mocks)) Object.defineProperty(globalThis, name, { value, configurable: true });
-    await import('./app.mjs?single-tab-test');
+    await import('./silk-entry.mjs?v=5');
     for (const offset of [1, 5]) {
       raw = null;
       changeAt = reads + offset;
@@ -453,7 +453,7 @@ test('cross-field checks detect contact and address only, without inventing bloc
 });
 
 test('booking click and default both survive a draft restore, report a taken slot and clear on a free date', async () => {
-  const { detail } = await import('./detail.mjs');
+  const { detail } = await import('./detail.mjs?v=5');
   const { trackDrafts, captureDrafts, restoreDrafts } = await import('./drafts.mjs');
   const state = freshState();
   const date = '2099-01-01';

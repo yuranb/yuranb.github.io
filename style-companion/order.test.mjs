@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hasImagePlan, hasKeptPlan, exampleSheet, exampleImagePlan, renderSheet, validateDelivery, validateImagePlan, sheetFields, outfitPhotos } from './brief.mjs';
 import { planChoice } from './plan-choice.mjs';
-import { saveHandoff, readHandoff } from './handoff.mjs';
+import { saveHandoff, readHandoff } from './handoff.mjs?v=5';
 import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } from './service-content.mjs';
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
@@ -11,7 +11,7 @@ import { coveredBy, hiddenBy, notifyDone, orderCard } from './orders.mjs';
 import { notify } from './ui.mjs';
 import { isBlank } from './moderation.mjs';
 import { renderInvitationCard } from './looks.mjs';
-import { applyPlan, clearBookingDraft, detail, followHours, stickyStep } from './detail.mjs';
+import { applyPlan, clearBookingDraft, detail, followHours, stickyStep } from './detail.mjs?v=5';
 import { MEETING_POINTS } from './meeting.mjs';
 
 const IMAGE = PLANS.find(plan => plan.hours === 3);
@@ -270,9 +270,15 @@ async function withPage(run) {
 test('a skin imports only empty fields, ignores silk filters and clears only untouched answers', () => withPage(() => {
   const session = { 'style-companion-filters': JSON.stringify({ time: '19' }), 'style-companion-scene': 'commute' };
   const page = { state: freshState(), session, skin: { slug: 'magazine' } };
+  mountDetail('s1', page);
+  saveHandoff({ gender: '女', height: 167 });
   const first = mountDetail('s1', page);
+  let removed = false;
+  first.nodes['#clear-handoff'].parentNode = { remove() { removed = true; } };
   first.fill('gender', '男');
+  assert.equal(removed, false);
   first.fill('height', '');
+  assert.equal(removed, true);
   first.leave();
   saveHandoff({ hours: 3, occasion: 'travel', gender: '女', height: 167, note: '看雪' });
   const next = mountDetail('s2', page);
@@ -283,12 +289,17 @@ test('a skin imports only empty fields, ignores silk filters and clears only unt
   assert.deepEqual(values(), ['travel', '男', '', '看雪']);
   assert.deepEqual(next.picked(), IMAGE.services);
   next.fill('note', '改成看海');
-  next.nodes['#clear-handoff'].parentNode = { remove() {} };
-  next.nodes['#clear-handoff'].onclick();
-  assert.deepEqual(values(), ['', '男', '', '改成看海']);
-  assert.deepEqual(next.picked(), PLANS[0].services);
-  assert.deepEqual(readHandoff().data, {});
+  clearBookingDraft();
+  const reload = mountDetail('s2', page);
+  reload.nodes['#clear-handoff'].parentNode = { remove() {} };
+  reload.nodes['#clear-handoff'].onclick();
+  assert.deepEqual(['occasion', 'gender', 'height', 'note'].map(key => reload.elements[key].value), ['', '男', '', '改成看海']);
+  assert.deepEqual(reload.picked(), PLANS[0].services);
+  assert.deepEqual(readHandoff().data, { gender: '男', note: '改成看海' });
   assert.equal(planChoice.get(), null);
+  const manual = mountDetail('s2', page);
+  assert.doesNotMatch(manual.nodes['#main'].innerHTML, /已带入/);
+  assert.equal(manual.elements.note.value, '改成看海');
 }));
 
 test('the time filtered on the home page is preselected, and a conflict blocks payment instead of moving it', () => withPage(() => {
@@ -519,10 +530,14 @@ test('payment shows only when time, occasion, services and consent are all there
   const only = (name, label, clear, restore) => {
     clear();
     assert.deepEqual([main.textContent, page.nodes['#sticky-pay'].textContent], ['还差：' + label, '还差：' + label], name);
+    assert.deepEqual([main.type, page.nodes['#sticky-pay'].type], ['button', 'button'], name);
+    assert.equal(page.nodes['#sticky-pay'].attrs['data-step'], 'pay');
     restore();
     assert.equal(main.textContent, '模拟支付并预约', name);
+    assert.deepEqual([main.type, page.nodes['#sticky-pay'].type], ['submit', 'submit'], name);
   };
   only('note', '写补充说明', () => page.fill('note', ''), () => page.fill('note', '去听音乐会'));
+  only('blank note', '写补充说明', () => page.fill('note', '   '), () => page.fill('note', '去听音乐会'));
   only('services', '选服务', () => page.toggle('outfit'), () => page.toggle('outfit'));
   only('mall', '选商场', () => page.fill('mall', ''), () => page.fill('mall', '太古汇'));
   only('occasion', '选场合', () => page.fill('occasion', ''), () => page.fill('occasion', 'daily'));
