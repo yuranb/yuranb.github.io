@@ -1,8 +1,8 @@
 import { CONFIG, SCENES, seedStylists } from '../../config.mjs';
 import { price } from '../../rules.mjs';
 import { OCCASIONS, SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS } from '../../service-content.mjs';
-import { garment, paint, swatch } from './wardrobe.mjs';
-import { buildLook, colorName, fitNote } from './looks.mjs';
+import { HEAD_TO_TOE_SRC, OUTFIT_PHOTOS } from '../../outfit-photos.mjs';
+import { CLIMATES, buildLook, inkOn } from './looks.mjs';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -12,36 +12,40 @@ const el = (tag, props = {}, ...kids) => {
 };
 const yuan = hours => '¥' + price(hours, CONFIG).paid / 100;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const near = (node, run, margin = '500px') => {
-  const watch = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { watch.disconnect(); run(); } }, { rootMargin: margin });
-  watch.observe(node);
-};
-
 for (const node of document.querySelectorAll('[data-yuan]')) node.textContent = yuan(Number(node.dataset.yuan));
 
-/* 从头到脚：六项服务，衣物连成一条竖线 */
-const ART = {
-  analysis: ['swatches'],
-  hair: [['comb', '#2a2624']],
-  outfit: [['wide', '#8f9496'], ['blazer', '#741420'], ['turtle', '#e9e7e1']],
-  shoes: [['loafers', '#26262a']],
-  bags: [['beanie', '#46484d'], ['tote', '#26262a']],
-  accessories: [['scarf', '#bfc3c3'], ['belt', '#2a2624'], ['jewelry', '#cfae72']],
+/* 从头到脚：同一张搭配照，滚到哪一项，镜头就推到哪一处。坐标是照片里的比例 */
+const STOPS = {
+  analysis: { at: [.5, .5, 1], tags: [['驼色', .33, .52], ['酒红', .73, .19], ['深棕', .73, .56]], text: '看肤色、脸型和身形，定下适合你的颜色和版型。' },
+  hair: { at: [.26, .2, 2.5], tags: [['长度、刘海、发色', .26, .25]], text: '推荐长度、刘海和发色。只给建议，不剪不染。' },
+  outfit: { at: [.47, .5, 1.3], tags: [['短外套', .22, .5], ['白内搭', .37, .45], ['长裤', .73, .6]], text: '陪你进店试上衣、下装、外套或裙子，说清楚为什么合适。' },
+  shoes: { at: [.21, .79, 2.3], tags: [['皮鞋', .21, .9]], text: '看场合，也看要走多少路。裤长裙长顺便配好。' },
+  bags: { at: [.5, .5, 1], tags: [['针织帽', .48, .2], ['手提包', .45, .81]], text: '颜色配得上整套衣服，也装得下你要带的东西。' },
+  accessories: { at: [.73, .8, 2.1], tags: [['项链', .69, .8], ['手链', .83, .84]], text: '项链、手链、围巾，挑一两件就够。' },
 };
-const SHORT = {
-  analysis: '看肤色、脸型和身形，定下适合你的颜色和版型。', hair: '推荐长度、刘海和发色。只给建议，不剪不染。',
-  outfit: '陪你进店试上衣、下装、外套或裙子，说清楚为什么合适。', shoes: '看场合，也看要走多少路。裤长裙长顺便配好。',
-  bags: '颜色配得上整套衣服，也装得下你要带的东西。', accessories: '项链、腰带、围巾，挑一两件就够。',
-};
-for (const service of SERVICES) {
-  const art = el('div', { className: 'art', 'aria-hidden': 'true' });
-  $('services').append(el('li', { className: 'part part-' + service.id }, art,
-    el('div', { className: 'part-text' }, el('h3', { textContent: service.label }), el('p', { textContent: SHORT[service.id] || service.desc }))));
-  near(art, () => {
-    if (ART[service.id][0] === 'swatches') for (const [color, x] of [['#741420', .56], ['#8b9b90', .3], ['#c9b999', .6], ['#2b3650', .24]]) {
-      const c = document.createElement('canvas'); swatch(c, 'coat', color, x, .74).catch(() => {}); art.append(c);
-    } else for (const item of ART[service.id]) { const c = garment(...item); c.className = 'g-' + item[0]; art.append(c); }
-  });
+{
+  const cam = $('cam'), img = $('cam-img'), items = [];
+  let now = null;
+  img.src = HEAD_TO_TOE_SRC;
+  img.alt = '一整套平铺搭配：木梳、灰蓝针织帽、酒红围巾、驼色短外套、白色内搭、深棕长裤、棕色皮鞋、棕色手提包、金色项链和手链';
+  const aim = () => {
+    if (!now) return;
+    const w = cam.clientWidth, h = cam.clientHeight, base = Math.max(w, h * .75), [x, y, zoom] = now.at, W = base * zoom, H = W / .75;
+    const left = Math.min(0, Math.max(w - W, w / 2 - x * W)), top = Math.min(0, Math.max(h - H, h / 2 - y * H));
+    img.style.width = base + 'px'; img.style.transform = `translate(${left}px,${top}px) scale(${zoom})`;
+    [...$('cam-tags').children].forEach((tag, i) => { tag.style.left = left + now.tags[i][1] * W + 'px'; tag.style.top = top + now.tags[i][2] * H + 'px'; });
+  };
+  const go = id => {
+    if (now === STOPS[id]) return; now = STOPS[id];
+    for (const item of items) item.classList.toggle('on', item.dataset.id === id);
+    $('cam-tags').replaceChildren(...now.tags.map(([text]) => el('span', { textContent: text }))); aim();
+  };
+  const watch = new IntersectionObserver(entries => { for (const e of entries) if (e.isIntersecting) go(e.target.dataset.id); }, { rootMargin: matchMedia('(max-width: 899px)').matches ? '-72% 0px -26%' : '-50% 0px -49%' });
+  for (const service of SERVICES) {
+    const item = el('li', { className: 'stop' }, el('h3', { textContent: service.label }), el('p', { textContent: STOPS[service.id]?.text || service.desc }));
+    item.dataset.id = service.id; items.push(item); $('services').append(item); watch.observe(item);
+  }
+  go('analysis'); new ResizeObserver(aim).observe(cam);
 }
 
 /* 头发：从页顶垂下来，随滚动长到眉毛 */
@@ -62,39 +66,42 @@ for (const service of SERVICES) {
 /* 填空 */
 const answers = {};
 const FIELDS = [
-  { id: 'occasion', ask: '去哪里穿？', blank: '什么场合', options: OCCASIONS, must: 1 },
-  { id: 'gender', ask: '你是？', blank: '性别', options: GENDERS, must: 1 },
-  { id: 'age', ask: '哪个年龄段？', blank: '年龄段', options: AGE_RANGES },
-  { id: 'height', ask: '身高多少？', blank: '多少', min: 140, max: 200, start: 168, unit: '厘米' },
-  { id: 'weight', ask: '体重多少？', blank: '多少', min: 35, max: 130, start: 60, unit: '公斤' },
-  { id: 'style', ask: '偏什么风格？', blank: '偏哪种', options: STYLES },
-  { id: 'goal', ask: '最想要什么效果？', blank: '什么效果', options: GOALS },
-  { id: 'budget', ask: '买衣服打算花多少？', blank: '多少', options: GOODS_BUDGETS },
+  { id: 'occasion', ask: '去哪里穿？', blank: '什么场合', options: OCCASIONS, must: 1, use: '决定整套搭配。' },
+  { id: 'climate', ask: '那边冷吗？', blank: '冷不冷', options: CLIMATES, use: '冷和不冷，配两套不同的衣服。', when: () => answers.occasion?.id === 'travel' },
+  { id: 'gender', ask: '你是？', blank: '性别', options: GENDERS, must: 1, use: '决定配男装还是女装。' },
+  { id: 'age', ask: '哪个年龄段？', blank: '年龄段', options: AGE_RANGES, use: '这一项只演示填写，不影响卡片。' },
+  { id: 'height', ask: '身高多少？', blank: '多少', min: 140, max: 200, start: 168, unit: '厘米', use: '会改卡片“版型”那行。' },
+  { id: 'weight', ask: '体重多少？', blank: '多少', min: 35, max: 130, start: 60, unit: '公斤', use: '这一项只演示填写，不影响卡片。' },
+  { id: 'style', ask: '偏什么风格？', blank: '偏哪种', options: STYLES, use: '会改卡片第二行。' },
+  { id: 'goal', ask: '最想要什么效果？', blank: '什么效果', options: GOALS, use: '会改卡片“版型”那行。' },
+  { id: 'budget', ask: '买衣服打算花多少？', blank: '多少', options: GOODS_BUDGETS, use: '会改卡片“先买”那行。' },
 ];
-const SENTENCE = [['', 'occasion', '穿什么，我没主意。'], ['我是', 'gender', '，'], ['', 'age', '，'], ['高', 'height', '，'], ['重', 'weight', '。'], ['风格上，', 'style', '；'], ['想要', 'goal', '。'], ['买衣服的预算，', 'budget', '。']];
+const SENTENCE = [['', 'occasion', '穿什么，我没主意。'], ['那边', 'climate', '。'], ['我是', 'gender', '，'], ['', 'age', '，'], ['高', 'height', '，'], ['重', 'weight', '。'], ['风格上，', 'style', '；'], ['想要', 'goal', '。'], ['买衣服的预算，', 'budget', '。']];
+const row = i => () => { if (!answers.occasion || !answers.gender) return '记下了。'; const [label, line] = buildLook(answers).lines[i]; return `${label}：${line}。`; };
 const NOTE = {
-  occasion: () => answers.occasion.hint.replace('例如：', '见面时可以聊：'),
-  gender: () => answers.gender === '其他' ? '那就按你舒服的来，不分男装女装。' : '记下了，搭配图已经换好。',
-  age: () => '只用来挑店，不会替你决定该穿什么。',
-  height: () => fitNote(answers.height) + '。', weight: () => '只给搭配师挑尺码，不会印在封面上。',
-  style: () => answers.style.startsWith('说不清') ? '说不清很正常，见面试两件就知道了。' : '好，图里已经跟着换了一两处。',
-  goal: () => '版型那一行，已经按这个改了。', budget: () => '这是买衣服的钱，和服务费分开算。',
+  occasion: () => answers.occasion.hint.replace('例如：', '见面时可以聊：'), climate: () => answers.climate === '冷' ? '按冷的地方配。' : '按不冷的地方配，行李也轻。',
+  gender: () => answers.gender === '其他' ? '不替你决定，两套都给你看。' : '搭配图已经换好。',
+  age: () => '记下了。卡片不会因为年龄变。', height: row(3), weight: () => '记下了。卡片不会因为体重变，也不会印出来。',
+  style: row(1), goal: row(3), budget: row(4),
 };
-let active = 'occasion', printed = false, lastNote = '';
+let active = 'occasion', printed = false, lastNote = '', last = '';
 const show = field => {
   const value = answers[field.id];
   if (value == null) return field.blank;
   return field.id === 'occasion' ? value.label : field.unit ? value + ' ' + field.unit : value;
 };
 const blanks = {};
-SENTENCE.forEach(([before, id, after], index) => {
-  const field = FIELDS.find(f => f.id === id);
+const parts = {};
+SENTENCE.forEach(([before, id, after]) => {
+  const field = FIELDS.find(f => f.id === id), long = before.length > 2;
   blanks[id] = el('button', { type: 'button', className: 'blank', onclick: () => open(id, true) });
   blanks[id].dataset.id = id;
-  $('sentence').append(before.length > 2 ? before : '', el('span', { className: 'keep' }, before.length > 2 ? '' : before, blanks[id], after.slice(0, 1)), after.slice(1));
-  if ([0, 4, 6].includes(index)) $('sentence').append(document.createElement('br'));
+  parts[id] = el('span', {}, long ? before : '', el('span', { className: 'keep' }, long ? '' : before, blanks[id], after.slice(0, 1)), after.slice(1));
+  $('sentence').append(parts[id]);
+  if (['climate', 'weight', 'goal'].includes(id)) $('sentence').append(document.createElement('br'));
 });
 function sync() {
+  parts.climate.hidden = answers.occasion?.id !== 'travel';
   for (const field of FIELDS) {
     const node = blanks[field.id], done = answers[field.id] != null;
     node.textContent = show(field); node.classList.toggle('done', done); node.classList.toggle('now', active === field.id);
@@ -110,7 +117,7 @@ function open(id, focus) {
   tray.replaceChildren(); tray.classList.toggle('idle', !field);
   if (!field) { tray.append(el('p', { className: 'note', textContent: lastNote || '都填好了。点上面任何一处都能改。' })); sync(); return; }
   if (lastNote) tray.append(el('p', { className: 'note', textContent: lastNote }));
-  tray.append(el('h3', { id: 'ask', textContent: field.ask }));
+  tray.append(el('h3', { id: 'ask' }, field.ask, el('small', { textContent: field.use })));
   if (field.options) {
     tray.append(el('div', { className: 'picks', role: 'group', 'aria-labelledby': 'ask' }, ...field.options.map(option => {
       const label = option.label || option, on = answers[id] === option;
@@ -120,7 +127,7 @@ function open(id, focus) {
     const value = answers[id] ?? field.start;
     const out = el('output', { className: 'num', textContent: value });
     const input = el('input', { type: 'range', min: field.min, max: field.max, value, 'aria-label': field.ask, 'aria-valuetext': value + field.unit });
-    input.oninput = () => { out.textContent = input.value; input.setAttribute('aria-valuetext', input.value + field.unit); answers[id] = Number(input.value); update(); };
+    input.oninput = () => { out.textContent = input.value; input.setAttribute('aria-valuetext', input.value + field.unit); answers[id] = Number(input.value); last = id; update(); };
     const nudge = by => { input.value = Number(input.value) + by; input.oninput(); };
     tray.append(el('div', { className: 'tape' },
       el('p', { className: 'tape-num' }, out, field.unit), el('div', { className: 'tape-row' },
@@ -132,65 +139,57 @@ function open(id, focus) {
   sync(); if (focus) tray.querySelector('.pick[aria-pressed=true], .pick, input')?.focus({ preventScroll: true });
 }
 function next(from) {
-  const at = FIELDS.findIndex(f => f.id === from), rest = [...FIELDS.slice(at + 1), ...FIELDS.slice(0, at)].find(f => answers[f.id] == null && !f.passed);
+  const at = FIELDS.findIndex(f => f.id === from), rest = [...FIELDS.slice(at + 1), ...FIELDS.slice(0, at)].find(f => answers[f.id] == null && !f.passed && (!f.when || f.when()));
   FIELDS[at].passed = answers[from] == null;
   open(rest?.id || null, true); if (!rest) $('print').focus({ preventScroll: true });
   update();
 }
 function set(id, value) {
-  answers[id] = value; lastNote = NOTE[id](); $('live').textContent = lastNote;
+  answers[id] = value; last = id; if (id === 'occasion' && value.id !== 'travel') delete answers.climate; if (id === 'gender' || id === 'occasion') answers.second = false;
+  lastNote = NOTE[id](); $('live').textContent = lastNote;
   next(id);
 }
 
-/* 封面排版：衣物按真实比例，1 单位约 0.6 毫米 */
-const UNITS = { coat: 885, blazer: 885, shirt: 957, knit: 941, turtle: 938, tee: 892, down: 939, trucker: 948, trousers: 561, wide: 643, jeans: 561, dress: 885, sneakers: 520, loafers: 480, flats: 430, boots: 500, tote: 560, crossbody: 470, backpack: 560, beanie: 400, scarf: 480, belt: 330, jewelry: 330, watch: 170 };
-const SLOTS = {
-  long: { bottom: [69, 61, 0], inner: [70, 28, -3], outer: [27, 41, -2], shoes: [19, 85, -4], bag: [84, 82, 5], extra: [46, 84, 4] },
-  short: { bottom: [68, 63, 2], inner: [69, 27, 3], outer: [29, 34, -3], shoes: [21, 81, -5], bag: [48, 80, 4], extra: [90, 74, 6] },
-  dress: { outer: [37, 48, -3], shoes: [79, 84, 6], bag: [78, 56, 5], extra: [80, 29, -4] },
-};
-const ORDER = { bottom: 1, inner: 2, outer: 3, extra: 4, shoes: 5, bag: 6 };
-const pieces = {};
+/* 封面排版：照片垫底，大字压在照片上，抠出来的衣服再压住大字 */
 const MAST = { daily: '日常', commute: '通勤', travel: '旅行', newyear: '过年', date: '约会', wedding: '婚礼', interview: '面试', other: '随你' };
+const DARK = ['commute-m', 'daily-m', 'travel-m'];
+const LINE = { height: 3, goal: 3, style: 1, budget: 4 };
+const photo = { base: $('shot-base'), top: $('shot-top') };
 function layOut(look) {
-  const lay = $('lay'), kind = look.parts.outer[0] === 'coat' ? 'long' : look.parts.outer[0] === 'dress' ? 'dress' : 'short';
-  let turn = 0;
-  for (const key of Object.keys(ORDER)) {
-    const part = look.parts[key], code = part ? part.join() + kind : '';
-    if (pieces[key]?.code === code) continue;
-    pieces[key]?.node.remove(); pieces[key]?.hung.remove(); delete pieces[key]; if (!part) continue;
-    let [x, y, r] = SLOTS[kind][key];
-    if (part[0] === 'belt') { x = 50; y = 82; }
-    const node = garment(...part); node.className = 'piece';
-    node.style.cssText = `width:${UNITS[part[0]] / 19}%;left:${x}%;top:${y}%;--r:${r}deg;z-index:${ORDER[key]};animation-delay:${turn++ * 80}ms`;
-    const hung = garment(...part); hung.style.order = ['outer', 'inner', 'bottom', 'shoes', 'bag', 'extra'].indexOf(key); hung.style.setProperty('--w', UNITS[part[0]] / 957);
-    lay.append(node); $('rail').append(hung); pieces[key] = { node, hung, code };
-  }
+  if (photo.id === look.id) return; photo.id = look.id;
+  const cut = `url("${new URL(`art/cut-${look.id}.webp`, import.meta.url).href}")`;
+  for (const node of [photo.base, photo.top]) node.src = look.src;
+  photo.base.alt = 'AI 示意图：' + look.alt; photo.top.style.maskImage = photo.top.style.webkitMaskImage = cut;
+  $('card').classList.toggle('dark', DARK.includes(look.id));
+  $('shot').classList.remove('new'); void $('shot').offsetWidth; $('shot').classList.add('new');
 }
 function update() {
   const ready = answers.occasion && answers.gender, card = $('card');
-  card.classList.toggle('empty', !ready); card.dataset.on = answers.occasion?.id || '';
+  card.classList.toggle('empty', !ready);
   $('card-mast').replaceChildren(...[...(MAST[answers.occasion?.id] || '封面')].map(c => el('span', { textContent: c })));
-  $('issue').textContent = ['形象卡片', answers.occasion?.label, answers.gender, answers.age, answers.height && answers.height + ' cm', answers.style?.replace('说不清，帮我找', '')].filter(Boolean).join('  ');
+  for (const id of ['shot-base', 'shot-top', 'shot-note']) $(id).hidden = !ready;
+  $('shot-coat').hidden = ready; $('swap').hidden = answers.gender !== '其他' || !ready;
   if (!ready) {
-    for (const key of Object.keys(pieces)) { pieces[key].node.remove(); pieces[key].hung.remove(); delete pieces[key]; }
-    $('lay').setAttribute('aria-label', '搭配图还空着'); $('chips').replaceChildren();
+    photo.id = ''; $('chips').replaceChildren(); $('rail').replaceChildren(); card.classList.remove('dark');
     $('card-h').textContent = answers.occasion ? answers.occasion.label + '号，还差性别' : '封面还空着';
     $('lines').replaceChildren(...['穿', '配', '头发', '版型', '先买'].map(t => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: '' }))));
     $('after').hidden = true; sync(); return;
   }
-  const look = buildLook({ ...answers });
+  const look = buildLook(answers);
   layOut(look);
-  $('lay').setAttribute('aria-label', '平铺搭配示意图，主要颜色：' + look.colors.map(colorName).join('、'));
   $('card-h').textContent = look.title;
-  $('chips').replaceChildren(...look.colors.map(c => { const li = el('li', { textContent: colorName(c) }), n = parseInt(c.slice(1), 16); li.style.background = c; li.style.color = (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 128 ? '#151617' : '#fff'; return li; }));
-  $('lines').replaceChildren(...look.lines.map(([t, d]) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: d }))));
+  $('chips').replaceChildren(...look.colors.map(({ label, hex }) => { const li = el('li', { textContent: label }); li.style.background = hex; li.style.color = inkOn(hex); return li; }));
+  $('lines').replaceChildren(...look.lines.map(([t, d]) => el('div', {}, el('dt', { textContent: t }), el('dd', {}, ...d.split(/(?<=，)/).map(part => el('span', { textContent: part }))))));
+  const [label, line] = look.lines[LINE[last] ?? 0];
+  $('rail').replaceChildren(el('img', { src: look.src, alt: '', width: 900, height: 1200 }), el('p', {}, el('b', { textContent: look.title }), `${label}：${line}`));
+  [...$('swap').children].forEach((node, i) => node.setAttribute('aria-pressed', String(Boolean(answers.second) === Boolean(i))));
   if (printed) after();
   sync();
 }
+[...$('swap').children].forEach((node, i) => { node.onclick = () => { answers.second = Boolean(i); update(); }; });
 function after() {
   const scene = answers.occasion.scene, fit = seedStylists.filter(p => !scene || p.sceneIds.includes(scene));
-  $('after-text').textContent = `印好了。拿着它，可以找${fit.slice(0, 3).map(p => p.name).join('、')}陪你逛，${yuan(1)} 一小时。`;
+  $('after-text').textContent = `可以找${fit.slice(0, 3).map(p => p.name).join('、')}陪你逛，${yuan(1)} 一小时。资料不会带过去，预约时再填。`;
   $('after').hidden = false;
 }
 $('print').onclick = () => {
@@ -207,13 +206,15 @@ $('reset').onclick = () => {
 $('card').classList.add('proofing'); open('occasion'); update();
 
 /* 搭配师 */
+// 每位一张示意图；手机上只取其中一件，坐标是照片里的比例，末位是放大倍数。
 const WHO = {
-  s1: ['刚上班', ['blazer', '#46484d']], s2: ['要出远门', ['backpack', '#5a5f45']], s3: ['爱复古，怕像戏服', ['dress', '#93492a']], s4: ['换季不知道添什么', ['knit', '#c9b999']],
-  s5: ['一走就是一天', ['sneakers', '#efeee9']], s6: ['衣服买了没穿过', ['trucker', '#5f7ea6']], s7: ['预算不多', ['tee', '#efeee9']], s8: ['不爱逛街', ['down', '#2f463c']],
+  s1: ['刚上班', 'commute-m', .32, .37, 1.6], s2: ['要出远门', 'travel-m', .26, .73, 2.4], s3: ['爱复古，怕像戏服', 'newyear-m', .3, .59, 2.4], s4: ['换季不知道添什么', 'daily-f', .35, .38, 1.6],
+  s5: ['一走就是一天', 'daily-m', .7, .77, 2.7], s6: ['衣服买了没穿过', 'date-m', .32, .39, 1.6], s7: ['预算不多', 'commute-f', .3, .37, 1.75], s8: ['不爱逛街', 'travel-f', .39, .4, 1.3],
 };
+const srcOf = id => OUTFIT_PHOTOS.find(item => item.id === id).src;
 let picked = seedStylists[0].id, scene = 'all';
 const rows = seedStylists.map(person => {
-  const [phrase, item] = WHO[person.id] || [person.scene, ['shirt', '#efeee9']];
+  const [phrase, shot, x, y, zoom] = WHO[person.id] || [person.scene, 'daily-f', .5, .5, 1];
   const art = el('span', { className: 'row-art', 'aria-hidden': 'true' });
   const button = el('button', { type: 'button', className: 'row', 'aria-expanded': 'false', 'aria-controls': 'p-' + person.id },
     el('span', { className: 'row-for', textContent: phrase }), el('span', { className: 'row-name', textContent: `${person.name}，${person.area}` }), art);
@@ -224,16 +225,17 @@ const rows = seedStylists.map(person => {
   const li = el('li', {}, button, panel);
   button.onclick = () => pick(picked === person.id && matchMedia('(max-width: 899px)').matches ? null : person.id);
   button.onpointerenter = event => { if (event.pointerType === 'mouse' && innerWidth >= 900) stage(person.id); };
-  near(li, () => art.append(garment(...item)), '300px');
+  const thumb = el('img', { alt: '', width: 900, height: 1200, loading: 'lazy', src: srcOf(shot) });
+  thumb.style.cssText = `width:${zoom * 100}%;transform:translate(${-x * 100}%,${-y * 100}%)`; art.append(thumb);
   $('people').append(li);
-  return { person, li, button, panel, item };
+  return { person, li, button, panel, shot };
 });
 $('people').onpointerleave = () => stage(picked);
 let staged = '';
 function stage(id) {
   const row = rows.find(r => r.person.id === id); if (!row || staged === id) return; staged = id;
-  const canvas = $('who-art'); canvas.classList.remove('in');
-  paint(canvas, ...row.item).then(() => { void canvas.offsetWidth; canvas.classList.add('in'); }).catch(() => {});
+  if (innerWidth < 900) return;
+  const img = $('who-art'); img.src = srcOf(row.shot); img.classList.remove('in'); void img.offsetWidth; img.classList.add('in');
 }
 function pick(id) {
   picked = id;
@@ -249,12 +251,14 @@ function choose(id) {
   for (const row of rows) { const on = id === 'all' || row.person.sceneIds.includes(id); row.li.hidden = !on; if (on) first ||= row.person.id; }
   pick(first);
 }
-choose('all'); staged = ''; near($('who'), () => { staged = ''; stage(picked); });
+choose('all'); addEventListener('resize', () => { if (!$('who-art').src) { staged = ''; stage(picked); } });
 
-/* 时长、流程 */
-for (const plan of PLANS) $('plans').append(el('li', { className: 'plan plan-' + plan.hours },
-  el('p', { className: 'plan-hour' }, el('span', { className: 'num', textContent: plan.hours }), '小时'),
-  el('div', { className: 'plan-text' }, el('h3', { textContent: plan.title }), el('p', { textContent: plan.text }), el('p', { className: 'plan-price num', textContent: yuan(plan.hours) }))));
+/* 时长、流程：先看你要解决什么，再看几小时、多少钱 */
+const NEED = { focus: ['只差', '一件外套'], full: ['想', '从头到脚', '配齐'], image: ['想弄清自己', '适合什么'] };
+for (const plan of PLANS) $('plans').append(el('li', { className: 'plan' },
+  el('h3', {}, ...(NEED[plan.id] || [plan.title]).map((text, i) => i === 1 ? el('b', { textContent: text }) : text)),
+  el('p', { className: 'plan-text' }, el('b', { textContent: plan.title }), plan.text),
+  el('p', { className: 'plan-price' }, el('span', { textContent: plan.hours + ' 小时' }), el('span', { className: 'num', textContent: yuan(plan.hours) }))));
 $('plan-note').textContent = PLAN_NOTE;
 const BRIEF = ['场合、身高体重、喜欢的风格、预算。不想说的空着。', '在约好的商场见。再问问你平时怎么穿、最想改什么。', '发型给建议，衣服鞋子进店试，再配包和首饰。', '适合的颜色、版型和这次的搭配都写下来，以后自己买也用得上。'];
 SERVICE_STEPS.forEach((step, i) => $('steps').append(el('li', {}, el('h4', { textContent: step.title }), el('p', { textContent: BRIEF[i] || step.text }))));

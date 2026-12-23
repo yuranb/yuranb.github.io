@@ -1,17 +1,23 @@
 # 素材来源
 
 ## 图片
-`wardrobe/` 里的衣服、鞋、包和配饰全部由本文件夹 `tools/` 的 Python 脚本绘制：先用路径画出衣片，叠成高度图，再计算明暗、褶皱和投影。没有使用照片，没有使用 AI 生图，也没有参照任何品牌的款式或标志。均为示意图。
+| 文件 | 来源 |
+| --- | --- |
+| `art/hero-coat.webp` | 封面大衣，由 `tools/` 的 Python 脚本绘制：先用路径画出衣片，叠成高度图，再算明暗、褶皱和投影。没有使用照片或 AI 生图。 |
+| `../../assets/outfits/*.webp` | 共用的 AI 示意图，来源见该目录的 `CREDITS.md`。本页只引用，不改动，并在图上注明“AI 示意图”。 |
+| `art/cut-*.webp` | 从上面十张共用图算出的抠图蒙版，只含透明度，用来让封面大字排在衣服后面。 |
 
-除封面大衣外，每个文件是一张三联灰度图（明暗、副色蒙版、高光），颜色由 `wardrobe.mjs` 在浏览器里上，所以一件衣服可以换任意颜色。
+页面里没有真人照片，也没有品牌标志。
 
 重新生成（需要 numpy 和 Pillow）：
 
 ```sh
 cd tools
-python3 export.py ../wardrobe            # 全部衣物
-python3 export.py ../wardrobe hero hero-fly   # 两张封面大衣
+python3 export.py ../art
+python3 cutout.py ../../../assets/outfits ../art
 ```
+
+共用照片换图后要重新生成蒙版，奶白外套、白衬衫领和吊带裙的手描轮廓也要跟着改。
 
 ## 字体
 只裁剪了本页用到的字，另外附许可证全文。

@@ -25,9 +25,9 @@
   <section class="front" aria-labelledby="mast">
     <div class="front-sheet">
       <h1 class="mast" id="mast"><span>搭</span><span>伴</span></h1>
-      <picture><source media="(max-width: 899px)" srcset="wardrobe/hero-fly-coat.webp"><img class="front-coat" src="wardrobe/hero-coat.webp" width="1003" height="1801" alt="衣架上挂着一件牛血红色的长大衣，里面没有人（代码绘制的示意图）" fetchpriority="high"></picture>
+      <img class="front-coat" src="art/hero-coat.webp" width="1003" height="1801" alt="衣架上挂着一件酒红色长大衣，里面没有人（代码绘制的示意图）" fetchpriority="high">
       <div class="front-line">
-        <p class="front-head">这一期的封面，<br>是你。</p>
+        <p class="front-head"><span>这一期的封面，</span><span>是你。</span></p>
         <p class="front-what"><span>在广州，请一位搭配师陪你逛商场，</span><span>从头到脚搭一遍。</span></p>
       </div>
       <div class="front-price">
@@ -57,7 +57,14 @@
 
 <section class="body-sec" id="body" aria-labelledby="body-h">
   <h2 id="body-h"><span>从头</span><span>到脚</span></h2>
-  <ol class="figure" id="services"></ol>
+  <div class="tour">
+    <figure class="cam" id="cam">
+      <img id="cam-img" alt="" width="900" height="1200" loading="lazy">
+      <div class="cam-tags" id="cam-tags" aria-hidden="true"></div>
+      <figcaption>AI 示意图</figcaption>
+    </figure>
+    <ol class="stops" id="services"></ol>
+  </div>
 </section>
 
 <section class="hair" id="hair" aria-labelledby="hair-h">
@@ -80,15 +87,19 @@
       <button class="btn" type="button" id="print" disabled>先选场合和性别</button>
       <button class="plain" type="button" id="reset" hidden>重新填</button>
     </div>
-    <p class="small">只留在这一页，不保存，也不上传。关掉就没了。</p>
+    <p class="small">只留在这一页，不保存、不上传，也不会发给搭配师。关掉就没了。</p>
   </div>
   <div class="maker-proof" id="proof">
     <article class="card" id="card" aria-label="形象卡片">
       <span class="crop" aria-hidden="true"></span>
       <div class="card-in">
-        <p class="card-mast" id="card-mast" aria-hidden="true">封面</p>
-        <p class="card-issue" id="issue"></p>
-        <div class="lay" id="lay" role="img" aria-label="搭配图还空着"></div>
+        <figure class="shot" id="shot">
+          <img class="shot-base" id="shot-base" alt="" width="900" height="1200" hidden>
+          <p class="card-mast" id="card-mast" aria-hidden="true">封面</p>
+          <img class="shot-top" id="shot-top" alt="" aria-hidden="true" width="900" height="1200" hidden>
+          <img class="shot-coat" id="shot-coat" src="art/hero-coat.webp" alt="" width="1003" height="1801" loading="lazy">
+          <figcaption id="shot-note" hidden>AI 示意图</figcaption>
+        </figure>
         <ul class="chips" id="chips" aria-label="三个颜色"></ul>
         <div class="card-text">
           <h3 id="card-h"></h3>
@@ -96,6 +107,7 @@
         </div>
       </div>
     </article>
+    <div class="swap" id="swap" role="group" aria-label="两套都可以看" hidden><button type="button">第一套</button><button type="button">第二套</button></div>
     <div class="after" id="after" hidden>
       <p id="after-text"></p>
       <a class="btn" href="../../index.html#home">去预约</a>
@@ -111,9 +123,9 @@
   </div>
   <div class="who-main">
     <ul class="people" id="people"></ul>
-    <div class="who-stage" aria-hidden="true"><canvas id="who-art"></canvas></div>
+    <div class="who-stage" id="who-stage" aria-hidden="true"><img id="who-art" alt="" loading="lazy" width="900" height="1200"><span>AI 示意图</span></div>
   </div>
-  <p class="small">八位都是虚构的示例搭配师。衣物是风格示意图，不是本人照片。</p>
+  <p class="small">八位都是虚构的示例搭配师。图片是 AI 示意图，不是本人，也不是本人的搭配作品。</p>
 </section>
 
 <section class="hours" id="hours" aria-labelledby="hours-h">
@@ -142,7 +154,7 @@
 </main>
 
 <footer class="foot">
-  <p>搭伴，广州陪逛搭配师。演示版，不产生真实交易，人物均为虚构。衣物图均由代码绘制。</p>
+  <p>搭伴，广州陪逛搭配师。演示版，不产生真实交易，人物均为虚构。封面大衣由代码绘制，其余衣物图为 AI 示意图。</p>
   <a href="../index.html">返回风格总览</a>
 </footer>
 <noscript><p class="nojs">这一页的卡片和搭配师名单需要打开 JavaScript。也可以直接<a href="../../index.html#home">去预约演示</a>。</p></noscript>
