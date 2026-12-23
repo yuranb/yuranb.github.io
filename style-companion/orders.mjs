@@ -7,7 +7,7 @@ import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
 import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
 import { OUTFITS, selectedLook, setValue, sheetFiller, writeLook } from './sheet-fill.mjs';
 import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, orderRule, REPORT_REASONS, recognized } from './rules.mjs';
-import { $, esc, yuan, option, options, meetingRows, checkedText, handleForm, liveModeration, liveValidation, clearErrors, clearNotice, fieldError } from './ui.mjs';
+import { $, esc, yuan, option, options, meetingRows, checkedText, handleForm, liveModeration, liveValidation, clearErrors, clearNotice, getNoticeVersion, fieldError } from './ui.mjs';
 
 const customerActions = {
   '待接单': [['cancel', '取消并退款']],
@@ -109,6 +109,19 @@ export function orderCard(ctx, order) {
   return html.join('');
 }
 
+// 办成了的提示，读完就收，不一直压着客户的卡片。报错和缺项不走这里。正停在提示条上时先不收。
+export function notifyDone(ctx, message, wait = 4000) {
+  ctx.notify(message);
+  const version = getNoticeVersion();
+  const close = () => {
+    if (getNoticeVersion() !== version || !globalThis.document) return;
+    if ($('#notice-dock')?.matches?.(':hover, :focus-within')) later();
+    else clearNotice();
+  };
+  const later = () => setTimeout(close, wait)?.unref?.();
+  later();
+}
+
 export function bindOrders(ctx) {
   document.querySelectorAll('[data-order]').forEach(element => {
     const index = () => ctx.state.orders.findIndex(order => order.id === element.dataset.order);
@@ -132,7 +145,7 @@ export function bindOrders(ctx) {
         await ctx.save();
         ctx.render();
         focusOrder(order.id);
-        ctx.notify('订单已更新为' + ctx.state.orders[index()].status + '。');
+        notifyDone(ctx, '订单已更新为' + ctx.state.orders[index()].status + '。');
       });
     });
     const reviewForm = element.querySelector('.review');
@@ -146,7 +159,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = review(ctx.state.orders[position], ctx.role, text, Number(reviewForm.elements.stars.value));
           await ctx.save();
           ctx.render();
-          ctx.notify('评价已保存。');
+          notifyDone(ctx, '评价已保存。');
         }, 'text');
       };
     }
@@ -161,7 +174,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = complain(ctx.state.orders[position], ctx.role, complaintForm.elements.category.value, reason, ctx.now());
           await ctx.save();
           ctx.render();
-          ctx.notify(ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
+          notifyDone(ctx, ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
         }, 'reason');
       };
     }

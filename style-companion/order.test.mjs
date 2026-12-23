@@ -6,7 +6,8 @@ import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } fro
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
 import { book, transition } from './rules.mjs';
-import { coveredBy, hiddenBy, orderCard } from './orders.mjs';
+import { coveredBy, hiddenBy, notifyDone, orderCard } from './orders.mjs';
+import { notify } from './ui.mjs';
 import { isBlank } from './moderation.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { applyPlan, clearBookingDraft, detail, followHours, stickyStep } from './detail.mjs';
@@ -666,6 +667,34 @@ test('a button only counts as covered when the notice really overlaps it', () =>
   assert.equal(hiddenBy({ ...dock, height: 0, top: 0, bottom: 0 }, button), 0);
   assert.equal(hiddenBy({ ...dock, left: 1167, right: 1420 }, button), 0);
   assert.equal(hiddenBy(dock, { ...button, top: 700, bottom: 746 }), 0);
+});
+
+test('a success notice closes by itself, but not a newer one or one in use', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const before = globalThis.document;
+  const notice = { textContent: '', style: { removeProperty() {} } };
+  let busy = false;
+  globalThis.document = { querySelector: selector => ({ '#notice': notice, '#notice-dock': { matches: () => busy } })[selector] ?? null };
+  try {
+    notifyDone({ notify }, '订单已更新为已完成。');
+    t.mock.timers.tick(3900);
+    assert.equal(notice.textContent, '订单已更新为已完成。');
+    t.mock.timers.tick(200);
+    assert.equal(notice.textContent, '');
+    notifyDone({ notify }, '评价已保存。');
+    notify('本地保存失败');
+    t.mock.timers.tick(9000);
+    assert.equal(notice.textContent, '本地保存失败');
+    busy = true;
+    notifyDone({ notify }, '评价已保存。');
+    t.mock.timers.tick(4100);
+    assert.equal(notice.textContent, '评价已保存。');
+    busy = false;
+    t.mock.timers.tick(4100);
+    assert.equal(notice.textContent, '');
+  } finally {
+    globalThis.document = before;
+  }
 });
 
 test('a time that is free again asks for one more pick instead of saying it is taken', () => withPage(() => {
