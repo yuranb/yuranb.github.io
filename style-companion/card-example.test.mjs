@@ -70,6 +70,38 @@ test('the reason uses what the customer wrote only when the look answers it', ()
   ]) assert.doesNotMatch(why(id, patch), /^(要|想|不穿)/, id + JSON.stringify(patch) + why(id, patch));
 });
 
+test('a note that denies, asks, looks back or is unclear is never turned into a need', () => {
+  // 每条都放到能对上的照片上试，免得只是因为衣服对不上才没提。
+  const photos = ['commute-f', 'commute-m', 'travel-f', 'daily-f', 'newyear-m'];
+  const plain = Object.fromEntries(photos.map(id => [id, why(id)]));
+  const notes = [
+    '不介意穿高跟鞋', '走两步路就到', '见客户是上周的事', '不是不能穿高跟鞋', '不能不穿高跟鞋', '不一定要走一整天', '不会很冷', '不怕冷',
+    '要走一整天吗？', '要走一整天？', '要不要见客户', '会不会很冷', '要见客户还是见朋友没定', '想正式一点还是随意一点', '高跟鞋可以吗',
+    '上周走了一整天', '昨天见客户', '以前不想穿高跟鞋，现在可以', '要见客户，是上周的事', '去年那边很冷', '之前要见长辈', '见过客户',
+    '要见客户的话再说', '要见客户，取消了', '可能要见客户', '如果下雪就不去', '要走一整天，但有车', '我妈怕冷', '陪朋友，他要走一整天', '老公要见客户',
+    '希望下雪', '见客户', '客户见我', '走路去', '有路就走', '正式还是休闲都行', '不想太正式', '不用见客户', '要见客户。不对，写错了', '保暖无所谓',
+    '不重样也没关系', '重样也行', '反复穿过很多次', '高跟鞋最好', '想穿高跟鞋', '没有不想穿高跟鞋', '不穿高跟鞋不行', '要正式一点吧',
+  ];
+  for (const note of notes) for (const id of photos) assert.equal(why(id, { note }), plain[id], note);
+  for (const avoid of ['不介意高跟鞋', '高跟鞋？', '除了高跟鞋都行', '没有，高跟鞋也行', '以前是高跟鞋，现在可以']) assert.equal(why('commute-f', { avoid }), plain['commute-f'], avoid);
+  assert.equal(why('commute-m', { goals: ['更正式'], note: '不用太正式' }), plain['commute-m']);
+});
+
+test('a few plain ways of saying it are still picked up', () => {
+  const heard = [
+    ['commute-f', /^要多走路/, ['要走一整天', '周五要走一整天', '那天会逛一整天', '要走很多路。', '每天要站一天', '回老家，要走一整天']],
+    ['commute-f', /^不穿高跟/, ['不想穿高跟鞋', '我不能穿高跟', '穿不了高跟鞋，要走一整天']],
+    ['commute-m', /^要见客户/, ['周五要见客户', '下周三下午要见重要客户', '常要见客户']],
+    ['newyear-m', /^要见长辈/, ['过年回老家要见长辈', '要去见长辈']],
+    ['travel-f', /^要保暖/, ['我怕冷', '那边很冷', '当地零下10度', '去哈尔滨，会下雪', '那边特别冷']],
+    ['travel-f', /^想换着穿/, ['想每天不重样', '希望能换着穿']],
+    ['commute-m', /^想正式点/, ['想正式一点', '想显得正式一点', '希望穿得更正式一些']],
+  ];
+  for (const [id, pattern, notes] of heard) for (const note of notes) assert.match(why(id, { note }), pattern, note);
+  for (const avoid of ['高跟鞋', '短裙和高跟鞋', '不要皮草、不穿高跟鞋']) assert.match(why('commute-f', { avoid }), /^不穿高跟/, avoid);
+  assert.match(why('commute-m', { goals: ['更正式'] }), /^想正式点/);
+});
+
 test('every reason fits one line, and the second look does not repeat the note', () => {
   const notes = ['', '要走一整天', '见客户', '见长辈', '很冷', '不重样', '正式一点'];
   for (const photo of OUTFIT_PHOTOS) for (const note of notes) for (const { id } of OCCASIONS) {
