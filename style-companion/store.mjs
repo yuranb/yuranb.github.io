@@ -1,3 +1,4 @@
+import { validateBrief, validateSheet } from './brief.mjs';
 import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { price, allocation, RESOLVED } from './rules.mjs';
 
@@ -41,6 +42,9 @@ export function validState(state, now = Number.MAX_SAFE_INTEGER) {
     for (const order of state.orders) {
       if (!order || !isText(order.id) || orderIds.has(order.id) || !ids.has(order.stylistId)) return false;
       orderIds.add(order.id);
+      if (order.brief !== undefined) validateBrief(order.brief);
+      if (order.sheet !== undefined) validateSheet(order.sheet, order.brief);
+      if(order.brief && order.endedAt !== null) validateSheet(order.sheet || {},order.brief,true);
       if (!statuses.includes(order.status) || !['date', 'mall', 'note', 'city'].every(key => isText(order[key]))) return false;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(order.date) || !Number.isInteger(order.start) || !Number.isInteger(order.hours)) return false;
       if (order.hours < 1 || order.hours > 8 || order.start < 10 || order.start + order.hours > 21) return false;
@@ -95,6 +99,7 @@ export function loadStateInfo(raw, now = Number.MAX_SAFE_INTEGER) {
   if (raw === null) return { state: freshState(), recovered: false };
   try {
     const state = JSON.parse(raw);
+    refreshSeedDisplay(state);
     return validState(state, now) ? { state, recovered: false } : { state: freshState(), recovered: true };
   } catch {
     return { state: freshState(), recovered: true };
@@ -103,4 +108,9 @@ export function loadStateInfo(raw, now = Number.MAX_SAFE_INTEGER) {
 
 export function loadState(raw, now = Number.MAX_SAFE_INTEGER) {
   return loadStateInfo(raw, now).state;
+}
+
+export function refreshSeedDisplay(state) {
+ for(const person of state.stylists || []) { const seed=seedStylists.find(s=>s.id===person.id); if(seed) for(const k of ['styles','scene','sceneIds','budget','bio','sampleReview']) person[k]=structuredClone(seed[k]); }
+ return state;
 }

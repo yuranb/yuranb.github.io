@@ -1,5 +1,5 @@
 import { conflicts } from './rules.mjs';
-import { validState } from './store.mjs';
+import { refreshSeedDisplay, validState } from './store.mjs';
 
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
@@ -26,6 +26,7 @@ function mergeRecords(base, local, latest, label) {
 }
 
 export function mergeStates(base, local, latest) {
+  [base,local,latest]=[base,local,latest].map(s=>refreshSeedDisplay(structuredClone(s)));
   if (base.orders.some(order => !latest.orders.some(entry => entry.id === order.id))) {
     conflict('演示数据已重置，请查看最新状态后重试。');
   }

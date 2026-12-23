@@ -23,6 +23,9 @@ function readLatest() {
 const initial = readLatest();
 let baseline = structuredClone(initial.state);
 let saving = 0;
+let lastRaw = localStorage.getItem(STORAGE_KEY);
+const pendingSaves = new Set();
+let warnedSingleTab = false;
 let deferredStorage = false;
 let viewCleanup = null;
 let viewRefresh = null;
@@ -83,7 +86,11 @@ function confirmationView(ctx, id) {
 }
 
 function locked(callback) {
-  if (!navigator.locks) return Promise.reject(new Error('此浏览器不支持本地数据锁，请使用支持 Web Locks 的浏览器打开演示。'));
+  if (!navigator.locks) {
+    if(!warnedSingleTab){notify('此浏览器使用单标签页保存，请只开一个页面');warnedSingleTab=true;}
+    if(localStorage.getItem(STORAGE_KEY)!==lastRaw) return Promise.reject(new Error('数据已变，请刷新后重试，未覆盖其他页面的数据。'));
+    return Promise.resolve().then(callback);
+  }
   return navigator.locks.request(STORAGE_KEY, callback);
 }
 
@@ -103,12 +110,17 @@ const ctx = {
     const before = structuredClone(baseline);
     const local = structuredClone(ctx.state);
     saving++;
+    let release;const pending=new Promise(r=>release=r);pendingSaves.add(pending);
+    $('#role').disabled=true;
+    const lockedButtons=[...document.querySelectorAll('[data-order] button')].map(b=>[b,b.disabled]);
+    lockedButtons.forEach(([b])=>b.disabled=true);
     try {
       await locked(() => {
         const latest = readLatest().state;
         const merged = reset ? freshState() : mergeStates(before, local, latest);
         merged.orders = expireOrders(merged.orders, Date.now() + merged.clockOffset);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        lastRaw=localStorage.getItem(STORAGE_KEY);
         adopt(merged);
       });
     } catch (error) {
@@ -122,6 +134,8 @@ const ctx = {
       throw error;
     } finally {
       saving--;
+      release();pendingSaves.delete(pending);$('#role').disabled=Boolean(saving);
+      lockedButtons.forEach(([b,disabled])=>{if(b.isConnected)b.disabled=disabled;});
       if (!saving && deferredStorage) {
         deferredStorage = false;
         receiveStorage();
@@ -249,7 +263,7 @@ async function updateTimeouts() {
     const updated = expireOrders(latest.state.orders, Date.now() + latest.state.clockOffset);
     changed = updated.some((order, index) => order !== latest.state.orders[index]);
     latest.state.orders = updated;
-    if (changed || latest.recovered) localStorage.setItem(STORAGE_KEY, JSON.stringify(latest.state));
+    if (changed || latest.recovered) {localStorage.setItem(STORAGE_KEY, JSON.stringify(latest.state));lastRaw=localStorage.getItem(STORAGE_KEY);}
     adopt(latest.state);
     if (latest.recovered) notify('演示数据损坏或版本不兼容，已恢复初始演示数据。');
   });
@@ -277,8 +291,9 @@ $('.skip').onclick = event => {
   event.preventDefault();
   $('#main').focus();
 };
-$('#role').onchange = event => {
+$('#role').onchange = async event => {
   const role = event.target.value;
+  await Promise.all([...pendingSaves]);
   ctx.setRole(role, role === 'customer' ? 'home' : role === 'stylist' ? 'desk' : 'admin');
 };
 $('#reset').onclick = () => ctx.run(async () => {

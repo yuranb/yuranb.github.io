@@ -1,3 +1,5 @@
+import { PLANS, PLAN_NOTE, SERVICE_STEPS, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, PROFILE_COPY } from './service-content.mjs';
+import { readBrief } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
 import { book, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
@@ -53,6 +55,7 @@ export function detail(ctx, id) {
     '<div><dt>服务单价</dt><dd>' + yuan(ctx.state.config.hourlyCents) + ' / 小时</dd></div>',
     '<div><dt>可约时段</dt><dd>每日 ' + person.available[0] + ':00–' + person.available[1] + ':00</dd></div>',
     '</dl>',
+    '<section class="service-steps"><h2>这次会怎么进行</h2>' + SERVICE_STEPS.map(x=>'<div class="service-step"><h3>'+esc(x.title)+'</h3><p>'+esc(x.text)+'</p></div>').join('')+'</section>',
     verification,
     '<p class="warning">' + boundary + '。</p>',
     '<div class="detail-reviews">',
@@ -67,14 +70,14 @@ export function detail(ctx, id) {
     '<h2>安排一次清晰轻松的逛街</h2>',
     '<p class="muted booking-hours">每天 ' + person.available[0] + ':00–' + person.available[1] + ':00 可约 · ' + yuan(ctx.state.config.hourlyCents) + ' / 小时</p>',
     '<form id="booking" class="form-grid">',
+    '<fieldset class="plan-options full"><legend>服务方案</legend>'+PLANS.map((x,i)=>'<label class="plan-card"><input type="radio" name="plan" value="'+x.id+'" '+(!i?'checked':'')+'>'+esc(x.title)+' · '+x.hours+'小时 · '+yuan(price(x.hours,ctx.state.config).paid)+'<span>'+esc(x.text)+'</span></label>').join('')+'</fieldset><p class="full">'+esc(PLAN_NOTE)+'</p>',
     '<label>日期<input type="date" name="date" min="' + date + '" value="' + date + '" required></label>',
     '<label>时长<select name="hours">' + [1, 2, 3, 4, 5, 6, 7, 8].map(hours => option(hours, hours + ' 小时')).join('') + '</select></label>',
-    '<div class="full"><p id="slot-label" class="slot-label">选择可约时段（不可约时段已禁用）</p><div id="slots" class="slots" role="group" aria-labelledby="slot-label"></div></div>',
-    '<label>开始时段<select name="start" required>' + times.map(time => option(time, time + ':00')).join('') + '</select></label>',
+    '<div class="full"><p id="slot-label" class="slot-label">选择可约时段（不可约时段已禁用）</p><div id="slots" class="slot-options" role="group" aria-labelledby="slot-label"></div></div>',
     '<label>公共商场<select name="mall" required>' + options(CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name)) + '</select></label>',
-    '<label class="full">需求说明<textarea name="note" maxlength="500" required aria-describedby="booking-note-error" placeholder="例如：挑两套通勤装，商品预算 800 元。不要填写联系方式。"></textarea><span id="booking-note-error" class="field-error" role="alert"></span></label>',
+    profileMarkup(),
     '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已年满 18 岁，同意公共区域陪逛及服务边界</label>',
-    '<div class="total full" id="total"><strong id="total-amount"></strong><span id="total-summary"></span></div>',
+    '<div class="total full" id="total" aria-live="polite" aria-atomic="true"><strong id="total-amount"></strong><span id="total-summary"></span></div>',
     '<p class="full subtle booking-disclaimer">' + REFUND_COPY + '。本单服务费，不含商品和交通。<br>' + mallDisclaimer + '</p>',
     '<button type="submit" class="full booking-submit" id="pay">模拟支付并预约</button>',
     '<small class="full muted">仅生成本地演示订单，不扣款。</small></form></section></div>',
@@ -85,7 +88,12 @@ export function detail(ctx, id) {
   ].join('');
 
   const form = $('#booking');
-  liveModeration(form, ['note']);
+  liveModeration(form, ['note','size','avoid']);
+  const occasion=form.elements.occasion;
+  const hint=()=>{form.elements.note.placeholder=OCCASIONS.find(x=>x.id===occasion.value)?.hint||'';form.elements.note.required=occasion.value==='other';};
+  try {const scene=sessionStorage.getItem('style-companion-scene');const found=OCCASIONS.find(x=>x.scene===scene);if(found)occasion.value=found.id;}catch{}
+  occasion.onchange=hint;hint();
+  for(const input of form.querySelectorAll('[name=plan]')) input.onchange=()=>{const plan=PLANS.find(x=>x.id===input.value);form.elements.hours.value=plan.hours;for(const el of form.querySelectorAll('[name=services]'))el.checked=plan.services.includes(el.value);refresh();};
   const stickyBar = $('#sticky-booking-bar');
   const stickyPay = $('#sticky-pay');
   const mainPay = $('#pay');
@@ -145,28 +153,15 @@ export function detail(ctx, id) {
     if (onWinScroll) window.removeEventListener('scroll', onWinScroll);
   });
 
-  const refresh = () => {
-    const start = form.elements.start;
+  const refresh = (renderSlots = true) => {
     const hours = Number(form.elements.hours.value);
     const selectedDate = form.elements.date.value;
     const now = ctx.now();
-    for (const entry of start.options) {
-      entry.disabled = !slotAvailable(person, ctx.state.orders, selectedDate, Number(entry.value), hours, now);
-    }
-    const valid = [...start.options].filter(entry => !entry.disabled);
-    if (start.selectedOptions[0]?.disabled) start.value = valid[0]?.value || '';
-    $('#slots').innerHTML = times.map(time => {
-      const available = slotAvailable(person, ctx.state.orders, selectedDate, time, hours, now);
-      return '<button type="button" class="quiet slot" data-slot="' + time + '"'
-        + (available ? '' : ' disabled') + ' aria-pressed="' + (start.value === String(time)) + '">' + time + ':00</button>';
-    }).join('');
-    $('#slots').querySelectorAll('button').forEach(button => {
-      button.onclick = () => {
-        start.value = button.dataset.slot;
-        refresh();
-        start.focus();
-      };
-    });
+    const previous = form.querySelector('[name=start]:checked')?.value;
+    const valid = times.filter(t=>slotAvailable(person,ctx.state.orders,selectedDate,t,hours,now));
+    const selected = valid.includes(Number(previous)) ? Number(previous) : valid[0];
+    if(renderSlots) $('#slots').innerHTML=times.map(t=>'<label class="slot-option"><input type="radio" name="start" value="'+t+'" '+(valid.includes(t)?'':'disabled')+' '+(selected===t?'checked':'')+' required>'+t+':00</label>').join('');
+    const start={value:selected===undefined?'':String(selected)};
     const amountText = '合计 ' + yuan(price(hours, ctx.state.config).paid);
     const rangeText = start.value
       ? selectedDate + ' · ' + start.value + ':00–' + (Number(start.value) + hours) + ':00（' + hours + ' 小时）'
@@ -188,9 +183,10 @@ export function detail(ctx, id) {
     hasValidSlot = valid.length > 0;
     syncButtons();
   };
+  $('#slots').addEventListener('change',()=>refresh(false));
   form.elements.date.onchange = refresh;
   form.elements.hours.onchange = refresh;
-  form.elements.start.onchange = refresh;
+
   refresh();
   form.onsubmit = event => {
     event.preventDefault();
@@ -198,10 +194,12 @@ export function detail(ctx, id) {
     submitting = true;
     syncButtons();
     handleForm(form, async () => {
-      const note = checkedText(form, 'note');
+      try {
+      const brief = readBrief(form);
+      const note = brief.note;
       const data = Object.fromEntries(new FormData(form));
       const order = book({
-        ...data, note, city: CONFIG.city, stylistId: id,
+        ...data, brief, note, city: CONFIG.city, stylistId: id,
         start: Number(data.start), hours: Number(data.hours), adult: data.adult === 'on',
       }, person, ctx.state.orders, ctx.state.config, dateString(ctx.now()), ctx.now());
       order.id = crypto.randomUUID();
@@ -209,10 +207,22 @@ export function detail(ctx, id) {
       await ctx.save();
       ctx.go('confirmation/' + order.id);
       ctx.notify('模拟支付成功，已为您生成预约邀约函（演示）。');
-    }, 'start').finally(() => {
+      } catch(error) { if(error.field==='start') {error.field='date';} throw error; }
+    }, 'note').finally(() => {
       submitting = false;
       if (document.getElementById('pay') && document.getElementById('sticky-pay')) syncButtons();
     });
   };
   bindBookingValidation(form, ctx, person);
+  let inForm=false;
+  const formObserver=new IntersectionObserver(entries=>{inForm=entries[0].isIntersecting;stickyPay.textContent=inForm?'模拟支付并预约':'选时间和需求';});
+  formObserver.observe(form);
+  stickyPay.addEventListener('click',e=>{if(!inForm){e.preventDefault();form.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});form.querySelector('input').focus({preventScroll:true});}});
+  ctx.onCleanup?.(()=>{payObserver?.disconnect();formObserver.disconnect();if(mq?.removeEventListener)mq.removeEventListener('change',onMqChange);if(onWinScroll)window.removeEventListener('scroll',onWinScroll);});
+}
+
+function profileMarkup(){
+ const select=(name,label,values,required=false)=>'<label>'+label+'<select name="'+name+'" '+(required?'required':'')+'><option value="">请选择</option>'+values.map(x=>'<option value="'+esc(x.id||x)+'">'+esc(x.label||x)+'</option>').join('')+'</select></label>';
+ const choices=(name,label,values)=>'<fieldset class="choice-group"><legend>'+label+'</legend>'+values.map(x=>'<label class="choice-chip"><input type="checkbox" name="'+name+'" value="'+esc(x.id||x)+'" '+(name==='services'&&x.id==='outfit'?'checked':'')+'>'+esc(x.label||x)+'</label>').join('')+'</fieldset>';
+ return '<section class="profile-form full"><h3>'+esc(PROFILE_COPY.title)+'</h3><p>'+esc(PROFILE_COPY.lead)+'</p><p>'+esc(PROFILE_COPY.privacy)+'</p>'+select('occasion','场合 *',OCCASIONS,true)+choices('services','想做什么 *',SERVICES)+select('gender','性别',GENDERS)+select('age','年龄段',AGE_RANGES)+'<label>身高 cm<input name="height" type="number" min="120" max="220" step="1"></label><label>体重 kg<input name="weight" type="number" min="30" max="200" step="0.1"></label><label>平时尺码<input name="size" maxlength="500" placeholder="'+esc(PROFILE_COPY.sizePlaceholder)+'"></label>'+choices('styles','喜欢的风格（最多3个）',STYLES)+choices('goals','想要的效果',GOALS)+'<label>不想要的<textarea name="avoid" maxlength="500" placeholder="'+esc(PROFILE_COPY.avoidPlaceholder)+'"></textarea></label>'+select('budget','商品预算',GOODS_BUDGETS)+'<label>补充说明<textarea name="note" maxlength="500"></textarea></label></section>';
 }

@@ -1,3 +1,5 @@
+import { renderBrief, renderSheet, validateSheet, exampleSheet } from './brief.mjs';
+import { PLAN_SHEET_FIELDS } from './service-content.mjs';
 import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
 import { $, esc, yuan, option, options, checkedText, handleForm, liveModeration, liveValidation } from './ui.mjs';
 
@@ -23,6 +25,8 @@ export function orderCard(ctx, order) {
     '<span class="status">' + esc(order.status) + '</span></div>',
     '<small>订单 ' + esc(order.id.slice(0, 8)) + ' · ' + order.start + ':00–' + (order.start + order.hours) + ':00 · ' + esc(order.mall) + '</small>',
     '<p>' + esc(order.note) + '</p>',
+    renderBrief(order,ctx.role), renderSheet(order,ctx.role),
+    ctx.role==='stylist'&&order.status==='服务中'&&order.brief ? sheetForm(order) : '',
     ctx.role === 'admin' ? '<p class="subtle">下单快照：客户 ' + yuan(order.money.paid) + ' / 搭配师 ' + yuan(order.money.stylist) + ' / 平台 ' + yuan(order.money.platform) + '</p>' : '',
     '<div class="money"><span>客户实付（模拟）<b>' + yuan(order.money.paid) + '</b></span>',
     '<span>退款<b>' + yuan(order.settlement.refund) + '</b></span>',
@@ -93,16 +97,27 @@ export function orderCard(ctx, order) {
 export function bindOrders(ctx) {
   document.querySelectorAll('[data-order]').forEach(element => {
     const index = () => ctx.state.orders.findIndex(order => order.id === element.dataset.order);
+    const sheet=element.querySelector('.sheet-form');
+    if(sheet){
+     sheet.querySelector('[data-example]').onclick=()=>{const values=exampleSheet(ctx.state.orders[index()].brief);for(const [k,v] of Object.entries(values))sheet.elements[k].value=v;};
+     sheet.onsubmit=e=>{e.preventDefault();ctx.run(async()=>{const o=ctx.state.orders[index()];o.sheet=validateSheet(Object.fromEntries(new FormData(sheet)),o.brief);await ctx.save();ctx.notify('建议单已保存');});};
+    }
+    let busy=false;
     element.querySelectorAll('[data-action]').forEach(button => {
       button.onclick = () => ctx.run(async () => {
+        if(busy)return;
         const position = index();
         if (button.dataset.action === 'cancel' && !window.confirm('确认取消订单？将全额模拟退款 ' + yuan(ctx.state.orders[position].money.paid) + '。')) return;
         const person = ctx.state.stylists.find(entry => entry.id === ctx.state.orders[position].stylistId);
         if (ctx.role === 'stylist' && person.status !== 'approved') throw new Error('账号待审核或已暂停。');
+        if(button.dataset.action==='end'&&sheet){const o=ctx.state.orders[position];o.sheet=validateSheet(Object.fromEntries(new FormData(sheet)),o.brief,true);}
+        busy=true; element.querySelectorAll('button').forEach(b=>b.disabled=true);
+        try {
         ctx.state.orders[position] = transition(ctx.state.orders[position], button.dataset.action, ctx.role, ctx.now());
         await ctx.save();
         ctx.render();
-        ctx.notify('订单状态已更新。');
+        ctx.notify('订单已更新为：'+ctx.state.orders[position].status);
+        } finally {busy=false;element.querySelectorAll('button').forEach(b=>b.disabled=false);}
       });
     });
     const reviewForm = element.querySelector('.review');
@@ -199,3 +214,5 @@ export function orders(ctx) {
       : '<p class="empty">还没有订单。<a href="#home">了解搭配师</a></p>');
   bindOrders(ctx);
 }
+
+function sheetForm(order){return '<form id="sheet-'+esc(order.id)+'" class="sheet-form"><h3>填写形象建议单</h3>'+PLAN_SHEET_FIELDS.map(f=>'<label>'+esc(f.label)+(!f.optional&&(!f.service||order.brief.services.includes(f.service))?' *':'')+'<textarea name="'+f.id+'" maxlength="200" placeholder="'+esc(f.placeholder)+'">'+esc(order.sheet?.[f.id]||'')+'</textarea></label>').join('')+'<button type="button" data-example>填入示例内容（演示）</button><button>保存建议单</button></form>';}

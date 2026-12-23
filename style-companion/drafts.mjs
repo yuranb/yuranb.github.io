@@ -24,7 +24,7 @@ export function captureDrafts(root) {
       open: form.closest('details')?.open,
       initial: tracked.get(form)?.initial || {},
       controls: [...form.elements].filter(input => input.name && tracked.get(form)?.dirty.has(input.name)).map(input => ({
-        name: input.name, value: input.value, checked: input.checked,
+        name: input.name, value: input.value, checked: input.checked, index: [...form.elements].filter(el=>el.name===input.name).indexOf(input),
       })),
     })),
     focus: active?.form?.id ? {
@@ -44,7 +44,7 @@ export function restoreDrafts(root, snapshot) {
     if (draft.open !== undefined && form.closest('details')) form.closest('details').open = draft.open;
     const changed = [];
     for (const entry of draft.controls) {
-      const input = form.elements.namedItem(entry.name);
+      const input = [...form.elements].filter(el=>el.name===entry.name)[entry.index || 0];
       if (!input) continue;
       if (input.value !== entry.value || (typeof entry.checked === 'boolean' && input.checked !== entry.checked)) changed.push(entry);
       tracked.get(form)?.dirty.add(entry.name);
@@ -53,7 +53,7 @@ export function restoreDrafts(root, snapshot) {
     }
     // 先恢复全部数据，再由原有事件重新校验时段和表单关联。
     for (const entry of changed) {
-      const input = form.elements.namedItem(entry.name);
+      const input = [...form.elements].filter(el=>el.name===entry.name)[entry.index || 0];
       if (!input) continue;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       if (input.tagName === 'SELECT' || input.type === 'date') input.dispatchEvent(new Event('change', { bubbles: true }));
