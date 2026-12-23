@@ -164,8 +164,32 @@
 .outfit-picker[data-invalid] .outfit-picks { outline: 2px solid #a6261c; }
 /* 改单品时预览停在顶上，换颜色马上看得到。 */
 .outfit-picker [data-preview]:has(.outfit-card) { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--bg-cotton, #faf8f4); }
+/* 键盘走到下面的控件时，给预览留出位置。 */
+.outfit-picker [data-preview]:has(.outfit-card) ~ details :is(select, summary) { scroll-margin-top: 262px; }
 .outfit-picker [data-preview] .outfit-card { max-width: 220px; margin: 0 auto; }
 .outfit-picker [data-preview] .outfit-card-head { padding: 6px 10px; }
+
+/* 屏幕够宽时照片和短句并排，整张卡一屏看完。 */
+@media screen and (min-width: 720px) {
+  .image-sheet > .outfit-card { max-width: 720px; }
+  .outfit-card-image .outfit-look,
+  .image-sheet .outfit-card-face:has(.outfit-card-art) {
+    display: grid;
+    grid-template: auto auto auto 1fr / 46% minmax(0, 1fr);
+    aspect-ratio: auto;
+  }
+  .image-sheet .outfit-card-head { padding: 18px 28px 12px; }
+  .image-sheet .outfit-card-face .outfit-card-head { grid-column: 1 / -1; }
+  .outfit-card-image .outfit-card-verdict,
+  .outfit-card-image .outfit-card-shared,
+  .image-sheet .outfit-card-more { padding-inline: 28px; }
+  .outfit-card-image .outfit-card-verdict { padding-bottom: 12px; }
+  .outfit-card-image .outfit-card-shared { padding-block: 10px; }
+  .image-sheet .outfit-card-art { grid-area: 2 / 1; }
+  .image-sheet .outfit-card-colors { grid-area: 3 / 1; }
+  .image-sheet .outfit-card-face:has(.outfit-card-art) .outfit-card-text,
+  .outfit-card-image .outfit-look .outfit-card-text { grid-area: 2 / 2 / 4 / 3; align-self: center; padding: 16px 28px; }
+}
 
 @media print {
   .outfit-tabs { display: none; }

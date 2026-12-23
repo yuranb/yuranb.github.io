@@ -1,5 +1,8 @@
 import { BLOCKED_WORDS } from './blocked-words.mjs';
 
+// 只有空白或看不见的字符，等于没填。只用来判断，不改原文。
+export const isBlank = value => !String(value ?? '').replace(/[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu, '');
+
 const normalize = value => value.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu, '');
 
 export function moderate(value = '') {
