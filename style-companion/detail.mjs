@@ -64,7 +64,7 @@ export function detail(ctx, id) {
   const mainImg = gallery[0];
   const secondaryImgs = gallery.slice(1);
   const malls = CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name);
-  // 上次选的商场，这位不去：空着让客户重选，不替他换。
+  // 商场没有默认值，只带客户自己选过的。上次选的这位不去，就空着写明原因。
   const lostMall = carried?.mall && !malls.includes(carried.mall) ? carried.mall : '';
   const ratingClass = person.rating === null ? 'status is-new' : 'status';
 
@@ -129,7 +129,7 @@ export function detail(ctx, id) {
     '<fieldset class="full slot-options" id="slots"><legend class="slot-label">选开始时间（划掉的时间约不了）</legend>',
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),
     '<span id="slot-problem" class="field-error full" role="alert"></span></fieldset>',
-    '<label>公共商场<select name="mall" required>' + (lostMall ? option('', '请选择商场') : '') + options(malls) + '</select>'
+    '<label>公共商场<select name="mall" required>' + option('', '请选择商场') + options(malls) + '</select>'
       + (lostMall ? '<small class="field-hint" id="mall-lost"></small>' : '') + '</label>',
     '<label>汇合点<select name="meet">' + options(MEETING_POINTS) + '</select><small class="field-hint">' + MEETING_NOTE + '</small></label>',
     profileMarkup(),
@@ -272,7 +272,8 @@ export function detail(ctx, id) {
     refresh();
   };
   refresh();
-  const remember = event => carry(form, event.target.name, choices);
+  // 点一下只有时段算选过；下拉框点开没选，不算改。
+  const remember = event => { if (event.type !== 'click' || event.target.name === 'start') carry(form, event.target.name, choices); };
   for (const type of ['input', 'change', 'click']) form.addEventListener(type, remember);
   for (const type of ['input', 'change']) form.addEventListener(type, syncButtons);
   bindBookingValidation(form, ctx, person);
@@ -310,14 +311,15 @@ export function detail(ctx, id) {
 
 // 付款前可能缺的几项，按表单从上往下排。
 const GAPS = {
-  start: '选开始时间', mall: '选商场', occasion: '选场合', services: '选服务', note: '写补充说明', adult: '确认年满 18 岁',
+  date: '选日期', start: '选开始时间', mall: '选商场', occasion: '选场合', services: '选服务', note: '写补充说明', adult: '确认年满 18 岁',
 };
 
 // 付款前还差哪几项。都齐了返回空数组。
 export function bookingGaps(form, slotReady) {
-  const { occasion, note, mall, adult } = form.elements;
+  const { date, occasion, note, mall, adult } = form.elements;
   const done = {
-    start: slotReady, mall: mall.value, occasion: occasion.value, services: checkedServices(form).length,
+    // 没有日期就谈不上时段，只说缺日期。
+    date: date.value, start: slotReady || !date.value, mall: mall.value, occasion: occasion.value, services: checkedServices(form).length,
     note: !note.required || !isBlank(note.value), adult: adult.checked,
   };
   return Object.keys(GAPS).filter(name => !done[name]);
@@ -326,7 +328,7 @@ export function bookingGaps(form, slotReady) {
 // 只差一项就直接写出来。
 function payLabel(missing) {
   if (missing.length === 1) return '还差：' + GAPS[missing[0]];
-  return !missing.length ? PAY : missing[0] === 'start' ? '选时间' : '填写需求';
+  return !missing.length ? PAY : { date: '选日期', start: '选时间' }[missing[0]] || '填写需求';
 }
 
 // 只带到缺的那一项。这里不弹浏览器气泡，它会遮住下面的内容；真正提交时才报错。
@@ -421,8 +423,6 @@ function carry(form, name, choices) {
     if (form.dataset.picked) carried = { ...carried, start: form.dataset.requested };
   } else if (CARRIED.includes(name)) {
     const group = controls(form, name);
-    // 空着等重选时，还记着上次选的那个。
-    if (name === 'mall' && !group[0].value) return;
     const many = ['radio', 'checkbox'].includes(group[0].type);
     carried = { ...carried, [name]: many ? group.filter(input => input.checked).map(input => input.value) : group[0].value };
   } else return;

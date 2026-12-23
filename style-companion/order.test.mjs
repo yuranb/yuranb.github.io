@@ -243,7 +243,8 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     send(input, 'click');
   };
   const picked = () => services.filter(item => item.checked).map(item => item.value);
-  return { nodes, form, elements, slots, at, located, fill, toggle, agree, pick, plan, picked, leave: () => leave(), scroll: () => listeners.scroll(), chosen: () => slots.find(slot => slot.checked)?.value };
+  const click = name => send(elements[name], 'click');
+  return { nodes, form, elements, slots, at, located, fill, click, toggle, agree, pick, plan, picked, leave: () => leave(), scroll: () => listeners.scroll(), chosen: () => slots.find(slot => slot.checked)?.value };
 }
 
 async function withPage(run) {
@@ -375,8 +376,9 @@ test('the chosen mall follows to the next stylist, and is asked for again when t
     return page;
   };
   const kept = ['太古汇', '太古汇 · 一楼主扶梯旁', '太古汇'];
+  const blank = ['', '还没选商场', '还没选商场'];
   const first = visit('s1');
-  assert.deepEqual(first.places(), ['正佳广场', '正佳广场 · 一楼服务台', '正佳广场']);
+  assert.deepEqual(first.places(), blank);
   first.fill('mall', '太古汇');
   first.elements.mall.onchange();
   first.fill('meet', '一楼主扶梯旁');
@@ -389,14 +391,14 @@ test('the chosen mall follows to the next stylist, and is asked for again when t
   assert.deepEqual(visit('s2').places(), kept);
   // 跨商圈：空着，付不了款，不替客户换。
   const other = visit('s3');
-  assert.deepEqual(other.places(), ['', '还没选商场', '还没选商场']);
+  assert.deepEqual(other.places(), blank);
   assert.equal(other.nodes['#mall-lost'].textContent, '木木不去太古汇，请重选商场。');
   other.fill('occasion', 'daily');
   other.agree();
   assert.notEqual(other.nodes['#pay'].textContent, '模拟支付并预约');
   other.nodes['#pay'].onclick({ preventDefault() {} });
-  // 没重选就回来，还是原来那个；重选了就用新的。
-  other.fill('mall', '');
+  // 点开下拉框没选，不算改，回来还是原来那个；重选了就用新的。
+  other.click('mall');
   assert.deepEqual(visit('s2').places(), kept);
   const again = visit('s3');
   again.fill('mall', '广州K11购物艺术中心');
@@ -406,6 +408,27 @@ test('the chosen mall follows to the next stylist, and is asked for again when t
   assert.equal(again.nodes['#pay'].textContent, '模拟支付并预约');
   assert.equal(again.nodes['#mall-lost'].textContent, '');
   assert.deepEqual(visit('s4').places(), ['广州K11购物艺术中心', '广州K11购物艺术中心 · 一楼主扶梯旁', '广州K11购物艺术中心']);
+  // 自己清空了，再进来就是空的，同一人、换人都一样。
+  const cleared = visit('s4');
+  cleared.fill('mall', '');
+  for (const id of ['s4', 's3', 's1']) assert.deepEqual(visit(id).places(), blank, id);
+}));
+
+test('no mall is ever chosen for the customer, even when there is only one', () => withPage(() => {
+  for (const { id, area } of freshState().stylists.filter(person => person.status === 'approved')) {
+    // 刷新后内存里的都没了，和直接打开一样。
+    clearBookingDraft();
+    const page = mountDetail(id, { state: freshState() });
+    page.fill('occasion', 'daily');
+    page.agree();
+    assert.equal(page.elements.mall.value, '', id);
+    assert.equal(page.nodes['#pay'].textContent, '还差：选商场', id);
+    let stopped = false;
+    page.nodes['#pay'].onclick({ preventDefault: () => { stopped = true; } });
+    assert.deepEqual([stopped, page.located.at(-1)], [true, 'mall'], id);
+    page.fill('mall', CONFIG.malls.find(mall => mall.area === area).name);
+    assert.equal(page.nodes['#pay'].textContent, '模拟支付并预约', id);
+  }
 }));
 
 test('the bottom button leads to plan, then time, and only then submits', () => withPage(() => {
@@ -425,7 +448,8 @@ test('the bottom button leads to plan, then time, and only then submits', () => 
   page.scroll();
   assert.deepEqual([button.type, button.textContent, button.disabled], ['button', '填写需求', false]);
   press();
-  assert.deepEqual([prevented, page.located], [1, ['occasion']]);
+  assert.deepEqual([prevented, page.located], [1, ['mall']]);
+  page.fill('mall', '太古汇');
   page.fill('occasion', 'daily');
   page.agree();
   assert.deepEqual([button.type, button.textContent, button.disabled], ['submit', '模拟支付并预约', false]);
@@ -445,6 +469,8 @@ test('payment shows only when time, occasion, services and consent are all there
     main.onclick({ preventDefault: () => { prevented = true; } });
     return [main.textContent, prevented, page.located.at(-1)];
   };
+  assert.deepEqual(press(), ['填写需求', true, 'mall']);
+  page.fill('mall', '太古汇');
   assert.deepEqual(press(), ['填写需求', true, 'occasion']);
   page.fill('occasion', 'other');
   page.elements.occasion.onchange();
@@ -474,6 +500,14 @@ test('payment shows only when time, occasion, services and consent are all there
   only('services', '选服务', () => page.toggle('outfit'), () => page.toggle('outfit'));
   only('mall', '选商场', () => page.fill('mall', ''), () => page.fill('mall', '太古汇'));
   only('occasion', '选场合', () => page.fill('occasion', ''), () => page.fill('occasion', 'daily'));
+  // 缺日期和缺时段分开说。
+  const day = value => { page.fill('date', value); page.elements.date.onchange(); };
+  only('date', '选日期', () => day(''), () => day('2099-01-01'));
+  day('');
+  page.fill('occasion', '');
+  assert.deepEqual(press(), ['选日期', true, 'date']);
+  page.fill('occasion', 'daily');
+  day('2099-01-01');
   page.form.dataset.requested = '30';
   page.elements.date.onchange();
   assert.equal(main.textContent, '还差：选开始时间');
