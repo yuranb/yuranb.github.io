@@ -33,7 +33,7 @@ export function orderCard(ctx, order) {
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
     '<p class="subtle">' + REFUND_COPY + '。签到后只能通过投诉处理。</p>',
-    '<div class="actions">' + actions.map(([action, label]) => '<button data-action="' + action + '">' + label + '</button>').join('') + '</div>',
+    '<div class="actions">' + actions.map(([action, label]) => '<button data-action="' + action + '">' + label + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">查看邀约函</a>' : '') + '</div>',
   ];
   if (order.status === '服务中' && ctx.role !== 'admin') {
     html.push('<div class="emergency"><button class="quiet" data-emergency>紧急求助（演示）</button><p class="error">演示按钮，无人响应；遇险请拨打 110</p></div>');
