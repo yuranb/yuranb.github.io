@@ -12,7 +12,7 @@ import {
   getStylistVisual,
   getStylistGallery,
 } from './looks.mjs';
-import { isAnchorPath, decideHashNavigation, focusViewTarget } from './navigation.mjs';
+import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocator } from './navigation.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -246,47 +246,85 @@ test('stylist visual assets exist on disk, never reference removed linen, and st
 });
 
 test('hash navigation policy distinguishes active navigation, history restore, and in-page anchors', () => {
-  const known = new Set([0, 1, 2]);
-
   assert.equal(isAnchorPath('lookbook'), true);
   assert.equal(isAnchorPath('discover'), true);
   assert.equal(isAnchorPath('detail/s1'), false);
 
   // 主动跳转（detail→confirmation, orders→confirmation, home→detail）回顶并聚焦标题
   assert.deepEqual(
-    decideHashNavigation({ path: 'confirmation/abc', currentView: 'detail', isActiveTrigger: true, historyStateId: 1, knownHistoryIds: known }),
+    decideHashNavigation({ path: 'confirmation/abc', currentView: 'detail', isActiveTrigger: true, historyStateId: 's1:1' }),
     { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' },
   );
   assert.deepEqual(
-    decideHashNavigation({ path: 'confirmation/abc', currentView: 'orders', isActiveTrigger: true, historyStateId: null, knownHistoryIds: known }),
+    decideHashNavigation({ path: 'confirmation/abc', currentView: 'orders', isActiveTrigger: true, historyStateId: null }),
     { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' },
   );
   assert.deepEqual(
-    decideHashNavigation({ path: 'detail/s4', currentView: 'home', isActiveTrigger: true, historyStateId: null, knownHistoryIds: known }),
-    { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' },
-  );
-
-  // 新开或未知历史条目（非主动点击但无已知记录）也回顶并聚焦
-  assert.deepEqual(
-    decideHashNavigation({ path: 'detail/s2', currentView: 'home', isActiveTrigger: false, historyStateId: null, knownHistoryIds: known }),
+    decideHashNavigation({ path: 'detail/s4', currentView: 'home', isActiveTrigger: true, historyStateId: null }),
     { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' },
   );
 
-  // 浏览器后退到已知历史项恢复原滚动位置
+  // 新开或未知历史条目（尚未打标）也回顶并聚焦
   assert.deepEqual(
-    decideHashNavigation({ path: 'home', currentView: 'detail', isActiveTrigger: false, historyStateId: 0, knownHistoryIds: known }),
-    { action: 'history', rerender: true, scroll: 'restore', historyId: 0, focus: 'none' },
+    decideHashNavigation({ path: 'detail/s2', currentView: 'home', isActiveTrigger: false, historyStateId: null }),
+    { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' },
+  );
+
+  // 浏览器后退到已打标的历史项（含刷新前旧编号）走恢复分支，仅当本地 savedScroll 命中时才滚动
+  assert.deepEqual(
+    decideHashNavigation({ path: 'home', currentView: 'detail', isActiveTrigger: false, historyStateId: 'old:0' }),
+    { action: 'history', rerender: true, scroll: 'restore', historyId: 'old:0', focus: 'none' },
+  );
+  assert.deepEqual(
+    decideHashNavigation({ path: 'detail/s1', currentView: 'orders', isActiveTrigger: false, historyStateId: 2 }),
+    { action: 'history', rerender: true, scroll: 'restore', historyId: 2, focus: 'none' },
   );
 
   // 页内锚点在首页不重渲染（保护 WebGL），从内页跳转重渲染并滚至锚点
   assert.deepEqual(
-    decideHashNavigation({ path: 'lookbook', currentView: 'home', isActiveTrigger: false, historyStateId: null, knownHistoryIds: known }),
+    decideHashNavigation({ path: 'lookbook', currentView: 'home', isActiveTrigger: false, historyStateId: null }),
     { action: 'anchor', rerender: false, scroll: 'anchor', anchorId: 'lookbook', focus: 'none' },
   );
   assert.deepEqual(
-    decideHashNavigation({ path: 'discover', currentView: 'detail', isActiveTrigger: false, historyStateId: null, knownHistoryIds: known }),
+    decideHashNavigation({ path: 'discover', currentView: 'detail', isActiveTrigger: false, historyStateId: null }),
     { action: 'navigate-anchor', rerender: true, scroll: 'anchor', anchorId: 'discover', focus: 'none' },
   );
+});
+
+test('createNavIdAllocator prevents scNavId collisions across page reloads', () => {
+  // 刷新前会话生成了若干条目
+  const firstSession = createNavIdAllocator({ sessionPrefix: 'session-a' });
+  const preHome = firstSession.currentInitialId;
+  const preDetail = firstSession.allocate();
+  const preOrders = firstSession.allocate();
+  assert.equal(new Set([preHome, preDetail, preOrders]).size, 3);
+
+  // 在 #orders 刷新后，保留了 preOrders；新会话必须生成不与旧条目冲突的编号
+  const reloaded = createNavIdAllocator({ existingId: preOrders, sessionPrefix: 'session-b' });
+  assert.equal(reloaded.currentInitialId, preOrders);
+  const postHome = reloaded.allocate();
+  assert.notEqual(postHome, preHome);
+  assert.notEqual(postHome, preDetail);
+  assert.notEqual(postHome, preOrders);
+
+  // 即使刷新前是 PR #8 的旧版数字编号，新会话也绝不重复
+  const fromLegacy = createNavIdAllocator({ existingId: 2, sessionPrefix: 'session-c' });
+  assert.equal(fromLegacy.currentInitialId, 2);
+  const postLegacy1 = fromLegacy.allocate();
+  assert.notEqual(postLegacy1, 1);
+  assert.notEqual(postLegacy1, 2);
+  assert.notEqual(postLegacy1, '2');
+
+  // 刷新后新页面记录 scrollY=1800，后退到刷新前旧条目 preDetail 时 savedScroll 不会误命中
+  const savedScroll = new Map([[postHome, 1800]]);
+  const backDecision = decideHashNavigation({
+    path: 'detail/s1',
+    currentView: 'home',
+    isActiveTrigger: false,
+    historyStateId: preDetail,
+  });
+  assert.equal(backDecision.action, 'history');
+  assert.equal(savedScroll.has(backDecision.historyId), false);
 });
 
 test('focusViewTarget focuses h1 with tabindex -1, falling back to main when absent', () => {

@@ -3,14 +3,14 @@ import { expireOrders } from './rules.mjs';
 import { freshState, loadStateInfo, STORAGE_KEY } from './store.mjs';
 import { mergeStates } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
-import { $, notify } from './ui.mjs';
+import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
 import { home } from './home.mjs';
 import { detail } from './detail.mjs';
 import { orders } from './orders.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
 import { renderInvitationCard } from './looks.mjs';
-import { isAnchorPath, decideHashNavigation, focusViewTarget } from './navigation.mjs';
+import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocator } from './navigation.mjs';
 
 function readLatest() {
   try {
@@ -26,11 +26,11 @@ let saving = 0;
 let deferredStorage = false;
 let viewCleanup = null;
 let viewRefresh = null;
-let nextNavId = 1;
-let currentNavId = history.state?.scNavId ?? 0;
-const knownHistoryIds = new Set([currentNavId]);
+const navIds = createNavIdAllocator({ existingId: history.state?.scNavId });
+let currentNavId = navIds.currentInitialId;
 const savedScroll = new Map();
 let pendingActiveNav = false;
+let pendingNavNoticeVersion = null;
 let restoringScroll = false;
 
 function rememberScroll() {
@@ -38,9 +38,8 @@ function rememberScroll() {
 }
 
 function allocateNavEntry() {
-  const id = nextNavId++;
+  const id = navIds.allocate();
   currentNavId = id;
-  knownHistoryIds.add(id);
   history.replaceState({ ...(history.state || {}), scNavId: id }, '');
 }
 
@@ -139,7 +138,9 @@ const ctx = {
   },
   go(path) {
     rememberScroll();
+    clearNotice();
     if (location.hash === '#' + path) {
+      pendingNavNoticeVersion = null;
       if (isAnchorPath(path)) {
         scrollToAnchor(path);
       } else {
@@ -149,10 +150,12 @@ const ctx = {
       }
     } else {
       pendingActiveNav = true;
+      pendingNavNoticeVersion = getNoticeVersion();
       location.hash = path;
     }
   },
   setRole(role, path) {
+    clearNotice();
     ctx.role = role;
     $('#role').value = role;
     ctx.go(path);
@@ -306,8 +309,14 @@ window.addEventListener('hashchange', () => {
     currentView,
     isActiveTrigger,
     historyStateId: history.state?.scNavId,
-    knownHistoryIds,
   });
+
+  if (decision.action !== 'anchor') {
+    if (pendingNavNoticeVersion === null || getNoticeVersion() === pendingNavNoticeVersion) {
+      clearNotice();
+    }
+    pendingNavNoticeVersion = null;
+  }
 
   if (decision.action === 'anchor') {
     scrollToAnchor(decision.anchorId);
