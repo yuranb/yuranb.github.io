@@ -2,7 +2,7 @@ import { PLANS, PLAN_NOTE, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOA
 import { readBrief, briefNeeds } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { isBlank } from './moderation.mjs';
-import { MEETING_POINTS, MEETING_NOTE } from './meeting.mjs';
+import { MEETING_POINTS, MEETING_NOTE, meetingPlace } from './meeting.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
 import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, notify, handleForm, liveModeration } from './ui.mjs';
@@ -16,7 +16,7 @@ const PAY = '模拟支付并预约';
 // 方案、时长和服务不在这里，和首页共用 plan-choice.mjs 那一份。
 // 场合和时间还可能来自首页，各自记住填的时候首页选的是什么；首页换了哪一项，只有那一项改用新的。
 const SOURCES = { occasion: 'scene', start: 'time' };
-const CARRIED = ['date', 'meet', 'occasion', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
+const CARRIED = ['date', 'mall', 'meet', 'occasion', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
 let carried = null;
 
 export function clearBookingDraft() {
@@ -63,6 +63,9 @@ export function detail(ctx, id) {
   const gallery = getStylistGallery(person, index);
   const mainImg = gallery[0];
   const secondaryImgs = gallery.slice(1);
+  const malls = CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name);
+  // 上次选的商场，这位不去：空着让客户重选，不替他换。
+  const lostMall = carried?.mall && !malls.includes(carried.mall) ? carried.mall : '';
   const ratingClass = person.rating === null ? 'status is-new' : 'status';
 
   $('#main').innerHTML = [
@@ -126,7 +129,8 @@ export function detail(ctx, id) {
     '<fieldset class="full slot-options" id="slots"><legend class="slot-label">选开始时间（划掉的时间约不了）</legend>',
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),
     '<span id="slot-problem" class="field-error full" role="alert"></span></fieldset>',
-    '<label>公共商场<select name="mall" required>' + options(CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name)) + '</select></label>',
+    '<label>公共商场<select name="mall" required>' + (lostMall ? option('', '请选择商场') : '') + options(malls) + '</select>'
+      + (lostMall ? '<small class="field-hint" id="mall-lost">' + esc(person.name) + '不去' + esc(lostMall) + '，请重选商场。</small>' : '') + '</label>',
     '<label>汇合点<select name="meet">' + options(MEETING_POINTS) + '</select><small class="field-hint">' + MEETING_NOTE + '</small></label>',
     profileMarkup(),
     '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已年满 18 岁，同意公共区域陪逛及服务边界</label>',
@@ -142,7 +146,7 @@ export function detail(ctx, id) {
 
   const form = $('#booking');
   liveModeration(form, ['note', 'size', 'avoid']);
-  const { occasion, note, hours, date: dateInput } = form.elements;
+  const { occasion, note, hours, mall, meet, date: dateInput } = form.elements;
   const hint = () => {
     note.placeholder = OCCASIONS.find(entry => entry.id === occasion.value)?.hint || '';
     note.required = occasion.value === 'other';
@@ -151,6 +155,7 @@ export function detail(ctx, id) {
   };
   const choices = homeChoices();
   restoreCarried(form, choices);
+  if (lostMall) mall.value = '';
   showChoice(form, planChoice.get());
   const wanted = Number(hours.value);
   if (!carried?.date && wanted > 1 && person.available[1] - person.available[0] >= wanted) {
@@ -207,9 +212,11 @@ export function detail(ctx, id) {
     const { amount, durationLabel } = bookingTotal(duration, services, ctx.state.config);
     syncPlan(form, duration, services, amount);
     rememberChoice(form);
+    if (lostMall) $('#mall-lost').hidden = Boolean(mall.value);
     const summary = [
       durationLabel,
       selected ? selectedDate + ' · ' + range : reason || '这天没有连续 ' + duration + ' 小时的空档，换一天看看',
+      mall.value ? meetingPlace({ mall: mall.value, meet: meet.value }) : '还没选商场',
       services.length ? briefNeeds({ occasion: 'daily', services })[1] : '',
     ].filter(Boolean).join('\n');
     if (lastTotal === amount && lastSummary === summary) return;
@@ -224,7 +231,8 @@ export function detail(ctx, id) {
     lastTotal = amount;
     lastSummary = summary;
     $('#sticky-total').textContent = amount;
-    $('#sticky-summary').textContent = duration + ' 小时 · ' + (selected ? selectedDate.slice(5) + ' ' + range : '请重选时间');
+    $('#sticky-summary').textContent = duration + ' 小时 · ' + (selected ? selectedDate.slice(5) + ' ' + range : '请重选时间')
+      + '\n' + (mall.value || '还没选商场');
   }
   form.addEventListener('change', event => {
     if (event.target.name !== 'services') return;
@@ -259,7 +267,7 @@ export function detail(ctx, id) {
   $('#slots').addEventListener('change', selectSlot);
   $('#slots').addEventListener('click', selectSlot);
   form.addEventListener('restorebooking', refresh);
-  dateInput.onchange = refresh;
+  dateInput.onchange = mall.onchange = meet.onchange = refresh;
   hours.onchange = () => {
     followHours(form);
     refresh();
@@ -303,8 +311,9 @@ export function detail(ctx, id) {
 
 // 付款前还差哪一项，按表单从上往下的顺序给第一个。都齐了返回空。
 export function bookingGap(form, slotReady) {
-  const { occasion, note, adult } = form.elements;
+  const { occasion, note, mall, adult } = form.elements;
   if (!slotReady) return 'start';
+  if (!mall.value) return 'mall';
   if (!occasion.value) return 'occasion';
   if (!checkedServices(form).length) return 'services';
   if (note.required && isBlank(note.value)) return 'note';
@@ -404,6 +413,8 @@ function carry(form, name, choices) {
     if (form.dataset.picked) carried = { ...carried, start: form.dataset.requested };
   } else if (CARRIED.includes(name)) {
     const group = controls(form, name);
+    // 空着等重选时，还记着上次选的那个。
+    if (name === 'mall' && !group[0].value) return;
     const many = ['radio', 'checkbox'].includes(group[0].type);
     carried = { ...carried, [name]: many ? group.filter(input => input.checked).map(input => input.value) : group[0].value };
   } else return;

@@ -10,6 +10,7 @@ import { coveredBy, hiddenBy, orderCard } from './orders.mjs';
 import { isBlank } from './moderation.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { applyPlan, clearBookingDraft, detail, followHours, stickyStep } from './detail.mjs';
+import { MEETING_POINTS } from './meeting.mjs';
 
 const IMAGE = PLANS.find(plan => plan.hours === 3);
 const brief = (patch = {}) => ({
@@ -159,6 +160,12 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     });
     elements.push(elements[name]);
   }
+  // 商场的选项照页面写出来的来；和真的下拉框一样，没有的选不上。
+  elements.meet = Object.assign(new EventTarget(), { name: 'meet', type: 'select-one', value: MEETING_POINTS[0] });
+  elements.push(elements.meet);
+  const mallOptions = () => [...nodes['#main'].innerHTML.match(/<select name="mall".*?<\/select>/s)[0].matchAll(/<option value="([^"]*)"/g)].map(match => match[1]);
+  let mall;
+  Object.defineProperty(elements.mall, 'value', { get: () => mall ?? mallOptions()[0], set: next => { mall = mallOptions().includes(next) ? next : ''; } });
   elements.hours.dispatchEvent = event => elements.hours.onchange?.(event);
   Object.defineProperty(elements, 'plan', { value: {
     get value() { return plans.find(input => input.checked)?.value || ''; },
@@ -345,6 +352,48 @@ test('profile answers follow to the next stylist in memory only and clear after 
   assert.doesNotMatch(JSON.stringify(state), /周末拍照/);
   clearBookingDraft();
   assert.equal(mountDetail('s1', { state }).elements.height.value, '');
+}));
+
+test('the chosen mall follows to the next stylist, and is asked for again when they do not go there', () => withPage(() => {
+  const state = freshState();
+  const session = {};
+  const visit = id => {
+    const page = mountDetail(id, { state, session });
+    page.places = () => [page.elements.mall.value, page.nodes['#total'].innerHTML.match(/<span>([^<]*(?:广场|汇|中心|商场)[^<]*)<\/span>/)[1], page.nodes['#sticky-summary'].textContent.split('\n')[1]];
+    return page;
+  };
+  const kept = ['太古汇', '太古汇 · 一楼主扶梯旁', '太古汇'];
+  const first = visit('s1');
+  assert.deepEqual(first.places(), ['正佳广场', '正佳广场 · 一楼服务台', '正佳广场']);
+  first.fill('mall', '太古汇');
+  first.elements.mall.onchange();
+  first.fill('meet', '一楼主扶梯旁');
+  first.elements.meet.onchange();
+  assert.deepEqual(first.places(), kept);
+  // 同一人重进、同商圈换人、首页改了条件再进。
+  for (const id of ['s1', 's2']) assert.deepEqual(visit(id).places(), kept);
+  session['style-companion-scene'] = 'date';
+  session['style-companion-filters'] = JSON.stringify({ time: '15' });
+  assert.deepEqual(visit('s2').places(), kept);
+  // 跨商圈：空着，付不了款，不替客户换。
+  const other = visit('s3');
+  assert.deepEqual(other.places(), ['', '还没选商场', '还没选商场']);
+  assert.match(other.nodes['#main'].innerHTML, /木木不去太古汇，请重选商场/);
+  other.fill('occasion', 'daily');
+  other.agree();
+  assert.notEqual(other.nodes['#pay'].textContent, '模拟支付并预约');
+  other.nodes['#pay'].onclick({ preventDefault() {} });
+  // 没重选就回来，还是原来那个；重选了就用新的。
+  other.fill('mall', '');
+  assert.deepEqual(visit('s2').places(), kept);
+  const again = visit('s3');
+  again.fill('mall', '广州K11购物艺术中心');
+  again.elements.mall.onchange();
+  again.fill('occasion', 'daily');
+  again.agree();
+  assert.equal(again.nodes['#pay'].textContent, '模拟支付并预约');
+  assert.equal(again.nodes['#mall-lost'].hidden, true);
+  assert.deepEqual(visit('s4').places(), ['广州K11购物艺术中心', '广州K11购物艺术中心 · 一楼主扶梯旁', '广州K11购物艺术中心']);
 }));
 
 test('the bottom button leads to plan, then time, and only then submits', () => withPage(() => {
