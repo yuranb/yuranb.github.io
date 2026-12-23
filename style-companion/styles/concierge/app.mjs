@@ -93,10 +93,11 @@ const photoFrame = (photo, cls = '') =>
   `<div class="photo ${cls}"><img src="${esc(photo.src)}" width="900" height="1200" alt="${esc(photo.alt)}"></div>`;
 
 let shownKey = '';
+const AI_NOTE = '<p class="look-ai">AI 生成的穿搭示意图，非在售商品</p>';
 
 function renderCard(card) {
   const box = $('look-card');
-  const key = card.status === 'ready' ? `${profile.occasion}-${card.view}` : `${card.status}-${profile.occasion}`;
+  const key = card.status === 'ready' ? `${profile.occasion}-${card.view}-${card.canSwitch}` : `${card.status}-${profile.occasion}`;
   const changed = key !== shownKey;
   shownKey = key;
 
@@ -105,6 +106,7 @@ function renderCard(card) {
     if (changed) {
       box.innerHTML = `
         ${photoFrame(card.photo, 'look-photo')}
+        ${AI_NOTE}
         <h3 class="look-title">${esc(card.photo.title)}</h3>
         ${card.borrowed ? `<p class="look-borrowed">${esc(card.borrowed)}</p>` : ''}
         <ul class="look-colors" aria-label="三个主色">${card.colors.map(c =>
@@ -119,11 +121,13 @@ function renderCard(card) {
     box.innerHTML = `
       <h3 class="look-title">两套都行，你想看哪一套？</h3>
       <div class="look-choose">${card.options.map(o => `
-        <button type="button" data-view="${o.view}">${photoFrame(o.photo)}<span>${esc(o.photo.title)}</span></button>`).join('')}</div>`;
+        <button type="button" data-view="${o.view}">${photoFrame(o.photo)}<span>${esc(o.photo.title)}</span></button>`).join('')}</div>
+      ${AI_NOTE}`;
   } else if (changed) {
     const ask = card.status === 'occasion' ? '先选一个场合' : '还差性别，选好就出卡';
     box.innerHTML = `
       <div class="photo look-photo look-waiting"><img src="${esc(HEAD_TO_TOE_SRC)}" width="900" height="1200" alt="平铺总览图，从帽子、外套到鞋和包"></div>
+      ${AI_NOTE}
       <h3 class="look-title">${ask}</h3>
       <p class="look-borrowed">这张是从头到脚的总览，选好后会换成你的一套。</p>`;
   }
