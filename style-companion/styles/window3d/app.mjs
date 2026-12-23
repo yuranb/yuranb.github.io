@@ -5,7 +5,7 @@ import { loadState, STORAGE_KEY } from '../../store.mjs';
 import { planChoice } from '../../plan-choice.mjs';
 import { price } from '../../rules.mjs';
 import {
-  OCCASIONS, SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, GENDERS, AGE_RANGES,
+  OCCASIONS, SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, GENDERS, AGE_RANGES, givesTwoLooks,
   STYLES, GOALS, GOODS_BUDGETS,
 } from '../../service-content.mjs';
 import { WINDOWS, piece, pieceStyle } from './pieces.mjs';
@@ -43,16 +43,10 @@ function put(element, spec) {
 const SERVICE_PIECES = {
   analysis: 'swatches', hair: 'comb', outfit: 'blazer', shoes: 'loafer', bags: 'crescent', accessories: 'necklace',
 };
-const serviceCopy = {
-  analysis: '约满 3 小时，告诉你适合哪些颜色和版型，再搭两套。',
-  hair: '推荐长度、刘海和发色。只给建议，不剪不染。',
-  outfit: '进店一件件试，说清楚为什么合适。',
-  accessories: '腰带、围巾、项链，挑一两件就够。',
-};
 find('#hourly').textContent = money(1);
 find('#service-list').innerHTML = SERVICES.map(({ id, label, desc }) => `
   <article><div class="niche" aria-hidden="true">${piece(SERVICE_PIECES[id])}</div>
-  <h3>${label}</h3><p>${serviceCopy[id] || desc}</p></article>`).join('');
+  <h3>${label}</h3><p>${desc}</p></article>`).join('');
 
 // 时长：同一根挂杆，一小时挂一件，两小时一套，三小时两套。
 const look = (top, bottom, bag, shoe) => piece(bottom, 'p-bottom') + piece(top, 'p-top') +
@@ -66,15 +60,11 @@ const PLAN_PIECES = {
 find('#options').innerHTML = PLANS.map(({ id, hours, title, text }) => `
   <article class="plan-${id}"><div class="hang" aria-hidden="true">${PLAN_PIECES[id]}</div>
   <div class="ticket"><span>${hours} 小时</span><strong>${money(hours)}</strong></div>
-  <h3>${id === 'focus' ? '只挑一两件' : title}</h3><p>${text}</p>
+  <h3>${title}</h3><p>${text}</p>
   <a class="choose-plan" href="#stylists" data-hours="${hours}">选 ${hours} 小时，找搭配师 <span aria-hidden="true">↗</span></a></article>`).join('');
 find('#plan-note').textContent = PLAN_NOTE;
-const stepCopy = {
-  0: '选时间、商场、场合和想做什么。身高、预算可以空着。',
-  3: '搭配、发型、鞋包都在一页上。全面形象分析另给颜色、版型和第二套。',
-};
-find('#steps').innerHTML = SERVICE_STEPS.map(({ title, text }, i) =>
-  `<li><h3>${title}</h3><p>${stepCopy[i] || text}</p></li>`).join('');
+find('#steps').innerHTML = SERVICE_STEPS.map(({ title, text }) =>
+  `<li><h3>${title}</h3><p>${text}</p></li>`).join('');
 
 // 搭配师：八扇不同陈列的小橱窗。
 const DISPLAYS = [
@@ -246,7 +236,7 @@ function selection(data) {
   const labels = SERVICES.filter(s => services?.includes(s.id)).map(s => s.short || s.label);
   const text = hours ? `${hours} 小时 · ${money(hours)} · ${labels.join('、')}（预约时可以改）` : '';
   if (find('#selection').textContent !== text) find('#selection').textContent = text;
-  find('#analysis-note').hidden = !(services?.includes('analysis') && hours < PLANS.find(p => p.id === 'image').hours);
+  find('#analysis-note').hidden = !(services?.includes('analysis') && !givesTwoLooks(hours, services));
 }
 function update() {
   const data = Object.fromEntries(new FormData(form));
