@@ -5,9 +5,10 @@ import { clearHandoff, readHandoff, rememberEdit, saveHandoff } from '../../hand
 // 预约表单没有“冷还是热”这一格，写进补充说明，搭配师也看得到。
 // “热天旅行。”这句 brief.mjs 认得，订单里的示例会换成夏装，别改字。
 const CLIMATE_NOTE = { 冷: '去的地方冷。', 热: '热天旅行。' };
-// 只认开头那句，后面有没有句号都认；“冷不冷、冷热不定”说不准，当没答。再往后是客户自己补充的话。
-const LEAD = /^(去的地方冷(?![不热吗])|热天旅行)。?/;
-const climateOf = note => { const said = note?.match(LEAD); return said ? Object.keys(CLIMATE_NOTE).find(key => CLIMATE_NOTE[key] === said[1] + '。') : undefined; };
+// 只认开头那句，后面有没有句号都认；“冷不冷、冷热不定”说不准，当没答。
+// “冷天旅行”是问答版的写法，换到这版也认。再往后是客户自己补充的话。
+const LEAD = /^\s*(去的地方冷(?![不热吗])|[冷热]天旅行)。?/;
+const climateOf = note => { const said = note?.match(LEAD); return said ? (said[1][0] === '热' ? '热' : '冷') : undefined; };
 // 只换开头那句，客户的话一个字不动；他接着写的是逗号，就不另加句号。
 function swapLead(note, lead = '') {
   const own = note.replace(LEAD, '');

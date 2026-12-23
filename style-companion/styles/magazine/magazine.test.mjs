@@ -102,8 +102,8 @@ test('整段改成客户自己的话，选冷热时一个字不少，太长就�
 
 test('冷热那句后面没句号、接逗号都认得；改得看不出来就当没答', () => {
   const at = note => restore({ occasion: 'travel', note }).climate;
-  for (const [note, climate] of [['热天旅行', '热'], ['热天旅行要走一整天', '热'], ['去的地方冷，风大', '冷'], ['去的地方冷不冷还不知道', undefined], ['那边挺热的。', undefined], ['说过热天旅行。', undefined]]) assert.equal(at(note), climate, note);
-  for (const [note, next] of [['热天旅行要走一整天', '去的地方冷。要走一整天'], ['热天旅行，要走一整天', '去的地方冷，要走一整天'], ['那边挺热的。', '去的地方冷。那边挺热的。']]) {
+  for (const [note, climate] of [['热天旅行', '热'], ['热天旅行要走一整天', '热'], ['去的地方冷，风大', '冷'], ['冷天旅行。风大', '冷'], ['去的地方冷不冷还不知道', undefined], ['那边挺热的。', undefined], ['说过热天旅行。', undefined]]) assert.equal(at(note), climate, note);
+  for (const [note, next] of [['热天旅行要走一整天', '去的地方冷。要走一整天'], ['热天旅行，要走一整天', '去的地方冷，要走一整天'], ['冷天旅行。风大', '去的地方冷。风大'], ['那边挺热的。', '去的地方冷。那边挺热的。']]) {
     fresh(); carry(travel, null, all); rememberEdit('note', note);
     carry({ ...travel, climate: '冷' }, null, new Set(['climate']));
     assert.equal(readHandoff().data.note, next);
