@@ -78,8 +78,8 @@ function write({ data, edited, plan, from }) {
   }
 }
 
-// 没传的字段不动。原答案再次传来时保留预约页的修改，换了答案才重新带入。
-export function saveHandoff(data) {
+// 只有首页亲手改过的项可以用相同的原答案覆盖预约页的修改。
+export function saveHandoff(data, { touched = [] } = {}) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
   const saved = readHandoff();
   const incoming = profile(data);
@@ -88,7 +88,7 @@ export function saveHandoff(data) {
     const same = Array.isArray(last) && Array.isArray(value)
       ? last.length === value.length && last.every(item => value.includes(item))
       : JSON.stringify(last) === JSON.stringify(value);
-    if (saved.edited.includes(name) && same) return false;
+    if (saved.edited.includes(name) && same && !(Array.isArray(touched) && touched.includes(name))) return false;
     saved.edited = saved.edited.filter(key => key !== name);
     saved.from[name] = value;
     return true;
