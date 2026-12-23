@@ -98,7 +98,7 @@ export function renderServiceOverviewMarkup(config) {
     '<div class="service-spread">',
     '<figure class="service-figure-plate">',
     renderHeadToToePhoto(),
-    '<figcaption class="service-figure-caption">AI 示意图，编号对应<span class="service-figure-side">右侧</span><span class="service-figure-below">下方</span>清单，01 看的是整体。不含剪发染色，买不买完全由你决定。</figcaption>',
+    '<figcaption class="service-figure-caption">AI 示意图，编号对应<span class="service-figure-side">右侧</span><span class="service-figure-below">上方</span>清单，01 看的是整体。不含剪发染色，买不买完全由你决定。</figcaption>',
     '</figure>',
     '<div class="service-ledger-wrap">',
     '<p class="section-eyebrow">服务内容 · 从头到脚</p>',

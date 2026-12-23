@@ -2651,7 +2651,9 @@ footer .quiet {
   .service-figure-below {
     display: inline;
   }
+  /* 图放在清单后面：手机首屏先露出标题，也不会提前下载图片 */
   .service-figure-plate {
+    order: 1;
     position: static;
     max-width: 360px;
     margin: 0 auto;
