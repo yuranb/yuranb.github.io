@@ -1,3 +1,4 @@
+import './notice-ui.mjs';
 import { CONFIG } from './config.mjs';
 import { expireOrders } from './rules.mjs';
 import { freshState, loadStateInfo, serializeState, STORAGE_KEY } from './store.mjs';

@@ -11,12 +11,13 @@
   <link rel="stylesheet" href="./theme.css">
   <link rel="stylesheet" href="./card.css">
 </head>
-<body>
+<body data-view="home">
   <a class="skip" href="#main">跳到主要内容</a>
   <div class="demo">演示版，不产生真实交易 · 所有身份、评价和订单均为虚构</div>
   <header>
-    <a class="brand" href="#home" id="brand"></a>
+    <a class="brand" href="#home" id="brand">搭伴</a>
     <span class="city">广州首发</span>
+    <nav aria-label="主要导航" id="nav"></nav>
     <label class="role">体验角色
       <select id="role">
         <option value="customer">客户</option>
@@ -25,19 +26,77 @@
       </select>
     </label>
   </header>
-  <nav aria-label="主要导航" id="nav"></nav>
   <div class="notice-dock" id="notice-dock" data-open="false">
     <div id="notice" role="status" aria-live="polite"></div>
     <button type="button" id="notice-close" class="notice-close" aria-label="关闭提示" hidden>×</button>
   </div>
-  <main id="main" tabindex="-1"></main>
+  <!-- 脚本没到之前先看到这段；就绪后由 home.mjs 整块换掉。文案与 hero.mjs 一致。 -->
+  <main id="main" tabindex="-1">
+    <section class="hero-window boot-summary" aria-label="服务摘要">
+      <div class="hero-window-inner">
+        <p class="hero-eyebrow"><span class="hero-rule" aria-hidden="true"></span>广州 · 商场陪逛 · 从头到脚帮你搭好</p>
+        <h1 class="hero-title">不知道<br>穿什么？<br>找人陪你挑。</h1>
+        <div class="hero-copy">
+          <p class="hero-lead">搭配师在广州的商场和你见面，陪你挑衣服、鞋和包，发型也给建议。当场试穿，最后给你一张形象卡片。</p>
+          <div class="hero-price-pill"><strong class="hero-price-value">¥200</strong><span>/ 小时 · 价格提前确认</span></div>
+          <ul class="boot-services" aria-label="从头到脚六项服务">
+            <li>全面形象分析</li><li>发型建议</li><li>服装搭配</li><li>鞋子</li><li>包和帽子</li><li>配饰</li>
+          </ul>
+          <p class="boot-note">只在公共商场见面。买不买由你决定，不推销不代付。</p>
+          <p class="boot-note" id="boot-status" role="status"></p>
+          <noscript><p class="boot-note">选人和预约需要打开浏览器的 JavaScript。</p></noscript>
+        </div>
+      </div>
+    </section>
+  </main>
   <footer>
     <strong>一起逛，交流日常穿搭。</strong>
     <p>仅限成年人在商场公共区域进行正规陪逛与穿搭建议。禁止色情及变相交易。</p>
     <p>商场仅作见面地点示例，与平台没有合作关系。不收集真实个人信息。</p>
     <button id="reset" class="quiet">重置演示数据</button>
   </footer>
-  <script type="module" src="./notice-ui.mjs"></script>
-  <script type="module" src="./app.mjs"></script>
+  <script>
+    // 只用老浏览器也认识的写法。接口齐全才加载应用；缺接口时只留摘要和升级提示，不碰已存的订单。
+    var bootStatus = document.getElementById('boot-status');
+    var bootRetryKey = 'style-companion-boot-retry';
+    function bootReload() {
+      location.reload();
+    }
+    // 有模块没下载到：自动重来一次。标记写不进去就不自动重来，免得一直刷新。
+    function bootLost() {
+      try {
+        if (!sessionStorage.getItem(bootRetryKey)) {
+          sessionStorage.setItem(bootRetryKey, '1');
+          if (sessionStorage.getItem(bootRetryKey)) {
+            bootReload();
+            return;
+          }
+        }
+      } catch (error) { /* 存储不可用，直接给按钮。 */ }
+      bootStatus.textContent = '页面没有加载完整，请检查网络后再试。';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'boot-reload';
+      button.textContent = '重新加载';
+      button.onclick = bootReload;
+      bootStatus.parentNode.appendChild(button);
+    }
+    function bootReady() {
+      try {
+        sessionStorage.removeItem(bootRetryKey);
+      } catch (error) { /* 没有标记可清。 */ }
+    }
+    if (!('noModule' in document.createElement('script')) || typeof structuredClone !== 'function' || !Object.hasOwn) {
+      bootStatus.textContent = '你的浏览器版本太旧，选人和预约打不开。请更新浏览器，或换一个新一点的再试。';
+    } else {
+      bootStatus.textContent = '正在打开搭配师名录…';
+      var bootApp = document.createElement('script');
+      bootApp.type = 'module';
+      bootApp.src = './app.mjs';
+      bootApp.onload = bootReady;
+      bootApp.onerror = bootLost;
+      document.body.appendChild(bootApp);
+    }
+  </script>
 </body>
 </html>

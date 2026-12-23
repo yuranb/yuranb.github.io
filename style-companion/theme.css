@@ -1,14 +1,6 @@
 /* 搭伴 · 夜晚的精品店橱窗 → 明亮室内陈列 高端视觉主题 */
 /* 克制三色系统：近黑墨绿、冷白、暖香槟古铜；锐利建筑感细线与统一节奏 */
 
-@font-face {
-  font-family: "EditorialSerifSC";
-  src: url("./fonts/editorial-serif.woff") format("woff");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   /* 深色橱窗 */
   --bg-window: #070e0c;
@@ -40,9 +32,8 @@
   --danger: #a6261c;
   --danger-wash: #faecea;
 
-  /* 字体：EditorialSerifSC 仅用于字库完整覆盖的既有标题，新文案标题用纯净系统宋体栈防混排 */
-  --font-serif: "EditorialSerifSC", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
-  --font-serif-sys: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+  /* 标题统一用系统宋体。子集字库缺字会让同一行半粗半细，已停用。 */
+  --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
 
   /* 动效节奏 */
@@ -85,7 +76,9 @@ h3,
   letter-spacing: -0.015em;
 }
 
-/* 含本轮新字的标题统一使用系统宋体栈，杜绝同一行字里半粗半细混排 */
+.hero-title,
+.section-title,
+.section-head h2,
 .service-title,
 .service-subtitle,
 .sample-card-title,
@@ -103,7 +96,7 @@ body[data-view="desk"] main h1,
 body[data-view="admin"] main h1,
 .image-sheet h2,
 .image-sheet h3 {
-  font-family: var(--font-serif-sys);
+  font-family: var(--font-serif);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -175,10 +168,16 @@ body[data-view="home"] nav :focus-visible,
   background: var(--bg-window);
   color: var(--ink-on-dark-muted);
   border-bottom: 1px solid rgba(243, 245, 244, 0.10);
-  padding: 7px 16px;
+  padding: 3px 16px;
   font-size: 11px;
+  line-height: 18px;
   letter-spacing: 0.06em;
   text-align: center;
+}
+
+/* 跳转链接要盖过吸顶的演示说明，键盘第一下就看得全 */
+.skip {
+  z-index: 50;
 }
 
 /* 浅色页：演示说明用浅底，跟着页面走，不吸顶 */
@@ -191,7 +190,6 @@ body:not([data-view="home"]) .demo {
 
 /* 通用容器 */
 header,
-nav,
 main,
 footer {
   max-width: 1240px;
@@ -199,8 +197,7 @@ footer {
 }
 
 /* 首页：页头与导航融合深色橱窗 */
-body[data-view="home"] header,
-body[data-view="home"] nav {
+body[data-view="home"] header {
   max-width: none;
   background: var(--bg-window);
   color: var(--ink-on-dark);
@@ -209,13 +206,7 @@ body[data-view="home"] nav {
 }
 
 body[data-view="home"] header {
-  padding-top: 22px;
-  padding-bottom: 14px;
-}
-
-body[data-view="home"] nav {
-  border-bottom: 1px solid var(--line-on-dark);
-  padding-bottom: 14px;
+  border-bottom-color: var(--line-on-dark);
 }
 
 body[data-view="home"] .city {
@@ -258,7 +249,8 @@ header {
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 20px 24px 14px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--line-hairline);
 }
 
 .brand {
@@ -301,8 +293,9 @@ header {
 nav {
   display: flex;
   gap: 28px;
-  padding: 0 24px 14px;
-  border-bottom: 1px solid var(--line-hairline);
+  margin: 0 0 0 12px;
+  padding: 0;
+  border: 0;
   font-size: 14px;
   letter-spacing: 0.04em;
 }
@@ -310,7 +303,8 @@ nav {
 nav a {
   text-decoration: none;
   color: var(--ink-secondary);
-  padding-bottom: 6px;
+  padding: 0;
+  white-space: nowrap;
   border-bottom: 2px solid transparent;
   transition: color var(--dur-fast) var(--ease-editorial), border-color var(--dur-fast) var(--ease-editorial);
 }
@@ -411,7 +405,7 @@ body[data-view="home"] main {
 .hero-window {
   position: relative;
   width: 100%;
-  min-height: clamp(560px, calc(100svh - 128px), 760px);
+  min-height: clamp(560px, calc(100svh - 86px), 760px);
   background: var(--bg-window);
   color: var(--ink-on-dark);
   overflow: hidden;
@@ -472,14 +466,93 @@ body[data-view="home"] main {
   max-width: 1240px;
   margin: 0 auto;
   padding: clamp(52px, 7.5vh, 84px) 24px clamp(44px, 6vh, 64px);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  grid-template-rows: repeat(3, auto);
+  column-gap: 48px;
+  align-items: start;
+  align-content: center;
+}
+
+.hero-eyebrow {
+  grid-area: 1 / 1;
+}
+
+.hero-title {
+  grid-area: 2 / 1;
 }
 
 .hero-copy {
-  max-width: 630px;
+  grid-area: 3 / 1;
+  max-width: 560px;
+}
+
+/* 两张平铺照片像样片一样压在丝绸上，一前一后错开 */
+.hero-looks {
+  grid-area: 1 / 2 / 4 / 3;
+  align-self: center;
+  position: relative;
+  width: 100%;
+  margin: 0;
+  aspect-ratio: 520 / 560;
+}
+
+.hero-looks img {
+  position: absolute;
+  width: 62%;
+  height: auto;
+  display: block;
+  border-radius: 2px;
+  box-shadow: 0 24px 60px rgba(3, 8, 6, 0.55);
+}
+
+.hero-looks img:first-child {
+  top: 0;
+  right: 0;
+  filter: brightness(0.86);
+}
+
+.hero-looks img:nth-child(2) {
+  left: 0;
+  bottom: 0;
+}
+
+.hero-looks figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink-on-dark-muted);
+}
+
+/* index.html 里的静态摘要，脚本就绪前显示 */
+.boot-summary {
+  background: radial-gradient(circle at 72% 38%, #163329 0%, #091310 52%, #050a08 100%);
+}
+
+.boot-services {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 12px 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+#boot-status:empty {
+  display: none;
+}
+
+#boot-reload {
+  margin-top: 12px;
+}
+
+.boot-note {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ink-on-dark-muted);
 }
 
 .hero-eyebrow {
@@ -810,7 +883,6 @@ body[data-view="home"] main {
   transition: border-color var(--dur-fast) var(--ease-editorial), background-color var(--dur-fast) var(--ease-editorial);
 }
 
-.plan-card.is-recommended,
 .plan-card:has(> input:checked),
 input[type="radio"]:checked + .plan-card,
 .plan-card.is-selected {
@@ -875,22 +947,43 @@ label.plan-card {
   color: var(--ink-secondary);
 }
 
-.plan-tags {
-  list-style: none;
-  margin: auto 0 0;
-  padding: 12px 0 0;
-  border-top: 1px dashed var(--line-hairline);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* 每档多带走什么：三张卡并排时从同一高度开始，方便对着看 */
+.plan-take {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-hairline);
 }
 
-.plan-tags li {
-  padding: 2px 8px;
-  font-size: 11px;
-  background: var(--bg-stone);
+.plan-take p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--ink-tertiary);
+}
+
+.plan-take ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.75;
   color: var(--ink-primary);
-  border-radius: 2px;
+}
+
+.plan-take li::before {
+  content: "+";
+  display: inline-block;
+  width: 18px;
+  color: var(--accent-light-ui);
+}
+
+.plan-pick {
+  width: 100%;
+  margin-top: auto;
+}
+
+.plan-card.is-selected .plan-pick {
+  background: var(--brand-deep);
+  color: var(--ink-on-dark);
 }
 
 .service-plan-note {
@@ -974,9 +1067,10 @@ fieldset.slot-options > legend,
   font-variant-numeric: tabular-nums;
 }
 
-.service-step h3 {
+.service-step h3,
+.service-step h4 {
   margin: 0 0 8px;
-  font-family: var(--font-serif-sys);
+  font-family: var(--font-serif);
   font-size: 17px;
   color: var(--ink-primary);
 }
@@ -1015,34 +1109,72 @@ fieldset.slot-options > legend,
 
 .sample-cards-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
 }
 
 .sample-card {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   background: var(--bg-cotton);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-hairline);
   border-radius: 2px;
   overflow: hidden;
 }
 
-.sample-card-photo {
+/* 3 小时的示例占两列，正好放下两套；四张照片一样大 */
+.sample-card.is-full {
+  grid-column: span 2;
+  border-color: var(--brand-deep);
+}
+
+.sample-card-photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+
+.sample-card-photo img {
   width: 100%;
-  height: 100%;
-  aspect-ratio: 3 / 4;
+  height: auto;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
   display: block;
   background: var(--bg-stone);
 }
 
+.sample-card-photo span {
+  display: block;
+  padding: 7px 20px 0;
+  color: var(--ink-tertiary);
+  font-size: 11px;
+}
+
+.sample-card-verdicts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+}
+
+.sample-card-verdicts dt {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.sample-card-verdicts dd {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink-primary);
+}
+
 .sample-card-body {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 12px;
-  padding: 24px;
+  gap: 10px;
+  padding: 18px 20px 14px;
 }
 
 .sample-card-badge,
@@ -1384,7 +1516,7 @@ fieldset.slot-options > legend,
 
 .filters {
   display: grid;
-  grid-template-columns: 1.45fr repeat(6, 1fr);
+  grid-template-columns: 1.45fr repeat(5, 1fr);
   gap: 12px;
   padding: 18px 20px;
   background: var(--bg-surface);
@@ -1436,11 +1568,11 @@ textarea:focus {
 }
 
 #results-heading {
-  scroll-margin-top: 68px;
+  scroll-margin-top: 92px;
 }
 
 .directory-verify-note {
-  margin: 0 0 18px;
+  margin: 12px 0 18px;
   padding: 10px 14px;
   background: var(--bg-stone);
   border-left: 2px solid var(--line-strong);
@@ -1460,6 +1592,14 @@ textarea:focus {
   border-left: 3px solid var(--accent-light-ui);
   font-size: 13px;
   color: var(--ink-primary);
+}
+
+#active-plan-bar {
+  flex-wrap: nowrap;
+}
+
+#active-plan-bar button {
+  flex: none;
 }
 
 .active-scene-bar:empty {
@@ -1506,56 +1646,57 @@ textarea:focus {
 }
 
 .look-plate {
-  position: relative;
   margin: 0;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  background: var(--bg-stone);
 }
 
 /* 统一全站 8 卡影调：温和低饱和暖灰质感 */
 .look-plate img {
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
   display: block;
-  filter: saturate(0.84) contrast(1.03) sepia(0.06);
-  transition: transform var(--dur-slow) var(--ease-editorial), filter var(--dur-slow) var(--ease-editorial);
 }
 
-.stylist-card:hover .look-plate img {
-  transform: scale(1.03);
-  filter: saturate(0.92) contrast(1.04) sepia(0.04);
+/* 新入驻还没有图：姓名、风格和配色占位 */
+.cover-blank {
+  aspect-ratio: 4 / 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  background: var(--stylist-accent);
+  color: #fff;
+  text-align: center;
 }
 
-.look-plate-monogram {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  background: rgba(7, 14, 12, 0.80);
-  color: var(--ink-on-dark);
-  border: 1px solid var(--stylist-accent, rgba(201, 169, 110, 0.65));
-  box-shadow: inset 0 0 0 1px rgba(243, 245, 244, 0.22);
-  border-radius: 2px;
-  font-family: var(--font-serif-sys);
-  font-size: 16px;
-  line-height: 1;
+.cover-blank strong {
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 600;
 }
 
+.cover-blank span {
+  font-size: 12px;
+}
+
+.detail-gallery.is-blank {
+  grid-template-columns: 1fr;
+}
+
+.detail-gallery.is-blank .cover-blank {
+  aspect-ratio: 2 / 1;
+}
+
+/* 标注放在图外，不压衣服 */
 .look-plate-caption {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  padding: 3px 8px;
-  background: rgba(7, 14, 12, 0.74);
-  color: var(--ink-on-dark);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  border-radius: 1px;
+  padding: 7px 16px 0;
+  word-break: keep-all;
+  color: var(--ink-tertiary);
+  font-size: 11px;
+  letter-spacing: 0.04em;
 }
 
 .stylist-card-body {
@@ -1682,14 +1823,11 @@ textarea:focus {
 }
 
 .stylist-link {
+  gap: 6px;
   padding: 8px 13px;
   font-size: 12px;
   letter-spacing: 0.04em;
   white-space: nowrap;
-}
-
-.directory-foot-note {
-  margin-top: 16px;
 }
 
 /* 三列大序数服务边界 */
@@ -1715,7 +1853,7 @@ textarea:focus {
 .trust b {
   display: block;
   margin-bottom: 8px;
-  font-family: var(--font-serif-sys);
+  font-family: var(--font-serif);
   font-size: 18px;
   color: var(--ink-primary);
 }
@@ -2138,7 +2276,7 @@ body[data-view="desk"] .panel[data-order] {
 }
 
 .order-top h3 {
-  font-family: var(--font-serif-sys);
+  font-family: var(--font-serif);
   margin: 0;
   font-size: 20px;
 }
@@ -2292,6 +2430,7 @@ details summary {
   padding: 40px 24px;
   text-align: center;
   color: var(--ink-secondary);
+  grid-column: 1 / -1;
 }
 
 /* 详情页大图画廊、吸顶预约面板与手机端底部固定预约条 */
@@ -2357,14 +2496,8 @@ details summary {
 
 .detail-gallery figure {
   margin: 0;
-  position: relative;
-  overflow: hidden;
-  background: var(--bg-stone);
-  border-radius: 2px;
-}
-
-.detail-gallery-main {
-  aspect-ratio: 4 / 5;
+  display: flex;
+  flex-direction: column;
 }
 
 .detail-gallery-side {
@@ -2379,21 +2512,21 @@ details summary {
 
 .detail-gallery img {
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
   display: block;
+  border-radius: 2px;
 }
 
-.detail-gallery-sub figcaption {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  padding: 2px 7px;
-  background: rgba(7, 14, 12, 0.76);
-  color: var(--ink-on-dark);
-  font-size: 10px;
-  letter-spacing: 0.05em;
-  border-radius: 1px;
+.detail-gallery figcaption {
+  position: static;
+  padding: 6px 0 0;
+  background: none;
+  color: var(--ink-tertiary);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
 }
 
 .detail-bio {
@@ -2698,7 +2831,7 @@ footer {
 footer strong {
   display: block;
   margin-bottom: 8px;
-  font-family: var(--font-serif-sys);
+  font-family: var(--font-serif);
   font-size: 16px;
   color: var(--ink-primary);
 }
@@ -2713,11 +2846,15 @@ footer .quiet {
    响应式断点：1080 / 820 / 600 (390 & 375)
    =================================================== */
 @media (max-width: 1080px) {
+  .hero-window-inner {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    column-gap: 32px;
+  }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .filters {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .filters label:first-child {
     grid-column: 1 / -1;
@@ -2745,11 +2882,32 @@ footer .quiet {
     max-width: 360px;
     margin: 0 auto;
   }
-  .plan-options {
-    grid-template-columns: 1fr;
+  .service-showcase .plan-options {
+    gap: 12px;
   }
+  .service-showcase .plan-card {
+    padding: 16px;
+  }
+  /* 示例卡横滑，右边总露出下一张的边 */
   .sample-cards-grid {
-    grid-template-columns: 1fr;
+    display: flex;
+    gap: 12px;
+    margin: 0 -24px;
+    padding: 4px 24px 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 24px;
+  }
+  .sample-card {
+    flex: 0 0 min(72%, 280px);
+    scroll-snap-align: start;
+  }
+  .sample-card.is-full {
+    flex-basis: min(88%, 340px);
+  }
+  .sample-card > .sample-card-photo img {
+    aspect-ratio: 1;
   }
   .look-spread {
     grid-template-columns: 1fr;
@@ -2903,25 +3061,24 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
 }
 
 @media (max-width: 600px) {
-  body[data-view="home"] header,
-  body[data-view="home"] nav {
+  body[data-view="home"] header {
     padding-left: 16px;
     padding-right: 16px;
   }
-  body[data-view="home"] nav {
-    padding-bottom: 0;
+  .demo {
+    padding: 3px 8px;
+    letter-spacing: 0;
   }
   header {
-    padding: 10px 16px 6px;
-    gap: 10px;
-    flex-wrap: wrap;
+    padding: 4px 16px;
+    gap: 12px;
+    flex-wrap: nowrap;
   }
   .brand {
     font-size: 24px;
   }
   .city {
-    font-size: 11px;
-    padding-left: 10px;
+    display: none;
   }
   .role {
     font-size: 0;
@@ -2929,16 +3086,15 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
   }
   .role select {
     font-size: 13px;
-    min-width: 104px;
-    padding: 8px 10px;
+    min-width: 0;
+    padding: 8px 6px;
   }
   nav {
-    padding: 0 16px;
-    gap: 20px;
+    margin: 0;
+    padding: 0;
+    gap: 14px;
     font-size: 13px;
-  }
-  nav a {
-    padding: 10px 4px;
+    letter-spacing: 0;
   }
   main {
     padding: 28px 16px 56px;
@@ -2958,8 +3114,39 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
     min-height: 470px;
   }
   .hero-window-inner {
-    padding: 36px 16px 32px;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) 132px;
+    grid-template-rows: auto auto auto;
+    column-gap: 12px;
+    padding: 26px 16px 24px;
+  }
+  .hero-eyebrow {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .hero-title {
+    grid-area: 2 / 1;
+    align-self: center;
+  }
+  .hero-looks {
+    grid-area: 2 / 2;
+    aspect-ratio: auto;
+    margin-bottom: 18px;
+  }
+  /* 手机只放一张，衣服才看得清 */
+  .hero-looks img:first-child {
+    display: none;
+  }
+  .hero-looks img:nth-child(2) {
+    position: static;
+    width: 100%;
+  }
+  .hero-looks figcaption {
+    position: static;
+    margin-top: 5px;
+    font-size: 11px;
+    text-align: right;
+  }
+  .hero-copy {
+    grid-area: 3 / 1 / 4 / 3;
   }
   .hero-eyebrow {
     font-size: 11px;
@@ -3005,23 +3192,127 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
     padding: 44px 0 40px;
   }
   .service-row {
-    grid-template-columns: 26px 40px minmax(0, 1fr);
+    grid-template-columns: 26px minmax(0, 1fr);
     gap: 8px;
-    padding: 12px 8px;
+    padding: 10px 8px;
+  }
+  .service-row-zone {
+    display: none;
+  }
+  .service-row-body p {
+    margin-top: 2px;
+    line-height: 1.5;
+  }
+  .service-lead {
+    margin: 8px 0 16px;
   }
   .service-steps {
     grid-template-columns: 1fr;
     gap: 18px;
   }
   .sample-cards-section {
-    padding: 44px 0;
+    padding: 36px 0;
   }
-  .sample-card {
-    grid-template-columns: 1fr;
+  .sample-cards-head {
+    margin-bottom: 18px;
+  }
+  .sample-cards-grid {
+    margin: 0 -16px;
+    padding: 4px 16px 8px;
+    scroll-padding: 0 16px;
+  }
+  .sample-card-photo span {
+    padding: 6px 16px 0;
   }
   .sample-card-body {
-    gap: 9px;
-    padding: 16px;
+    gap: 8px;
+    padding: 14px 16px 8px;
+  }
+  /* 首页流程压成四行；详情页的完整说明不受影响 */
+  .service-steps-band .service-steps {
+    gap: 0;
+  }
+  .service-steps-band .service-step {
+    display: grid;
+    grid-template-columns: 26px auto minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+    padding: 11px 0;
+    border-top: 1px solid var(--line-hairline);
+  }
+  .service-steps-band .service-step-num {
+    margin: 0;
+  }
+  .service-steps-band .service-step h4 {
+    margin: 0;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .service-steps-band .service-step p {
+    font-size: 12px;
+    text-align: right;
+  }
+  .service-plans-band,
+  .service-steps-band {
+    margin-top: 32px;
+    padding-top: 28px;
+  }
+  .service-subhead {
+    margin-bottom: 14px;
+  }
+  .service-showcase .plan-options {
+    grid-template-columns: 1fr;
+  }
+  .service-showcase .plan-card {
+    gap: 8px;
+  }
+  .service-showcase .plan-card-head {
+    padding-bottom: 8px;
+  }
+  .service-showcase .plan-title {
+    font-size: 18px;
+  }
+  .plan-take {
+    padding-top: 8px;
+  }
+  .plan-take p {
+    margin-bottom: 2px;
+  }
+  .plan-take ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    font-size: 14px;
+  }
+  .plan-take li::before {
+    width: 14px;
+  }
+  .service-figure-plate {
+    max-width: 264px;
+  }
+  .look-ledger {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    padding-top: 8px;
+  }
+  .look-item {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+    font-size: 13px;
+  }
+  .look-item-idx {
+    display: none;
+  }
+  .look-frame {
+    aspect-ratio: 4 / 5;
+  }
+  .look-editorial {
+    gap: 10px;
+  }
+  .look-spread {
+    gap: 18px;
   }
   .sample-card-line {
     padding: 7px 0;
@@ -3129,7 +3420,7 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
   .section-head {
     margin: 22px 0 10px;
   }
-  /* 手机端搭配师卡：左侧严格锁定 4:5 (108×135px)，绝不拉成长窄条 */
+  /* 手机端搭配师卡：左图右文，图保持 4:5 */
   .grid {
     grid-template-columns: 1fr;
     gap: 14px;
@@ -3144,27 +3435,12 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
   .look-plate {
     grid-column: 1;
     width: 108px;
-    aspect-ratio: 4 / 5;
-    height: auto;
     align-self: start;
     margin: 0 0 10px;
-    border-radius: 2px;
-  }
-  .look-plate-monogram {
-    top: 6px;
-    right: 6px;
-    width: 24px;
-    height: 24px;
-    font-size: 12px;
   }
   .look-plate-caption {
-    left: 4px;
-    right: 4px;
-    bottom: 4px;
-    padding: 2px 3px;
-    font-size: 9px;
-    line-height: 1.25;
-    text-align: center;
+    padding: 5px 0 0;
+    line-height: 1.35;
     letter-spacing: 0;
   }
   .stylist-card-body {
@@ -3238,19 +3514,7 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
     gap: 14px;
   }
   .detail-gallery {
-    grid-template-columns: 1fr;
     gap: 8px;
-  }
-  .detail-gallery-main {
-    aspect-ratio: 4 / 3;
-  }
-  .detail-gallery-side {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto;
-    gap: 8px;
-  }
-  .detail-gallery-sub {
-    aspect-ratio: 4 / 3;
   }
   .detail-facts {
     grid-template-columns: 1fr;

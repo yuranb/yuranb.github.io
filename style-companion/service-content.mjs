@@ -91,7 +91,7 @@ export const SAMPLE_SHEET = {
   },
 };
 
-// 形象卡片：给客户看的一页小传单，10 秒看完。每行不超过 24 字，最多 5 行，加 3 个颜色和一张搭配图。
+// 形象卡片：给客户看的一页小传单。每行不超过 24 字，最多 5 行，加 3 个颜色和一张搭配图。
 // PLAN_SHEET_FIELDS 是旧的长版，不再直接展示给客户。
 export const CARD_LINE_MAX = 24;
 export const CARD_DETAIL_MAX = 300;

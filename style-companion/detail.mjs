@@ -3,20 +3,22 @@ import { readBrief, briefNeeds } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
 import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
-import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, handleForm, liveModeration } from './ui.mjs';
-import { getStylistGallery } from './looks.mjs';
+import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, notify, handleForm, liveModeration } from './ui.mjs';
+import { getStylistGallery, coverMarkup } from './looks.mjs';
+import { planChoice } from './plan-choice.mjs';
 
 // 换一位搭配师时带过去的资料。只在这个页面的内存里，下单或重置后清空，不写任何存储。
-// 场合、时间和方案还可能来自首页，各自记住填的时候首页选的是什么；首页换了哪一项，只有那一项改用新的。
-const SOURCES = { occasion: 'scene', start: 'time', plan: 'plan', hours: 'plan', services: 'plan' };
-const CARRIED = ['plan', 'hours', 'date', 'occasion', 'services', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
+// 方案、时长和服务不在这里，和首页共用 plan-choice.mjs 那一份。
+// 场合和时间还可能来自首页，各自记住填的时候首页选的是什么；首页换了哪一项，只有那一项改用新的。
+const SOURCES = { occasion: 'scene', start: 'time' };
+const CARRIED = ['date', 'occasion', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
 let carried = null;
 
 export function clearBookingDraft() {
   carried = null;
 }
 
-// 首页选过的场合、开始时间和方案。隐私模式下读不到，仍可在这里手动选。
+// 首页选过的场合和开始时间。隐私模式下读不到，仍可在这里手动选。
 function homeChoices() {
   const read = key => {
     try {
@@ -29,7 +31,7 @@ function homeChoices() {
   try {
     time = JSON.parse(read('filters')).time || '';
   } catch { /* 没筛选过。 */ }
-  return { scene: read('scene'), time, plan: read('plan') };
+  return { scene: read('scene'), time };
 }
 
 const controls = (form, name) => [...form.elements].filter(input => input.name === name);
@@ -60,20 +62,17 @@ export function detail(ctx, id) {
     '</div>',
     '<div class="detail-split">',
     '<section class="detail-showcase">',
-    '<div class="detail-gallery" aria-label="风格示意图画廊">',
+    '<div class="detail-gallery' + (mainImg.src ? '' : ' is-blank') + '" aria-label="搭配示意图">',
     '<figure class="detail-gallery-main">',
-    '<img src="' + esc(mainImg.src) + '" width="' + mainImg.width + '" height="' + mainImg.height + '" alt="' + esc(mainImg.alt) + '" decoding="async">',
-    '<span class="look-plate-monogram" aria-hidden="true">' + esc(mainImg.initial || person.name.slice(-1)) + '</span>',
-    '<figcaption class="look-badge">造型示意图 · 非本人照片或真实作品</figcaption>',
+    coverMarkup(mainImg),
+    '<figcaption class="look-badge">' + esc(mainImg.caption) + '</figcaption>',
     '</figure>',
-    '<div class="detail-gallery-side">',
-    secondaryImgs.map(item => [
+    !secondaryImgs.length ? '' : '<div class="detail-gallery-side">' + secondaryImgs.map(item => [
       '<figure class="detail-gallery-sub">',
       '<img src="' + esc(item.src) + '" width="' + item.width + '" height="' + item.height + '" alt="' + esc(item.alt) + '" loading="lazy" decoding="async">',
       '<figcaption>' + esc(item.caption) + '</figcaption>',
       '</figure>',
-    ].join('')).join(''),
-    '</div>',
+    ].join('')).join('') + '</div>',
     '</div>',
     '<div class="panel detail-profile">',
     badges(person),
@@ -140,6 +139,7 @@ export function detail(ctx, id) {
   };
   const choices = homeChoices();
   restoreCarried(form, choices);
+  showChoice(form, planChoice.get());
   const wanted = Number(hours.value);
   if (!carried?.date && wanted > 1 && person.available[1] - person.available[0] >= wanted) {
     dateInput.value = firstBookableDate(person, ctx.state.orders, ctx.now(), wanted);
@@ -185,6 +185,7 @@ export function detail(ctx, id) {
     const services = checkedServices(form);
     const { amount, durationLabel } = bookingTotal(duration, services, ctx.state.config);
     syncPlan(form, duration, services, amount);
+    rememberChoice(form);
     const summary = [
       durationLabel,
       selected ? selectedDate + ' · ' + range : reason || '这天没有连续 ' + duration + ' 小时的空档，换一天看看',
@@ -323,6 +324,24 @@ export function followHours(form) {
   applyPlan(form, plan);
 }
 
+function showChoice(form, choice) {
+  if (!choice) return;
+  form.elements.hours.value = String(choice.hours);
+  for (const item of form.querySelectorAll('[name=services]')) item.checked = choice.services.includes(item.value);
+  if (choice.extras.length) form.dataset.extras = choice.extras.join(',');
+  if (choice.trimmed) form.dataset.trimmed = 'true';
+}
+
+// 表单上显示的就是这次的选择，返回名录、换人和付款都用它。
+function rememberChoice(form) {
+  const wasSaved = planChoice.isSaved();
+  const changed = planChoice.edit({
+    hours: Number(form.elements.hours.value), services: checkedServices(form),
+    extras: (form.dataset.extras || '').split(','), trimmed: form.dataset.trimmed === 'true',
+  });
+  if (changed && wasSaved && !planChoice.isSaved()) notify('浏览器没存下你改的方案。这次照常能约，刷新后要重选。');
+}
+
 function carry(form, name, choices) {
   if (name === 'start') {
     if (form.dataset.picked) carried = { ...carried, start: form.dataset.requested };
@@ -331,13 +350,12 @@ function carry(form, name, choices) {
     const many = ['radio', 'checkbox'].includes(group[0].type);
     carried = { ...carried, [name]: many ? group.filter(input => input.checked).map(input => input.value) : group[0].value };
   } else return;
-  Object.assign(carried, { extras: form.dataset.extras, trimmed: form.dataset.trimmed });
   const source = SOURCES[name];
   if (source) carried.from = { ...carried.from, [source]: choices[source] };
 }
 
 function restoreCarried(form, choices) {
-  const { scene, time, plan } = choices;
+  const { scene, time } = choices;
   for (const name of CARRIED) {
     if (carried?.[name] === undefined) continue;
     for (const input of controls(form, name)) {
@@ -345,7 +363,6 @@ function restoreCarried(form, choices) {
       else input.value = carried[name];
     }
   }
-  for (const key of ['extras', 'trimmed']) if (carried?.[key]) form.dataset[key] = carried[key];
   // 回首页又换了场合或时间，以新选的为准；没换就用上次填的。
   // 旧的那份同时换成新的，之后只改身高这类资料，不会再把它带回来。
   const newer = key => choices[key] && carried?.from?.[key] !== choices[key];
@@ -357,16 +374,6 @@ function restoreCarried(form, choices) {
   if (found && newer('scene')) {
     form.elements.occasion.value = found.id;
     replace('scene');
-  }
-  if (newer('plan')) {
-    try {
-      const saved = JSON.parse(plan);
-      const chosen = PLANS.find(entry => entry.id === saved.plan);
-      form.elements.plan.value = chosen.id;
-      applyPlan(form, chosen);
-      if (saved.hours >= 1 && saved.hours <= 8) form.elements.hours.value = saved.hours;
-      replace('plan');
-    } catch { /* 记录不完整就用默认方案。 */ }
   }
   const start = newer('time') ? time : carried?.start;
   if (start) Object.assign(form.dataset, { requested: start, picked: 'true' });
@@ -437,8 +444,6 @@ export function bindStickyBar(ctx, form, stickyPay, mainPay, syncButtons) {
   ctx.onCleanup?.(() => {
     window.removeEventListener('scroll', sync);
     window.removeEventListener('resize', sync);
-    // 详情里改的方案也会记进会话，离开时对一次，免得当成首页又选了一次。
-    if (carried?.from?.plan !== undefined) carried.from.plan = homeChoices().plan;
   });
 }
 

@@ -225,6 +225,11 @@ test('stylist visual assets exist on disk, never reference removed linen, and st
     assert.deepEqual(v0, v7, `${person.id} visual must not change with filter index 7`);
     assert.ok(!v0.src.includes('linen'), `${person.id} must not use deleted linen swatch`);
 
+    if (!person.id.startsWith('s')) {
+      assert.equal(v0.src, '', `${person.id} must not borrow a cover`);
+      assert.equal(getStylistGallery(person, 0).length, 1);
+      continue;
+    }
     const assetPath = assetFile(v0.src);
     assert.ok(fs.existsSync(assetPath), `${person.id} asset missing: ${assetPath}`);
 
@@ -409,7 +414,7 @@ test('coming back to home keeps the look being viewed, in markup and after mount
   assert.deepEqual([...map], [[LOOK_STORAGE_KEY, 'm']], '只记款式，不混进筛选');
 
   writeSavedFilters(storage, { scene: 'travel' });
-  assert.deepEqual(Object.keys(JSON.parse(map.get(FILTERS_STORAGE_KEY))).sort(), ['area', 'budget', 'language', 'query', 'scene', 'style', 'time']);
+  assert.deepEqual(Object.keys(JSON.parse(map.get(FILTERS_STORAGE_KEY))).sort(), ['area', 'language', 'query', 'scene', 'style', 'time']);
   const look = readSavedLook(storage);
   assert.ok(renderLookbookMarkup(seedStylists, 'travel', look).includes(pickPhoto('travel', 'm').src));
   const second = fakeLookbook();
@@ -450,7 +455,7 @@ test('stylist visual profiles are distinct and s2-s8 galleries never reuse s1 ta
     assert.equal(gallery.length, 3, person.id);
     assert.notEqual(gallery[2].src, gallery[0].src, `${person.id} third image must not duplicate main`);
     if (person.id !== 's1') {
-      assert.notEqual(gallery[2].src, './assets/swatch-tailor.webp', `${person.id} must not reuse s1 tailor suit`);
+      assert.notEqual(gallery[2].src, './assets/covers/s1.webp', `${person.id} must not reuse s1 tailor suit`);
     }
   }
   assert.equal(accents.size, 8);
@@ -521,7 +526,8 @@ test('head-to-toe photo only gets its address once it scrolls near', () => {
 test('sample cards are one photo, three named colors and at most three short lines', () => {
   const html = renderSampleCardsMarkup();
   assert.doesNotMatch(html, /待接入|预留|\.mjs|<details/);
-  const cards = html.split('<article').slice(1);
+  // 第一张是 3 小时的示例，结构不同，在 home.test.mjs 里单独测。
+  const cards = html.split('<article').slice(2);
   assert.equal(cards.length, SAMPLE_CARDS.length);
   cards.forEach((card, index) => {
     const sample = SAMPLE_CARDS[index];
