@@ -31,6 +31,7 @@ Node 24。切换客户、搭配师、管理员体验流程；接单台可选择�
 - `store.mjs`：数据版本、结构校验和恢复。
 - `app.mjs`：角色与路由、演示时钟和状态保存。
 - `plan-choice.mjs`：这次选的时长和服务，首页、详情和付款共用这一份，方案名由它推出。以内存为准，sessionStorage 只用来刷新后恢复；首页重选或清除时整份替换，重置演示数据时清掉。
+- `stylist-copy.mjs`：8 位搭配师的面料色、纹底、按场合的理由和“比如你这样来找我”，只用来展示，不写进本地存储。
 - `home.mjs`、`detail.mjs`、`stylist.mjs`、`admin.mjs`、`orders.mjs`：各角色视图与共享订单流程；`ui.mjs` 为转义、表单错误及展示函数。
 - `rules.test.mjs`：Node 自带测试，不引入 DOM 或第三方测试工具。
 

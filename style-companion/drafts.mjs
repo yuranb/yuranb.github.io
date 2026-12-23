@@ -1,5 +1,7 @@
 const tracked = new WeakMap();
 let restoring = false;
+// 恢复草稿时也会发 input，不是有人在改。
+export const isRestoring = () => restoring;
 
 function group(form, name) {
   return [...form.elements].filter(el => el.name === name);
@@ -28,6 +30,8 @@ export function captureDrafts(root) {
       requested: form.dataset.requested,
       slotDate: form.dataset.slotDate,
       extras: form.dataset.extras,
+      dropped: form.dataset.dropped,
+      filled: form.dataset.filled,
       reselect: form.dataset.reselect,
       picked: form.dataset.picked,
       folds: [...(form.querySelectorAll?.('details') || [])].map(fold => fold.open),
@@ -42,6 +46,16 @@ export function captureDrafts(root) {
       start: active.selectionStart, end: active.selectionEnd,
     } : null,
   };
+}
+
+// 哪些格是程序写的：这一页动过的格用自己的记录，其余以刚读到的草稿为准。
+function mergeFilled(latest, local, touched) {
+  const [theirs, mine] = [latest, local].map(text => JSON.parse(text));
+  const from = name => touched.includes(name) ? mine : theirs;
+  return JSON.stringify({
+    auto: [...new Set([...theirs.auto, ...mine.auto])].filter(name => from(name).auto.includes(name)),
+    base: Object.fromEntries(Object.keys({ ...theirs.base, ...mine.base }).filter(name => from(name).base[name]).map(name => [name, from(name).base[name]])),
+  });
 }
 
 export function restoreDrafts(root, snapshot) {
@@ -59,6 +73,10 @@ export function restoreDrafts(root, snapshot) {
     if (draft.requested) form.dataset.requested = draft.requested;
     if (draft.picked) form.dataset.picked = draft.picked;
     if (draft.extras) form.dataset.extras = draft.extras;
+    if (draft.dropped) form.dataset.dropped = draft.dropped;
+    if (draft.filled && form.dataset.filled) {
+      form.dataset.filled = mergeFilled(form.dataset.filled, draft.filled, draft.controls.map(entry => entry.name));
+    }
     if (draft.reselect) form.dataset.reselect = draft.reselect;
     if ((form.id === 'pricing' || form.id.startsWith('sheet-')) && draft.controls.length
       && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) {

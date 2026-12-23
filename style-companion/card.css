@@ -87,6 +87,7 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+.outfit-card-lead small { color: var(--card-soft); font-size: clamp(12px, 3cqw, 14px); font-weight: 400; white-space: nowrap; }
 .outfit-card-lead + dl { margin-top: 1cqw; }
 .outfit-card dl > div { display: grid; grid-template-columns: 4.6em 1fr; gap: 0 .8em; font-size: clamp(13px, 3.5cqw, 16px); line-height: 1.55; }
 .outfit-card dt { color: var(--card-soft); font-weight: 400; }
@@ -143,6 +144,19 @@
 .outfit-look-note { color: var(--card-soft); font-size: clamp(11.5px, 2.8cqw, 13px); }
 .outfit-card-image .outfit-card-shared { padding: 0 5.4cqw 8px; }
 
+/* 写理由的地方，旁边就是客户说过的话。 */
+.sheet-form .sheet-asked { max-width: none; margin: 16px 0 0; padding: 10px 14px; background: #fff; border-left: 2px solid #a98d56; color: #17201d; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
+.sheet-asked b { margin-right: 8px; font-weight: 600; }
+.sheet-asked small { display: block; color: #5c6662; font-size: 13px; }
+
+/* 搭配换了、文字没跟着改的那一格，提示放在输入框下面。 */
+.line-check:not([hidden]) { display: block; grid-column: -2; color: #8a5a12; font-size: 14px; line-height: 1.5; }
+
+/* 旧单早先写过、现在不用填的几项。 */
+.kept-plan { margin: 20px 0; padding: 4px 14px 14px; border: 1px dashed #b9beb8; }
+.kept-plan > p { max-width: none; margin: 0 0 8px; font-size: 14px; }
+.kept-plan > button { margin-top: 12px; }
+
 /* 填卡：一排整套照片，点哪张用哪张。 */
 .outfit-picker { min-width: 0; }
 .outfit-picker h4 { margin: 16px 0 8px; }
@@ -171,7 +185,8 @@
 
 /* 屏幕够宽时照片和短句并排，整张卡一屏看完。 */
 @media screen and (min-width: 720px) {
-  .image-sheet > .outfit-card { max-width: 720px; }
+  /* 居中的一张礼卡：留一圈白边，压一道细金线。 */
+  .image-sheet > .outfit-card { max-width: 744px; margin-inline: auto; padding: 12px; outline: 1px solid #b89b5e; outline-offset: -7px; }
   .outfit-card-image .outfit-look,
   .image-sheet .outfit-card-face:has(.outfit-card-art) {
     display: grid;
@@ -188,7 +203,10 @@
   .image-sheet .outfit-card-art { grid-area: 2 / 1; }
   .image-sheet .outfit-card-colors { grid-area: 3 / 1; }
   .image-sheet .outfit-card-face:has(.outfit-card-art) .outfit-card-text,
-  .outfit-card-image .outfit-look .outfit-card-text { grid-area: 2 / 2 / 4 / 3; align-self: center; padding: 16px 28px; }
+  .outfit-card-image .outfit-look .outfit-card-text { grid-area: 2 / 2 / 4 / 3; align-self: start; padding: 20px 28px; }
+  .image-sheet .outfit-card-lead small { display: block; }
+  .image-sheet .outfit-card-colors li { padding: 6px 10px; }
+  .image-sheet .outfit-card-colors li:first-child { padding-left: 28px; }
 }
 
 @media print {

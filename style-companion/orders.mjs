@@ -1,11 +1,13 @@
 import {
-  renderBrief, renderSheet, validateSheet, validateImagePlan, validateDelivery, hasImagePlan, exampleSheet, exampleImagePlan,
-  sheetFields, sheetRequired, showOutfit, outfitPhotos, photoLook, matchingPhoto, bindPhoto, bindImageCard, outfitCopy,
+  renderBrief, renderSheet, validateSheet, validateImagePlan, validateDelivery, hasImagePlan, hasKeptPlan, briefNeeds,
+  sheetFields, sheetRequired, showOutfit, outfitPhotos, photoLook, matchingPhoto, bindPhoto, bindImageCard,
 } from './brief.mjs';
 import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX, IMAGE_FIELDS, OCCASIONS, SECOND_SUMMARY, planTitle } from './service-content.mjs';
+import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
 import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
+import { OUTFITS, selectedLook, setValue, sheetFiller, writeLook } from './sheet-fill.mjs';
 import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
-import { $, esc, yuan, option, options, checkedText, handleForm, liveModeration, liveValidation, clearErrors, clearNotice, fieldError } from './ui.mjs';
+import { $, esc, yuan, option, options, meetingRows, checkedText, handleForm, liveModeration, liveValidation, clearErrors, clearNotice, fieldError } from './ui.mjs';
 
 const customerActions = {
   '待接单': [['cancel', '取消并退款']],
@@ -15,25 +17,29 @@ const customerActions = {
 const stylistActions = {
   '待接单': [['accept', '接单'], ['reject', '拒单并退款']],
   '已接单': [['checkin', '到场签到']],
-  '服务中': [['end', '结束服务']],
+  '服务中': [['end', '保存并结束']],
 };
 
 export function orderCard(ctx, order) {
   const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
   const actions = ctx.role === 'customer' ? customerActions[order.status] || []
     : ctx.role === 'stylist' ? stylistActions[order.status] || [] : [];
+  const meeting = ctx.role === 'admin' ? [] : meetingPlan(order, person.name, ctx.role);
+  // 有卡片要交的单，结束时会连卡片一起存下。
+  const delivers = ctx.role === 'stylist' && order.status === '服务中' && Boolean(order.brief);
   const canComplain = ['已接单', '服务中', '待确认', '已完成'].includes(order.status);
   const html = [
     '<article class="panel" data-order="' + esc(order.id) + '">',
     '<div class="order-top"><h3>' + esc(person.name) + ' · ' + esc(order.date) + '</h3>',
     '<span class="status">' + esc(order.status) + '</span></div>',
-    '<small>订单 ' + esc(order.id.slice(0, 8)) + ' · ' + order.start + ':00–' + (order.start + order.hours) + ':00 · ' + esc(order.mall) + '</small>',
+    '<small>订单 ' + esc(orderCode(order)) + ' · ' + order.start + ':00–' + (order.start + order.hours) + ':00 · ' + esc(meetingPlace(order)) + '</small>',
+    meeting.length ? '<section class="meeting-plan"><h4>怎么碰头</h4>' + meetingRows(meeting) + '</section>' : '',
     order.brief ? '<p class="order-plan">' + esc(planTitle(order.hours, order.brief.services)) + ' · ' + order.hours + ' 小时 · ' + yuan(order.money.paid) + '</p>' : '',
     renderSheet(order, ctx.role),
     order.brief && order.endedAt !== null && ctx.role === 'customer'
       ? '<details><summary>查看预约资料</summary>' + renderBrief(order, ctx.role) + '</details>'
       : order.brief ? renderBrief(order, ctx.role) : '<p>' + esc(order.note) + '</p>',
-    ctx.role === 'stylist' && order.status === '服务中' && order.brief ? sheetForm(order, person) : '',
+    delivers ? sheetForm(order, person) : '',
     ctx.role === 'admin' ? '<p class="subtle">下单快照：客户 ' + yuan(order.money.paid) + ' / 搭配师 ' + yuan(order.money.stylist) + ' / 平台 ' + yuan(order.money.platform) + '</p>' : '',
     '<div class="money"><span>客户实付（模拟）<b>' + yuan(order.money.paid) + '</b></span>',
     '<span>退款<b>' + yuan(order.settlement.refund) + '</b></span>',
@@ -45,7 +51,9 @@ export function orderCard(ctx, order) {
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
     '<p class="subtle">' + REFUND_COPY + '。签到后只能通过投诉处理。</p>',
     order.status === '待接单' && ctx.role === 'customer' ? '<p>等待搭配师接单（演示：把右上角角色切到‘搭配师’即可接单）</p>' : '',
-    '<div class="actions">' + actions.map(([action, label]) => '<button' + (action === 'cancel' ? ' class="quiet"' : '') + ' data-action="' + action + '">' + label + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">查看邀约函</a>' : '') + '</div>',
+    delivers ? '<p class="deliver-note">暂存的卡片只有你能看到。结束后，客户就能看到。</p>' : '',
+    '<div class="actions">' + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '') + ' data-action="' + action + '">'
+      + (action === 'end' && !delivers ? '结束服务' : label) + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">查看邀约函</a>' : '') + '</div>',
   ];
   if (order.status === '服务中' && ctx.role !== 'admin') {
     html.push('<div class="emergency"><button class="quiet" data-emergency>紧急求助（演示）</button><p class="error">演示按钮，无人响应；遇险请拨打 110</p></div>');
@@ -110,6 +118,7 @@ export function bindOrders(ctx) {
     const sheet = element.querySelector('.sheet-form');
     if (sheet) bindSheet(sheet, ctx, index);
     element.querySelectorAll('[data-action]').forEach(button => {
+      button.onfocus = () => keepAboveNotice(button);
       button.onclick = () => ctx.run(async () => {
         if (!button.isConnected || button.disabled) return;
         const position = index();
@@ -118,7 +127,7 @@ export function bindOrders(ctx) {
         if (action === 'cancel' && !window.confirm('确认取消订单？将全额模拟退款 ' + yuan(order.money.paid) + '。')) return;
         const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
         if (ctx.role === 'stylist' && person.status !== 'approved') throw new Error('账号待审核或已暂停。');
-        const current = action === 'end' && sheet ? { ...order, ...readSheet(sheet, order, true) } : order;
+        const current = action === 'end' && sheet ? { ...order, ...readSheet(sheet, order, true), filled: undefined } : order;
         ctx.state.orders[position] = transition(current, action, ctx.role, ctx.now());
         await ctx.save();
         ctx.render();
@@ -230,13 +239,23 @@ function focusOrder(id, selector = '.order-top h3') {
   target.focus();
 }
 
-// 两套共用一份选图和改单品，字段名靠前缀区分。copy 是选图时顺手填好的文字。
-const OUTFITS = {
-  look: { prefix: '', copy: { summary: 'summary', extras: 'extras', detail: 'detail' } },
-  secondLook: { prefix: 'second-', copy: { summary: SECOND_SUMMARY.id } },
-};
+// 提示条浮在页面底部。要点的按钮被它压住时，把页面往上滚一点。等浏览器自己滚完、提示条出来后再量。
+export const hiddenBy = (dock, control, gap = 12) => dock.height && control.bottom + gap > dock.top && control.top < dock.bottom
+  && control.right > dock.left && control.left < dock.right ? Math.ceil(control.bottom + gap - dock.top) : 0;
 
-function outfitPicker(key, title, brief, saved) {
+function keepAboveNotice(control, last = NaN, frames = 0) {
+  requestAnimationFrame(() => {
+    if (!control?.isConnected) return;
+    if (window.scrollY !== last && frames < 90) {
+      keepAboveNotice(control, window.scrollY, frames + 1);
+      return;
+    }
+    const top = hiddenBy($('#notice-dock').getBoundingClientRect(), control.getBoundingClientRect());
+    if (top) window.scrollBy({ top, behavior: 'instant' });
+  });
+}
+
+function outfitPicker(key, title, brief, saved, required = brief.services.includes('outfit')) {
   const { prefix } = OUTFITS[key];
   const photos = outfitPhotos(brief);
   const both = new Set(photos.map(photo => photo.gender)).size > 1;
@@ -254,11 +273,14 @@ function outfitPicker(key, title, brief, saved) {
       + select(prefix + slot + 'Color', Object.fromEntries(Object.entries(COLORS).map(([id, [text]]) => [id, text])), color)
       + '</label></div>';
   }).join('');
-  return '<section class="outfit-picker" data-outfit="' + key + '"><h4>' + title + (brief.services.includes('outfit') ? ' *' : '（选填）') + '</h4>'
+  return '<section class="outfit-picker" data-outfit="' + key + '"><h4>' + title + (required ? ' *' : '（选填）') + '</h4>'
     + '<div class="outfit-picks" role="group" aria-label="' + title + '，点一张照片">' + picks + '</div>'
     + '<span class="field-error" role="alert"></span><div data-preview></div>'
     + '<details><summary>改单品（不改也行）</summary>' + pieces + '</details></section>';
 }
+
+// 换了搭配，手写的字不改，只在旁边提示。
+const checkNote = field => '<span class="line-check" data-check="' + field.id + '" hidden>搭配换了，请核对这一格</span>';
 
 function sheetForm(order, person) {
   const saved = order.sheet || {};
@@ -266,49 +288,32 @@ function sheetForm(order, person) {
   const image = hasImagePlan(order);
   const row = (field, value, required) => '<label class="image-sheet-row">' + esc(field.label) + (required ? ' *' : '')
     + '<input name="' + field.id + '" placeholder="' + esc(field.placeholder) + '" maxlength="' + CARD_LINE_MAX
-    + '" value="' + esc(value) + '"></label>';
+    + '" value="' + esc(value) + '">' + checkNote(field) + '</label>';
+  const { note, goals, avoid } = order.brief;
+  // 写理由时不用往上翻，客户说过的就在旁边。
+  const asked = '<p class="sheet-asked"><b>客户备注</b>' + esc(note || '没写') + '<small>' + esc(['场合：' + briefNeeds(order.brief)[0],
+    goals.length && '想要：' + goals.join('、'), avoid && '不想要：' + avoid].filter(Boolean).join('；')) + '</small></p>';
   const lines = sheetFields.filter(field => field !== CARD_DETAIL);
   const required = lines.filter(field => sheetRequired(field, order.brief));
   const optional = lines.filter(field => !required.includes(field));
   return [
     '<form id="sheet-' + esc(order.id) + '" class="sheet-form"><h3>填写形象卡片</h3>',
-    '<fieldset' + (person.status !== 'approved' ? ' disabled' : '') + '><legend>点一张整套照片，再写几句短话。每行最多 ' + CARD_LINE_MAX + ' 字，带 * 的结束服务前要填。</legend>',
+    '<fieldset' + (person.status !== 'approved' ? ' disabled' : '') + '><legend>点一张整套照片，再写几句短话。每行最多 ' + CARD_LINE_MAX + ' 字，带 * 的结束前要填。</legend>',
     '<button type="button" class="quiet" data-example>一键填示例（演示）</button>',
     '<p class="subtle">只填空着的，你写过的不会改。照片都是 AI 示意图。</p>',
     image ? '<h4>形象分析</h4>' + IMAGE_FIELDS.map(field => row(field, plan[field.id], true)).join('') : '',
     outfitPicker('look', image ? '第一套搭配' : '整套搭配', order.brief, saved.look),
-    required.map(field => row(field, saved[field.id], true)).join(''),
+    asked, required.map(field => row(field, saved[field.id], true)).join(''),
     image ? outfitPicker('secondLook', '第二套搭配', order.brief, plan.secondLook) + row(SECOND_SUMMARY, plan[SECOND_SUMMARY.id], false) : '',
+    hasKeptPlan(order) ? '<section class="kept-plan"><h4>以前写过的草稿</h4><p>这单不用填这几项。留着，结束后客户会看到；不要就清掉。</p>'
+      + IMAGE_FIELDS.map(field => row(field, plan[field.id], false)).join('')
+      + outfitPicker('secondLook', '第二套搭配', order.brief, plan.secondLook, false) + row(SECOND_SUMMARY, plan[SECOND_SUMMARY.id], false)
+      + '<button type="button" class="quiet" data-clear-kept>清掉这几项</button></section>' : '',
     '<details><summary>再补几句（选填）</summary>' + optional.map(field => row(field, saved[field.id], false)).join(''),
     '<label class="image-sheet-row">' + esc(CARD_DETAIL.label) + '<textarea name="' + CARD_DETAIL.id + '" placeholder="' + esc(CARD_DETAIL.placeholder)
-      + '" maxlength="' + CARD_DETAIL_MAX + '">' + esc(saved[CARD_DETAIL.id]) + '</textarea></label></details>',
-    '<button type="submit">保存形象卡片</button></fieldset></form>',
+      + '" maxlength="' + CARD_DETAIL_MAX + '">' + esc(saved[CARD_DETAIL.id]) + '</textarea>' + checkNote(CARD_DETAIL) + '</label></details>',
+    '<button type="submit" class="quiet">暂存卡片</button></fieldset></form>',
   ].join('');
-}
-
-function selectedLook(form, key) {
-  const { prefix } = OUTFITS[key];
-  const look = {};
-  for (const slot of SLOTS) {
-    const item = form.elements[prefix + slot].value;
-    if (item) look[slot] = [item, form.elements[prefix + slot + 'Color'].value];
-  }
-  return Object.keys(look).length ? look : undefined;
-}
-
-function setValue(input, value) {
-  if (input.value === value) return;
-  input.value = value;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
-function writeLook(form, key, look) {
-  const { prefix } = OUTFITS[key];
-  for (const slot of SLOTS) {
-    const [item, color] = look[slot] || ['', Object.keys(COLORS)[0]];
-    setValue(form.elements[prefix + slot], item);
-    setValue(form.elements[prefix + slot + 'Color'], color);
-  }
 }
 
 function clearLookError(section) {
@@ -347,16 +352,14 @@ function readSheet(form, order, complete = false) {
   };
   try {
     const card = { sheet: read(sheetFields, 'look') };
-    if (hasImagePlan(order)) {
+    if (form.elements[IMAGE_FIELDS[0].id]) {
       const plan = read([...IMAGE_FIELDS, SECOND_SUMMARY], 'secondLook');
       card.imagePlan = Object.keys(plan).length ? plan : undefined;
     }
     const draft = { ...order, ...card };
     if (complete) validateDelivery(draft);
-    else {
-      validateSheet(card.sheet, order.brief);
-      if (card.imagePlan) validateImagePlan(card.imagePlan, draft);
-    }
+    else validateSheet(card.sheet, order.brief);
+    if (card.imagePlan) validateImagePlan(card.imagePlan, draft);
     return card;
   } catch (error) {
     if (error.missing) showGaps(form, error.missing);
@@ -384,33 +387,25 @@ function keepClear(section, preview, last = NaN, frames = 0) {
   });
 }
 
-function bindOutfit(form, section, brief) {
+function bindOutfit(form, section, brief, filler, changed) {
   const key = section.dataset.outfit;
-  const { prefix, copy } = OUTFITS[key];
+  const { prefix } = OUTFITS[key];
   const target = section.querySelector('[data-preview]');
   const picks = [...section.querySelectorAll('[data-pick]')];
-  let previous = selectedLook(form, key);
   const sync = event => {
     const look = selectedLook(form, key);
     const photo = matchingPhoto(brief, look);
     const problem = look && lookProblem(look);
     for (const pick of picks) pick.setAttribute('aria-pressed', String(pick.dataset.pick === photo?.id));
+    if (event) {
+      filler.follow(key, event.type === 'click');
+      changed();
+    }
     if (!look || problem) {
       target.textContent = problem || '';
       return;
     }
     clearLookError(section);
-    const picked = event?.type === 'click';
-    if (picked || (event && previous)) {
-      const before = previous ? outfitCopy(brief, previous) : {};
-      const after = outfitCopy(brief, look);
-      for (const [from, to] of Object.entries(copy)) {
-        const input = form.elements[to];
-        // 只更新示例自带的文字；点照片时顺手填上空着的。
-        if (input.value ? input.value === before[from] : picked) setValue(input, after[from] || '');
-      }
-    }
-    previous = look;
     if (photo) target.textContent = '';
     else showOutfit(target, look);
     if (event) keepClear(section, target);
@@ -433,22 +428,44 @@ function bindSheet(form, ctx, index) {
   const order = ctx.state.orders[index()];
   const { brief } = order;
   const image = hasImagePlan(order);
-  liveModeration(form, [...sheetFields, ...(image ? [...IMAGE_FIELDS, SECOND_SUMMARY] : [])].map(field => field.id));
-  const syncs = [...form.querySelectorAll('[data-outfit]')].map(section => bindOutfit(form, section, brief));
+  liveModeration(form, [...sheetFields, ...(image || hasKeptPlan(order) ? [...IMAGE_FIELDS, SECOND_SUMMARY] : [])].map(field => field.id));
+  const notes = [...form.querySelectorAll('[data-check]')];
+  const filler = sheetFiller(form, { order, image, show: stale => {
+    for (const note of notes) {
+      const old = note.hidden;
+      note.hidden = !stale.includes(note.dataset.check);
+      // 折起来的那格也要看得到。
+      if (old && !note.hidden && note.closest('details')) note.closest('details').open = true;
+    }
+  } });
+  // 还没选好的提示，选好就撤。只动自己发出的那一条。
+  let told = '';
+  const tell = () => {
+    const partial = filler.partial();
+    const message = partial.length ? (image ? partial.map(key => key === 'look' ? '第一套' : '第二套').join('和') : '这一套')
+      + '还没选好。选好后，程序会接着写它的理由' + (image ? '，还有颜色和版型。' : '。') : '';
+    if (message) ctx.notify(message);
+    else if (told && $('#notice')?.textContent === told) clearNotice();
+    told = message;
+  };
+  const retell = () => { if (told && $('#notice')?.textContent === told) tell(); };
+  const syncs = [...form.querySelectorAll('[data-outfit]')].map(section => bindOutfit(form, section, brief, filler, retell));
   // 开始补填后，缺项提示就不用再挡着表单；字段旁的提示还在。
   form.addEventListener('input', () => {
     if ($('#notice')?.textContent.startsWith('请补全形象卡片')) clearNotice();
   });
-  form.querySelector('[data-example]').onclick = () => {
-    const fill = (sample, lookKey) => {
-      if (!selectedLook(form, lookKey)) writeLook(form, lookKey, sample[lookKey]);
-      for (const [id, value] of Object.entries(sample)) {
-        if (id !== lookKey && !form.elements[id].value) setValue(form.elements[id], value);
-      }
-    };
-    fill(exampleSheet(brief, matchingPhoto(brief, selectedLook(form, 'look'))?.id), 'look');
-    if (image) fill(exampleImagePlan(brief, selectedLook(form, 'look')), 'secondLook');
+  const clear = form.querySelector('[data-clear-kept]');
+  if (clear) clear.onclick = () => {
+    for (const { id } of [...IMAGE_FIELDS, SECOND_SUMMARY]) setValue(form.elements[id], '');
+    writeLook(form, 'secondLook', {});
     for (const sync of syncs) sync();
+    clearLookError(form.querySelector('[data-outfit="secondLook"]'));
+    ctx.notify('已清空，点“暂存卡片”或“保存并结束”后生效。');
+  };
+  form.querySelector('[data-example]').onclick = () => {
+    filler.example();
+    for (const sync of syncs) sync();
+    tell();
   };
   form.onsubmit = event => {
     event.preventDefault();
@@ -458,11 +475,13 @@ function bindSheet(form, ctx, index) {
       const current = ctx.state.orders[position];
       const person = ctx.state.stylists.find(entry => entry.id === current.stylistId);
       if (current.status !== '服务中' || person.status !== 'approved') throw new Error('当前不能修改形象卡片。');
-      ctx.state.orders[position] = { ...current, ...readSheet(form, current) };
+      const card = readSheet(form, current);
+      ctx.state.orders[position] = { ...current, ...card, filled: filler.record({ ...current, ...card }) };
       await ctx.save();
       ctx.render();
       focusOrder(current.id, '.sheet-form [type=submit]');
-      ctx.notify('形象卡片已保存，订单仍在服务中。');
+      ctx.notify('卡片已暂存，客户还看不到。');
+      keepAboveNotice([...document.querySelectorAll('[data-order]')].find(card => card.dataset.order === current.id)?.querySelector('[data-action=end]'));
     });
   };
 }

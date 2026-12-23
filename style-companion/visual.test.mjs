@@ -9,8 +9,6 @@ import {
   describeInvitationOrder,
   renderInvitationCard,
   renderLookbookMarkup,
-  resolveStylistsList,
-  getSceneStylistCount,
   getStylistVisual,
   getStylistGallery,
   mountLookbook,
@@ -64,7 +62,7 @@ test('invitation card reflects every order status, actual refund, and never leak
     {
       name: '已接单',
       order: makeOrder({ status: '已接单' }),
-      expectTitle: '小禾已接单，到时候见',
+      expectTitle: '小禾已接单，14:00 在正佳广场见',
       expectRefund: false,
     },
     {
@@ -179,29 +177,6 @@ test('invitation card reflects every order status, actual refund, and never leak
     assert.ok(!html.includes('¥100.00'), `${tc.name}: must not leak adjudicated platform split`);
     assert.ok(!html.includes('¥33.33'), `${tc.name}: must not leak adjudicated stylist split`);
   }
-});
-
-test('scene stylist count reads live list after s1 and s3 are suspended', () => {
-  let current = seedStylists.map(entry => ({ ...entry }));
-  const getter = () => current;
-
-  assert.equal(resolveStylistsList(getter).length, 8);
-  assert.equal(getSceneStylistCount(getter, 'commute'), 3);
-  assert.equal(getSceneStylistCount(getter, 'date'), 2);
-  assert.equal(getSceneStylistCount(getter, 'weekend'), 3);
-  assert.equal(getSceneStylistCount(getter, 'travel'), 3);
-  assert.equal(getSceneStylistCount(getter, 'newyear'), 3);
-
-  // 模拟另一标签页暂停 s1（通勤）与 s3（约会/过年）
-  current = current.map(entry => (entry.id === 's1' || entry.id === 's3'
-    ? { ...entry, status: 'suspended' }
-    : entry));
-
-  assert.equal(getSceneStylistCount(getter, 'date'), 1);
-  assert.equal(getSceneStylistCount(getter, 'newyear'), 2);
-  assert.equal(getSceneStylistCount(getter, 'commute'), 2);
-  assert.equal(getSceneStylistCount(current, 'weekend'), 3);
-  assert.equal(resolveStylistsList(null).length, 0);
 });
 
 test('stylist visual assets exist on disk, never reference removed linen, and stay stable across filter indices', () => {
@@ -445,11 +420,8 @@ test('stylist visual profiles are distinct and s2-s8 galleries never reuse s1 ta
   const materials = new Set();
   for (const person of seedStylists) {
     const visual = getStylistVisual(person, 0);
-    assert.ok(visual.accentColor, person.id);
-    assert.ok(visual.materialLabel, person.id);
-    assert.match(visual.motifSvg, /<svg/, person.id);
-    accents.add(visual.accentColor);
-    materials.add(visual.materialLabel);
+    accents.add(visual.fabric);
+    materials.add(visual.weave);
 
     const gallery = getStylistGallery(person, 0);
     assert.equal(gallery.length, 3, person.id);
@@ -488,9 +460,11 @@ test('head-to-toe photo is lazy and its numbers match the service list', () => {
   assert.doesNotMatch(html, /<img[^>]* src=/, '紧挨首屏，浏览器自带的懒加载会提前下载');
   assert.doesNotMatch(html, /<svg/);
   const pins = [...html.matchAll(/data-service-pin="(\w+)"[^>]*>(\d\d)</g)];
-  for (const [, id, number] of pins) {
-    assert.equal(number, `0${SERVICES.findIndex(item => item.id === id) + 1}`, id);
-  }
+  // 图上每个编号只出现一次，从 01 连到 05，和清单一一对应；整体分析没有单品，不编号。
+  const listed = [...html.matchAll(/data-service-row="(\w+)"><span class="service-row-idx">([^<]+)</g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(listed.map(row => row[1]), ['整体', '01', '02', '03', '04', '05']);
+  assert.deepEqual(pins.map(pin => pin[2]).sort(), ['01', '02', '03', '04', '05']);
+  for (const [, id, number] of pins) assert.equal(number, new Map(listed).get(id), id);
   assert.deepEqual(new Set(pins.map(pin => pin[1])), new Set(SERVICES.map(item => item.id).filter(id => id !== 'analysis')));
   assert.match(html, /AI 示意图/);
 });
@@ -541,8 +515,11 @@ test('sample cards are one photo, three named colors and at most three short lin
     const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
     assert.ok(lines.length >= 2 && lines.length <= 3);
     lines.forEach(line => assert.ok(line.length <= 24, line));
-    if (lines.length > photo.lines.length) assert.match(lines.at(-1), /^头发：/);
-    photo.lines.slice(0, 2).forEach(line => assert.ok(lines.includes(line)));
+    assert.deepEqual(lines[0], photo.lines[0]);
+    assert.match(lines.at(-1), /^头发：/);
+    const why = card.match(/<b>为什么适合你<\/b>([^<]+)</)[1];
+    assert.ok(why.length <= 24 && sample.card.summary.startsWith(why), why);
+    assert.equal(card.match(/class="sample-card-line"/g).length, 3);
   });
 });
 
