@@ -345,35 +345,36 @@ export function bindImageCard(target) {
   }
 }
 
+const fieldLabel = id => CARD_FIELDS.find(field => field.id === id).label;
 const pieces = (photo, look) => (photo ? photo.items : lookItems(look).map(item => item.text)).join('、');
 
-function imageCard({ brief, sheet, imagePlan }) {
+// 每套图配什么话、哪些话要另列。网页和存下来的图片都用这一份。
+function cardParts({ brief, sheet, imagePlan = {} }) {
   const occasion = displayValue('occasion', brief.occasion);
-  const label = id => CARD_FIELDS.find(field => field.id === id).label;
   const looks = [];
   for (const [look, first] of [[sheet.look, true], [imagePlan.secondLook, false]]) {
     if (!look) continue;
     const photo = matchingPhoto(brief, look);
     const place = first ? occasion : photo && displayValue('occasion', photo.occasion);
     looks.push({
-      tab: [first ? '第一套' : '第二套', place].filter(Boolean).join(' · '), photo, look,
+      tab: [first ? '第一套' : '第二套', place].filter(Boolean).join(' · '), photo, look, pieces: pieces(photo, look),
       note: photo ? [first && borrowingNote(brief, photo), 'AI 示意图'].filter(Boolean).join(' · ') : DRAWN_NOTE,
       label: first || (Boolean(sheet.look) && !isBlank(imagePlan.secondSummary)),
       lead: first ? sheet.summary : isBlank(imagePlan.secondSummary) ? photo?.title || pieces(photo, look) : imagePlan.secondSummary,
-      rows: first ? [[label('extras'), sheet.extras]] : [],
+      rows: first ? [[fieldLabel('extras'), sheet.extras]] : [],
     });
   }
-  return renderImageCard({
+  return {
     title: '你的形象卡片', facts: [occasion, ...brief.styles, ...brief.goals].slice(0, 3),
     conclusions: IMAGE_FIELDS.map(field => [field.label, imagePlan[field.id]]), looks,
     // 哪一套没有图，写给它的话就没处放，要单独列出来。
-    rows: [...(sheet.look ? [] : [[label('summary'), sheet.summary], [label('extras'), sheet.extras]]),
-      ...(imagePlan.secondLook ? [] : [[SECOND_SUMMARY.label, imagePlan.secondSummary]]), [label('hairNow'), sheet.hairNow]],
+    rows: [...(sheet.look ? [] : [[fieldLabel('summary'), sheet.summary], [fieldLabel('extras'), sheet.extras]]),
+      ...(imagePlan.secondLook ? [] : [[SECOND_SUMMARY.label, imagePlan.secondSummary]]), [fieldLabel('hairNow'), sheet.hairNow]],
     more: [
-      sheet.hairNext && label('hairNext') + '：' + sheet.hairNext, sheet.next && label('next') + '：' + sheet.next, sheet.detail,
-      ...looks.map(({ tab, photo, look }) => tab + '：' + pieces(photo, look) + '。'),
+      sheet.hairNext && fieldLabel('hairNext') + '：' + sheet.hairNext, sheet.next && fieldLabel('next') + '：' + sheet.next, sheet.detail,
+      ...looks.map(entry => entry.tab + '：' + entry.pieces + '。'),
     ],
-  });
+  };
 }
 
 export function renderSheet(order, role) {
@@ -381,22 +382,26 @@ export function renderSheet(order, role) {
   const { brief, sheet } = order;
   if (!sheet || sheetFields.some(field => sheetRequired(field, brief) && !sheet[field.id])
     || (brief.services.includes('outfit') && !sheet.look)) return '<p>未填写形象卡片</p>';
-  const save = plan => role === 'customer' ? saveCardMarkup(order, wanted => matchingPhoto(brief, wanted), plan) : '';
+  const save = parts => role === 'customer' ? saveCardMarkup(order, parts) : '';
   const gaps = hasImagePlan(order) ? imageGaps(order.imagePlan || {}, order, true) : [];
   // 不是这一档的单，若已经写过这几项，也照样给客户看。
-  if (hasImagePlan(order) ? !gaps.length : hasKeptPlan(order)) return '<section class="image-sheet">' + imageCard(order) + '</section>' + save(order.imagePlan);
+  if (hasImagePlan(order) ? !gaps.length : hasKeptPlan(order)) {
+    const parts = cardParts(order);
+    return '<section class="image-sheet">' + renderImageCard(parts) + '</section>' + save(parts);
+  }
   const { look, ...card } = sheet;
   const photo = matchingPhoto(brief, look);
   const occasion = displayValue('occasion', brief.occasion);
   const note = borrowingNote(brief, photo);
   if (photo) card.detail = [card.detail, '这一套：' + photo.items.join('、') + '。'].filter(Boolean).join(' ');
+  const title = photo?.title || occasion + '穿搭';
   const html = renderCard({
-    title: photo?.title || occasion + '穿搭',
+    title,
     facts: [occasion, note, ...brief.styles, ...brief.goals].filter(Boolean).slice(0, 3),
     badge: photo ? 'AI 示意图' : DRAWN_NOTE,
     card, look: photo ? undefined : look,
   });
-  return '<section class="image-sheet"' + (photo ? ' data-photo="' + esc(photo.id) + '"' : '') + '>' + html + '</section>' + save()
+  return '<section class="image-sheet"' + (photo ? ' data-photo="' + esc(photo.id) + '"' : '') + '>' + html + '</section>' + save({ ...cardParts({ brief, sheet }), title })
     // 旧版页面结束的 3 小时单没有这几项，照实说明。
     + (gaps.length ? '<p class="warning">这单还缺：' + esc(gaps.map(gap => gap.label).join('、')) + '。'
       + (role === 'customer' ? '有疑问可以在下面提交投诉（演示）。' : '') + '</p>' : '');

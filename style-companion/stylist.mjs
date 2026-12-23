@@ -43,14 +43,15 @@ export function desk(ctx) {
 export function payTerms(config) {
   const money = cents => cents / 100 + ' 元';
   const one = price(1, config);
+  const changed = ['hourlyCents', 'stylistCents'].some(key => config[key] !== CONFIG[key]);
   return '<section class="meeting-plan"><h2>逛一单到手多少</h2>'
     + meetingRows([1, 2, 3].map(hours => [hours + ' 小时', money(price(hours, config).stylist)]))
-    + '<p class="subtle">这是演示默认值，不保证有单。每单按客户预约时的价格算，之后改价不影响。</p></section>'
+    + '<p class="subtle">' + (changed ? '这是当前的演示价' : '这是演示默认值') + '，不保证有单。每单按客户预约时的价格算，之后改价不影响。</p></section>'
     + '<section class="meeting-plan"><h2>取消和投诉怎么算</h2>' + meetingRows([
       ['你没接单', '你拒单，或者 2 小时没接、自动取消，都全额退给客户，你到手 0 元。'],
-      ['客户取消', '你签到前，客户可以取消，全额退款，你到手 0 元。签到后不能取消，想退款要走投诉。'],
+      ['客户取消', '你签到前，客户可以取消，全额退款，你到手 0 元。签到后不能取消，想退款要走投诉。进入投诉后，客户也不能再自行取消。'],
       ['你要取消', '接单后你不能自己取消，有问题走投诉。'],
-      ['投诉结果', '由管理员裁决。不退款，你照常到手；全额退款，你到手 0 元；退一部分，剩下的钱按原来的比例给你。比如 1 小时的单退一半，你到手 '
+      ['投诉结果', '进入投诉后由平台裁决。不退款，你照常到手；全额退款，你到手 0 元；退一部分，剩下的钱按原来的比例给你。比如 1 小时的单退一半，你到手 '
         + money(allocation(one, Math.floor(one.paid / 2)).stylist) + '。'],
     ]) + '</section>';
 }
