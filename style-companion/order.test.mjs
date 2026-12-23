@@ -120,6 +120,9 @@ test('invitation always lists occasion and services, with the note on its own li
   assert.doesNotMatch(plain, /备注/);
   const noted = renderInvitationCard(booking({ note: '下周<入职>' }), person, CONFIG.malls);
   assert.match(noted, /<p>场合：上班通勤<\/p><p>服务：[^<]+<\/p><p>备注：下周&lt;入职&gt;<\/p>/);
+  assert.doesNotMatch(noted, /不想要/);
+  const avoided = renderInvitationCard(booking({ avoid: '<高跟鞋>', note: '入职' }), person, CONFIG.malls);
+  assert.match(avoided, /<p>不想要：&lt;高跟鞋&gt;<\/p><p>备注：入职<\/p>/);
 });
 
 test('plan name always agrees with hours and services', () => {

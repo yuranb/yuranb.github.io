@@ -400,7 +400,8 @@ export function renderInvitationCard(order, person, malls = []) {
     meeting.length ? '<section class="meeting-plan"><h2>怎么碰头</h2>' + meetingRows(meeting) + '</section>' : '',
     info.showRefund ? '<div class="invitation-refund"><strong>退款</strong><p>' + esc(info.refundLabel) + '</p>' + refundExtras + '</div>' : '',
     '<div class="invitation-note"><strong>需求记录</strong>',
-    needs ? '<p>场合：' + esc(needs[0]) + '</p><p>服务：' + esc(needs[1]) + '</p>' + (order.brief.note ? '<p>备注：' + esc(order.brief.note) + '</p>' : '')
+    needs ? '<p>场合：' + esc(needs[0]) + '</p><p>服务：' + esc(needs[1]) + '</p>'
+      + (order.brief.avoid?.trim() ? '<p>不想要：' + esc(order.brief.avoid) + '</p>' : '') + (order.brief.note ? '<p>备注：' + esc(order.brief.note) + '</p>' : '')
       : '<p>' + esc(order.note) + '</p>',
     '</div>',
     '<p class="invitation-foot">' + orderRule(order.status) + mallDisclaimer + '</p>',
