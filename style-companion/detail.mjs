@@ -1,4 +1,4 @@
-import { PLANS, PLAN_NOTE, SERVICE_STEPS, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, PROFILE_COPY, planFor, planTitle } from './service-content.mjs';
+import { PLANS, PLAN_NOTE, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, PROFILE_COPY, planFor, planTitle } from './service-content.mjs';
 import { readBrief, briefNeeds } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { isBlank } from './moderation.mjs';
@@ -7,6 +7,7 @@ import { bindBookingValidation } from './booking-validation.mjs';
 import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, notify, handleForm, liveModeration } from './ui.mjs';
 import { getStylistGallery, coverMarkup } from './looks.mjs';
+import { STYLIST_COPY } from './stylist-copy.mjs';
 import { planChoice } from './plan-choice.mjs';
 
 const PAY = '模拟支付并预约';
@@ -40,6 +41,15 @@ function homeChoices() {
 
 const controls = (form, name) => [...form.elements].filter(input => input.name === name);
 const checkedServices = form => [...form.querySelectorAll('[name=services]')].filter(input => input.checked).map(input => input.value);
+
+const SERVICE_FLOW = '说需求 → 见面聊 → 进店试 → 带走形象卡片';
+
+function exampleMarkup(example) {
+  if (!example) return '';
+  return '<section class="detail-example"><h2>比如你这样来找我<small>虚构示例</small></h2><dl>'
+    + ['你说', '我先问', '再这样搭'].map((label, i) => '<div><dt>' + label + '</dt><dd>' + esc(example[i]) + '</dd></div>').join('')
+    + '</dl></section>';
+}
 
 export function detail(ctx, id) {
   const index = ctx.state.stylists.findIndex(entry => entry.id === id);
@@ -87,11 +97,8 @@ export function detail(ctx, id) {
     '<div><dt>服务单价</dt><dd>' + yuan(ctx.state.config.hourlyCents) + ' / 小时</dd></div>',
     '<div><dt>可约时段</dt><dd>每日 ' + person.available[0] + ':00–' + person.available[1] + ':00</dd></div>',
     '</dl>',
-    '<section><h2>这次会怎么进行</h2><ol class="service-steps">',
-    SERVICE_STEPS.map((step, i) => '<li class="service-step"><span class="service-step-num">0' + (i + 1)
-      + '</span><h3>' + esc(step.title)
-      + '</h3><p>' + esc(step.text) + '</p></li>').join(''),
-    '</ol></section>',
+    exampleMarkup(STYLIST_COPY[person.id]?.example),
+    '<p class="detail-flow">' + SERVICE_FLOW + '</p>',
     verification,
     '<p class="warning">' + boundary + '。</p>',
     '<div class="detail-reviews">',
