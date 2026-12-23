@@ -265,6 +265,14 @@ test('the app only loads after the browser check, so an old browser never touche
   }
 });
 
+test('the role switch stays disabled until the app can act on it', () => {
+  assert.match(read('index.html'), /<select id="role"[^>]* disabled>/);
+  const app = read('app.mjs');
+  const bound = app.indexOf("$('#role').onchange =");
+  const enabled = app.indexOf("$('#role').disabled = Boolean(saving);", bound);
+  assert.ok(bound > 0 && enabled > bound, '先接上切换，再放开');
+});
+
 test('a module that fails to download reloads the page once, then offers a button', () => {
   const storage = memoryStorage();
   const first = boot({ storage });

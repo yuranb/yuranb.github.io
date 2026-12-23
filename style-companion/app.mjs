@@ -324,6 +324,9 @@ $('#role').onchange = async event => {
   const role = event.target.value;
   await ctx.setRole(role, role === 'customer' ? 'home' : role === 'stylist' ? 'desk' : 'admin');
 };
+// index.html 里先禁用，接上切换后才放开，免得加载中选了却没反应。
+$('#role').value = ctx.role;
+$('#role').disabled = Boolean(saving);
 $('#reset').onclick = () => ctx.run(async () => {
   await ctx.save(true);
   clearBookingDraft();
