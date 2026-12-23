@@ -4,7 +4,7 @@ import { MEETING_POINTS, meetingPlan } from './meeting.mjs';
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
 import { mergeStates } from './sync.mjs';
-import { book, transition } from './rules.mjs';
+import { book, expireOrders, transition } from './rules.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { orderCard } from './orders.mjs';
 
@@ -61,6 +61,34 @@ test('each side is only told to use buttons it has', () => {
   const serving = transition(transition(order, 'accept', 'stylist', 1), 'checkin', 'stylist', 2);
   assert.deepEqual(meetingPlan(serving, '小禾', 'customer'), []);
   assert.doesNotMatch(orderCard({ role: 'admin', state }, order), /怎么碰头/);
+});
+
+// 到点真的会发生什么，页面就写什么。
+test('the invitation and both order pages spell out the timeout that will really happen', () => {
+  const hour = 3600000;
+  const placed = booking();
+  const ended = { ...placed, status: '待确认', checkedInAt: 1, endedAt: 2 };
+  for (const [order, since, hours, copy, after] of [
+    [placed, 0, 2, '下单满 2 小时没接单，自动取消，全额退款。', '已取消'],
+    [ended, 2, 24, '结束满 24 小时没确认，自动完成。', '已完成'],
+  ]) {
+    assert.equal(expireOrders([order], since + hours * hour - 1)[0].status, order.status);
+    const [expired] = expireOrders([order], since + hours * hour);
+    assert.equal(expired.status, after);
+    for (const html of views(order)) assert.ok(html.includes(copy), order.status);
+    for (const html of views(expired)) assert.ok(!html.includes(copy), after);
+  }
+  assert.equal(expireOrders([placed], 2 * hour)[0].refund, placed.money.paid);
+});
+
+test('a finished order points to complaints instead of cancelling, and the complaint form is there', () => {
+  const done = { ...booking(), status: '已完成', checkedInAt: 1, endedAt: 2, completedAt: 3 };
+  for (const html of views(done)) {
+    assert.match(html, /有问题可以在订单里投诉（演示）。/);
+    assert.doesNotMatch(html, /签到前取消|签到后只能/);
+  }
+  for (const html of views(done).slice(1)) assert.match(html, /class="complaint/);
+  for (const html of views({ ...done, status: '服务中', endedAt: null, completedAt: null })) assert.match(html, /签到前取消，全额退款/);
 });
 
 test('an order without a meeting point still works and both sides see the same place', () => {

@@ -6,10 +6,12 @@ import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } fro
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
 import { book, transition } from './rules.mjs';
-import { coveredBy, hiddenBy, orderCard } from './orders.mjs';
+import { coveredBy, hiddenBy, notifyDone, orderCard } from './orders.mjs';
+import { notify } from './ui.mjs';
 import { isBlank } from './moderation.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { applyPlan, clearBookingDraft, detail, followHours, stickyStep } from './detail.mjs';
+import { MEETING_POINTS } from './meeting.mjs';
 
 const IMAGE = PLANS.find(plan => plan.hours === 3);
 const brief = (patch = {}) => ({
@@ -109,6 +111,11 @@ test('the card form starts from photos and keeps every piece select folded', () 
   assert.doesNotMatch(form.replace(/<details>.*?<\/details>/gs, ''), /<select/);
   assert.equal(html.match(/data-pick=/g).length, outfitPhotos(brief()).length * 2);
   assert.match(html, /一键填示例/);
+  for (const gender of ['', '女']) {
+    const picks = [...orderCard({ role: 'stylist', state }, serve(booking({ gender }))).matchAll(/data-pick="([^"]+)"[^>]*aria-label="([^"]+)".*?<span>([^<]+)<\/span>/g)];
+    assert.ok(picks.length);
+    for (const [, id, name, seen] of picks) assert.equal(name, seen + '，' + outfitPhotos(brief({ gender })).find(photo => photo.id === id).title);
+  }
   assert.match(html, /全面形象分析 · 3 小时 · ¥600\.00/);
 });
 
@@ -119,6 +126,9 @@ test('invitation always lists occasion and services, with the note on its own li
   assert.doesNotMatch(plain, /备注/);
   const noted = renderInvitationCard(booking({ note: '下周<入职>' }), person, CONFIG.malls);
   assert.match(noted, /<p>场合：上班通勤<\/p><p>服务：[^<]+<\/p><p>备注：下周&lt;入职&gt;<\/p>/);
+  assert.doesNotMatch(noted, /不想要/);
+  const avoided = renderInvitationCard(booking({ avoid: '<高跟鞋>', note: '入职' }), person, CONFIG.malls);
+  assert.match(avoided, /<p>不想要：&lt;高跟鞋&gt;<\/p><p>备注：入职<\/p>/);
 });
 
 test('plan name always agrees with hours and services', () => {
@@ -140,6 +150,9 @@ test('plan name always agrees with hours and services', () => {
   assert.equal(planTitle(5, chosen()), '自定义');
 });
 
+// 只差填写时点按钮，只定位，不弹浏览器气泡。
+const noBubble = () => assert.fail('不该弹气泡');
+
 // 只放详情页脚本真正用到的几个控件。
 function mountDetail(id, { state, session = {}, viewport = 844 }) {
   const nodes = {};
@@ -147,7 +160,7 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
   const located = [];
   const services = SERVICES.map(({ id: value }) => Object.assign(new EventTarget(), {
     name: 'services', type: 'checkbox', value, checked: PLANS[0].services.includes(value), setCustomValidity() {},
-    closest: () => null, scrollIntoView() {}, focus() {}, reportValidity: () => located.push('services'),
+    closest: () => null, scrollIntoView() {}, focus: () => located.push('services'), reportValidity: noBubble,
   }));
   const plans = [...PLANS.map(plan => plan.id), 'custom'].map((value, i) => ({ name: 'plan', type: 'radio', value, checked: !i }));
   const elements = [...slots, ...services, ...plans];
@@ -155,10 +168,16 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
   for (const [name, value] of Object.entries({ ...values, adult: 'on' })) {
     elements[name] = Object.assign(new EventTarget(), {
       name, value, type: name === 'adult' ? 'checkbox' : 'text', checked: false,
-      closest: () => null, scrollIntoView() {}, focus() {}, reportValidity: () => located.push(name),
+      closest: () => null, scrollIntoView() {}, focus: () => located.push(name), reportValidity: noBubble,
     });
     elements.push(elements[name]);
   }
+  // 商场的选项照页面写出来的来；和真的下拉框一样，没有的选不上。
+  elements.meet = Object.assign(new EventTarget(), { name: 'meet', type: 'select-one', value: MEETING_POINTS[0] });
+  elements.push(elements.meet);
+  const mallOptions = () => [...nodes['#main'].innerHTML.match(/<select name="mall".*?<\/select>/s)[0].matchAll(/<option value="([^"]*)"/g)].map(match => match[1]);
+  let mall;
+  Object.defineProperty(elements.mall, 'value', { get: () => mall ?? mallOptions()[0], set: next => { mall = mallOptions().includes(next) ? next : ''; } });
   elements.hours.dispatchEvent = event => elements.hours.onchange?.(event);
   Object.defineProperty(elements, 'plan', { value: {
     get value() { return plans.find(input => input.checked)?.value || ''; },
@@ -224,7 +243,8 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     send(input, 'click');
   };
   const picked = () => services.filter(item => item.checked).map(item => item.value);
-  return { nodes, form, elements, slots, at, located, fill, toggle, agree, pick, plan, picked, leave: () => leave(), scroll: () => listeners.scroll(), chosen: () => slots.find(slot => slot.checked)?.value };
+  const click = name => send(elements[name], 'click');
+  return { nodes, form, elements, slots, at, located, fill, click, toggle, agree, pick, plan, picked, leave: () => leave(), scroll: () => listeners.scroll(), chosen: () => slots.find(slot => slot.checked)?.value };
 }
 
 async function withPage(run) {
@@ -347,6 +367,70 @@ test('profile answers follow to the next stylist in memory only and clear after 
   assert.equal(mountDetail('s1', { state }).elements.height.value, '');
 }));
 
+test('the chosen mall follows to the next stylist, and is asked for again when they do not go there', () => withPage(() => {
+  const state = freshState();
+  const session = {};
+  const visit = id => {
+    const page = mountDetail(id, { state, session });
+    page.places = () => [page.elements.mall.value, page.nodes['#total'].innerHTML.match(/<span>([^<]*(?:广场|汇|中心|商场)[^<]*)<\/span>/)[1], page.nodes['#sticky-summary'].textContent.split('\n')[1]];
+    return page;
+  };
+  const kept = ['太古汇', '太古汇 · 一楼主扶梯旁', '太古汇'];
+  const blank = ['', '还没选商场', '还没选商场'];
+  const first = visit('s1');
+  assert.deepEqual(first.places(), blank);
+  first.fill('mall', '太古汇');
+  first.elements.mall.onchange();
+  first.fill('meet', '一楼主扶梯旁');
+  first.elements.meet.onchange();
+  assert.deepEqual(first.places(), kept);
+  // 同一人重进、同商圈换人、首页改了条件再进。
+  for (const id of ['s1', 's2']) assert.deepEqual(visit(id).places(), kept);
+  session['style-companion-scene'] = 'date';
+  session['style-companion-filters'] = JSON.stringify({ time: '15' });
+  assert.deepEqual(visit('s2').places(), kept);
+  // 跨商圈：空着，付不了款，不替客户换。
+  const other = visit('s3');
+  assert.deepEqual(other.places(), blank);
+  assert.equal(other.nodes['#mall-lost'].textContent, '木木不去太古汇，请重选商场。');
+  other.fill('occasion', 'daily');
+  other.agree();
+  assert.notEqual(other.nodes['#pay'].textContent, '模拟支付并预约');
+  other.nodes['#pay'].onclick({ preventDefault() {} });
+  // 点开下拉框没选，不算改，回来还是原来那个；重选了就用新的。
+  other.click('mall');
+  assert.deepEqual(visit('s2').places(), kept);
+  const again = visit('s3');
+  again.fill('mall', '广州K11购物艺术中心');
+  again.elements.mall.onchange();
+  again.fill('occasion', 'daily');
+  again.agree();
+  assert.equal(again.nodes['#pay'].textContent, '模拟支付并预约');
+  assert.equal(again.nodes['#mall-lost'].textContent, '');
+  assert.deepEqual(visit('s4').places(), ['广州K11购物艺术中心', '广州K11购物艺术中心 · 一楼主扶梯旁', '广州K11购物艺术中心']);
+  // 自己清空了，再进来就是空的，同一人、换人都一样。
+  const cleared = visit('s4');
+  cleared.fill('mall', '');
+  for (const id of ['s4', 's3', 's1']) assert.deepEqual(visit(id).places(), blank, id);
+}));
+
+test('no mall is ever chosen for the customer, even when there is only one', () => withPage(() => {
+  for (const { id, area } of freshState().stylists.filter(person => person.status === 'approved')) {
+    // 刷新后内存里的都没了，和直接打开一样。
+    clearBookingDraft();
+    const page = mountDetail(id, { state: freshState() });
+    page.fill('occasion', 'daily');
+    page.agree();
+    assert.equal(page.elements.mall.value, '', id);
+    assert.equal(page.nodes['#pay'].textContent, '还差：选商场', id);
+    let stopped = false;
+    page.nodes['#pay'].onclick({ preventDefault: () => { stopped = true; } });
+    assert.deepEqual([stopped, page.located.at(-1)], [true, 'mall'], id);
+    page.fill('mall', CONFIG.malls.find(mall => mall.area === area).name);
+    assert.equal(page.nodes['#pay'].textContent, '模拟支付并预约', id);
+  }
+}));
+
 test('the bottom button leads to plan, then time, and only then submits', () => withPage(() => {
   const page = mountDetail('s1', { state: freshState() });
   const button = page.nodes['#sticky-pay'];
@@ -364,7 +448,8 @@ test('the bottom button leads to plan, then time, and only then submits', () => 
   page.scroll();
   assert.deepEqual([button.type, button.textContent, button.disabled], ['button', '填写需求', false]);
   press();
-  assert.deepEqual([prevented, page.located], [1, ['occasion']]);
+  assert.deepEqual([prevented, page.located], [1, ['mall']]);
+  page.fill('mall', '太古汇');
   page.fill('occasion', 'daily');
   page.agree();
   assert.deepEqual([button.type, button.textContent, button.disabled], ['submit', '模拟支付并预约', false]);
@@ -384,6 +469,8 @@ test('payment shows only when time, occasion, services and consent are all there
     main.onclick({ preventDefault: () => { prevented = true; } });
     return [main.textContent, prevented, page.located.at(-1)];
   };
+  assert.deepEqual(press(), ['填写需求', true, 'mall']);
+  page.fill('mall', '太古汇');
   assert.deepEqual(press(), ['填写需求', true, 'occasion']);
   page.fill('occasion', 'other');
   page.elements.occasion.onchange();
@@ -394,12 +481,36 @@ test('payment shows only when time, occasion, services and consent are all there
   page.fill('note', '\u200d');
   assert.deepEqual(press(), ['填写需求', true, 'note'], '看不见的字符不算');
   page.fill('note', '去听音乐会');
-  assert.deepEqual(press(), ['填写需求', true, 'adult']);
+  assert.deepEqual(press(), ['还差：确认年满 18 岁', true, 'adult']);
   page.agree();
   assert.deepEqual(press().slice(0, 2), ['模拟支付并预约', false]);
   page.elements.adult.checked = false;
   page.fill('note', '去听音乐会');
-  assert.equal(main.textContent, '填写需求', '取消同意后支付也收回');
+  assert.equal(main.textContent, '还差：确认年满 18 岁', '取消同意后支付也收回');
+  page.agree();
+  // 只差一项时，每一项都写得出名字，底栏也一样。
+  Object.assign(page.at, { plans: { top: -300, bottom: 100 }, slots: { top: 300 } });
+  const only = (name, label, clear, restore) => {
+    clear();
+    assert.deepEqual([main.textContent, page.nodes['#sticky-pay'].textContent], ['还差：' + label, '还差：' + label], name);
+    restore();
+    assert.equal(main.textContent, '模拟支付并预约', name);
+  };
+  only('note', '写补充说明', () => page.fill('note', ''), () => page.fill('note', '去听音乐会'));
+  only('services', '选服务', () => page.toggle('outfit'), () => page.toggle('outfit'));
+  only('mall', '选商场', () => page.fill('mall', ''), () => page.fill('mall', '太古汇'));
+  only('occasion', '选场合', () => page.fill('occasion', ''), () => page.fill('occasion', 'daily'));
+  // 缺日期和缺时段分开说。
+  const day = value => { page.fill('date', value); page.elements.date.onchange(); };
+  only('date', '选日期', () => day(''), () => day('2099-01-01'));
+  day('');
+  page.fill('occasion', '');
+  assert.deepEqual(press(), ['选日期', true, 'date']);
+  page.fill('occasion', 'daily');
+  day('2099-01-01');
+  page.form.dataset.requested = '30';
+  page.elements.date.onchange();
+  assert.equal(main.textContent, '还差：选开始时间');
 }));
 
 test('assistive tech and Tab reach one payment button, never two with the same name', () => withPage(() => {
@@ -590,6 +701,34 @@ test('a button only counts as covered when the notice really overlaps it', () =>
   assert.equal(hiddenBy({ ...dock, height: 0, top: 0, bottom: 0 }, button), 0);
   assert.equal(hiddenBy({ ...dock, left: 1167, right: 1420 }, button), 0);
   assert.equal(hiddenBy(dock, { ...button, top: 700, bottom: 746 }), 0);
+});
+
+test('a success notice closes by itself, but not a newer one or one in use', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const before = globalThis.document;
+  const notice = { textContent: '', style: { removeProperty() {} } };
+  let busy = false;
+  globalThis.document = { querySelector: selector => ({ '#notice': notice, '#notice-dock': { matches: () => busy } })[selector] ?? null };
+  try {
+    notifyDone({ notify }, '订单已更新为已完成。');
+    t.mock.timers.tick(3900);
+    assert.equal(notice.textContent, '订单已更新为已完成。');
+    t.mock.timers.tick(200);
+    assert.equal(notice.textContent, '');
+    notifyDone({ notify }, '评价已保存。');
+    notify('本地保存失败');
+    t.mock.timers.tick(9000);
+    assert.equal(notice.textContent, '本地保存失败');
+    busy = true;
+    notifyDone({ notify }, '评价已保存。');
+    t.mock.timers.tick(4100);
+    assert.equal(notice.textContent, '评价已保存。');
+    busy = false;
+    t.mock.timers.tick(4100);
+    assert.equal(notice.textContent, '');
+  } finally {
+    globalThis.document = before;
+  }
 });
 
 test('a time that is free again asks for one more pick instead of saying it is taken', () => withPage(() => {

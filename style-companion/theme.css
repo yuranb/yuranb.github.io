@@ -3251,6 +3251,10 @@ footer .quiet {
     box-shadow: 0 -4px 18px rgba(7, 14, 12, 0.08);
     transition: transform var(--dur-med) var(--ease-editorial), opacity var(--dur-med) var(--ease-editorial), visibility var(--dur-med);
   }
+  /* 用 Tab 走表单时，焦点控件停在底栏上面 */
+  html:has(.sticky-booking-bar:not(.is-hidden)) {
+    scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
   .sticky-booking-bar.is-hidden {
     opacity: 0;
     transform: translateY(100%);
@@ -3274,7 +3278,7 @@ footer .quiet {
     display: block;
     font-size: 11px;
     color: var(--ink-secondary);
-    white-space: nowrap;
+    white-space: pre;
     overflow: hidden;
     text-overflow: ellipsis;
   }
