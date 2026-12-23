@@ -84,19 +84,17 @@ export function createCard(doc, style, favorites, onToggle) {
   fallback.append(element(doc, 'span', 'preview-fallback-name', style.name),
     element(doc, 'span', 'preview-fallback-note', style.number === 0 ? '当前线上版' : '风格提案'));
   preview.append(fallback);
-  if (style.number !== 0) {
-    const image = element(doc, 'img');
-    image.alt = '';
-    image.width = 960;
-    image.height = 600;
-    image.loading = 'lazy';
-    image.decoding = 'async';
-    image.style.opacity = '0';
-    image.addEventListener('load', () => { image.hidden = false; image.style.opacity = '1'; });
-    image.addEventListener('error', () => { image.hidden = true; });
-    image.src = `./previews/${style.slug}.webp`;
-    preview.append(image);
-  }
+  const image = element(doc, 'img');
+  image.alt = '';
+  image.width = 960;
+  image.height = 600;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.style.opacity = '0';
+  image.addEventListener('load', () => { image.hidden = false; image.style.opacity = '1'; });
+  image.addEventListener('error', () => { image.hidden = true; });
+  image.src = `./previews/${style.slug}.webp`;
+  preview.append(image);
   const body = element(doc, 'div', 'card-body');
   const heading = element(doc, 'div', 'card-heading');
   const number = element(doc, 'span', 'card-number', String(style.number));
