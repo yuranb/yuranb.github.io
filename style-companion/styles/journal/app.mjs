@@ -72,7 +72,7 @@ function initServices() {
     <li${plan.id === 'full' ? ' class="is-suggested"' : ''}>
       <span class="plan-hours">${plan.hours} 小时</span>
       <div>
-        <h4>${esc(plan.title)}${plan.id === 'full' ? '<em class="hand-label">第一次来，建议先试这个</em>' : ''}</h4>
+        <h4>${esc(plan.title)}${plan.id === 'full' ? '<em class="hand-label">第一次来，建议先试</em>' : ''}</h4>
         <p>${esc(plan.text)}</p>
       </div>
       <strong class="plan-price">${esc(yuan(price(plan.hours, CONFIG).paid))}</strong>

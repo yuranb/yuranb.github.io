@@ -47,11 +47,12 @@ const KINDS = [
   ['shoes', /鞋|靴|乐福|德比/],
   ['bag', /包|托特/],
   ['hat', /帽/],
+  ['inner', /内搭|打底/], // 只当里衣，不推荐先买
   ['outer', /外套|大衣|西装|羽绒|夹克|风衣|开衫/],
-  ['top', /衫|T ?恤|毛衣|针织|卫衣|上衣|背心|打底|内搭|POLO/i],
+  ['top', /衫|T ?恤|毛衣|针织|卫衣|短袖|上衣|背心|POLO/i],
 ];
 // 购买建议里用短名，读起来快；认不出就用照片里的全名。
-const NOUNS = /(羽绒服|羽绒外套|西装外套|短外套|外套|大衣|夹克|开衫|衬衫|高领衫|针织衫|毛衣|卫衣|背心|polo ?衫|t ?恤|牛仔裤|工装裤|休闲裤|西装裤|西裤|直筒裤|长裤|百褶裙|半身裙|半裙|连衣裙|长裙|乐福鞋|帆布鞋|德比鞋|皮鞋|板鞋|运动鞋|徒步鞋|短靴|雪地靴|登山靴)/i;
+const NOUNS = /(羽绒服|羽绒外套|西装外套|短外套|外套|大衣|夹克|开衫|衬衫|高领衫|高领毛衣|翻领短袖|内搭|针织衫|毛衣|卫衣|背心|polo ?衫|t ?恤|牛仔裤|工装裤|休闲裤|西装裤|西裤|直筒裤|长裤|吊带长裙|百褶裙|半身裙|半裙|连衣裙|长裙|乐福鞋|帆布鞋|德比鞋|皮鞋|低帮鞋|平底鞋|板鞋|运动鞋|徒步鞋|短靴|户外靴|雪地靴|登山靴)/i;
 export const shortName = item => item.match(NOUNS)?.[0] ?? item;
 
 const kindOf = item => KINDS.find(([, pattern]) => pattern.test(item))?.[0] ?? 'other';
@@ -88,7 +89,10 @@ export function fitLine({ height, age }, gender, found = {}) {
 
 // 预算决定先买哪件，目标决定怎么挑，两样都看得见。
 const GOAL_PICK = {
-  显高: found => (isSkirt(found) ? '裙腰选高一点' : '裤腰选高一点'),
+  显高: found => {
+    if (/吊带|连衣/.test(found.bottom ?? '')) return '外搭选短一点';
+    return isSkirt(found) ? '裙腰选高一点' : '裤腰选高一点';
+  },
   显精神: () => '肩线要合身',
   更成熟: () => '少选大图案',
   更年轻: () => '别选太紧的',
@@ -104,7 +108,7 @@ function budgetPicks(budget, found) {
     case GOODS_BUDGETS[0]: return ['先买', pair(list('top', 'outer', 'bottom').slice(0, 1))];
     case GOODS_BUDGETS[1]: return ['先买', pair([...list('top', 'outer').slice(0, 1), ...list('bottom')])];
     case GOODS_BUDGETS[2]: return ['先买', pair([...list('outer', 'top').slice(0, 1), ...list('shoes')])];
-    case GOODS_BUDGETS[3]: return ['先买', ['整套可以一次配齐']];
+    case GOODS_BUDGETS[3]: return ['预算够', ['整套一次配齐']];
     case GOODS_BUDGETS[4]: return ['先试', ['整套上身，不急着买']];
     default: return ['先买', pair(list('outer', 'top').slice(0, 1))];
   }
@@ -135,12 +139,13 @@ export function buildCard(profile = {}, photo = null) {
   ];
   const picked = occasionLabel(profile.occasion);
   const shown = occasionLabel(look.occasion);
+  const own = profile.occasion === 'other'; // 客人自己挑的那套，不用再说明是借来的
   return {
     need: null,
     look,
-    title: photo?.title ?? `${picked}这一套`,
+    title: photo?.title ?? `${own ? shown : picked}这一套`,
     subtitle: [picked, `${look.gender}款`, profile.style && profile.style !== '说不清，帮我找' ? `偏${profile.style}` : ''].filter(Boolean).join(' · '),
-    note: look.borrowed ? `${picked}先参考${shown}这套` : '',
+    note: look.borrowed && !own ? `${picked}先参考${shown}这套` : '',
     colors: photo?.colors?.slice(0, 3) ?? [],
     items: photo?.items ?? [],
     lines,
