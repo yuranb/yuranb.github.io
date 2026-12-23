@@ -4,29 +4,21 @@ export const LIMITS = { height: [120, 220], weight: [30, 200] };
 export function measureIn(key, value) {
   const [min, max] = LIMITS[key];
   const n = Number(value);
-  return value !== '' && value != null && n >= min && n <= max ? n : null;
+  const valid = (key === 'height' ? /^\d+$/ : /^\d+(?:\.\d)?$/).test(value);
+  return valid && n >= min && n <= max ? n : null;
 }
 
-const AGE = {
-  '18–24 岁': '先买能反复穿的',
-  '25–34 岁': '肩线要正好合身',
-  '35–44 岁': '要能配上旧衣服',
-  '45–54 岁': '料子先摸摸看',
-  '55 岁以上': '鞋底挑软一点的',
-};
 // 男女装的常规版长不同，分开看高矮。
 const RANGE = { f: [158, 168], m: [168, 178] };
 const LENGTH = {
   skirt: ['裙子先试短款', '裙长按常规款试', '裙子先看加长款'],
   trouser: ['裤长多半要改短', '裤脚刚盖住鞋面', '裤子先看加长款'],
 };
-export function fitLine({ height, age }, { fit = 'f', skirt = false } = {}) {
+export function fitLine({ height }, { fit = 'f', skirt = false } = {}) {
   const cm = measureIn('height', height);
   const [low, high] = RANGE[fit];
   const length = cm && LENGTH[skirt ? 'skirt' : 'trouser'][cm < low ? 0 : cm <= high ? 1 : 2];
-  const parts = [length, AGE[age]].filter(Boolean);
-  if (!parts.length) return '';
-  return (cm ? `按 ${Math.round(cm)} cm：` : `${age}：`) + parts.join('，');
+  return length ? `按 ${cm} cm：${length}` : '';
 }
 
 const TIPS = {

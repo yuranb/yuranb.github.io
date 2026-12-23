@@ -15,11 +15,12 @@ button,select,input {font:inherit;border-radius:0;min-width:0;color:inherit}
 button,a,select {touch-action:manipulation;cursor:pointer}
 button {border:0;background:none;min-height:44px;min-width:44px}
 :focus-visible {outline:3px solid #9bbfff;outline-offset:3px}
+.skip {position:absolute;top:8px;left:8px;z-index:10;background:white;color:#161719;padding:0 14px;transform:translateY(-150%)}
+.skip:focus {transform:none}
 .wrap {width:min(88%,1296px);margin:auto}
 .show {background:linear-gradient(115deg,#0d0f11 10%,#191a1d 60%,#131417);overflow:hidden}
 header {display:flex;justify-content:space-between;align-items:center;height:86px;border-bottom:1px solid #ffffff26;position:relative;z-index:2}
 .brand {font-size:27px;font-weight:900;letter-spacing:-.05em;gap:6px}
-.brand svg,.location i,h1 span {color:var(--acid);transition:color .5s}
 .brand span {font-size:14px;letter-spacing:.04em;font-weight:500;margin-left:10px;padding-left:15px;border-left:1px solid #fff4}
 nav {display:flex;gap:clamp(18px,3vw,48px);font-size:14px}
 nav a {min-width:44px;justify-content:center}
@@ -29,12 +30,12 @@ small {color:var(--muted);font-size:12px}
 .pitch {position:relative;z-index:1;pointer-events:none}
 .pitch a {pointer-events:auto}
 .location {display:flex;align-items:center;gap:11px;font-size:15px;font-weight:600;letter-spacing:.06em}
-.location i {width:9px;height:9px;background:currentColor;border-radius:50%;box-shadow:0 0 15px var(--acid)}
+.location i {width:9px;height:9px;background:currentColor;border-radius:50%;box-shadow:0 0 15px #fffb}
 h1 {font-size:clamp(43px,5.55vw,82px);letter-spacing:-.06em;line-height:1.16;margin:32px 0;font-weight:800;white-space:nowrap}
 .pitch p {font-size:clamp(15px,1.22vw,18px);color:#cfd1d4;line-height:1.88}
 .action {margin-top:48px;display:flex;align-items:center;gap:clamp(18px,3vw,54px)}
-.price {color:#c8cbd0;white-space:nowrap;font-size:15px}
-.price strong {margin-right:5px;font-size:clamp(32px,3.1vw,46px);letter-spacing:-.05em;color:white}
+.price {line-height:1.35;color:#c8cbd0;white-space:nowrap;font-size:15px}
+.price strong {display:block;font-size:clamp(32px,3.1vw,46px);letter-spacing:-.05em;color:white}
 .cta {display:inline-flex;align-items:center;justify-content:space-between;background:var(--acid);transition:background .5s;color:#17191c;padding:0 24px;min-height:60px;width:218px;max-width:100%;font-weight:700;font-size:17px;gap:12px}
 .cta span {font-size:25px;font-weight:400}
 .cta:hover {background:#fff}
@@ -95,7 +96,7 @@ h1 {font-size:clamp(43px,5.55vw,82px);letter-spacing:-.06em;line-height:1.16;mar
 #motion {right:0;border-radius:50%;border:1px solid #fff6;display:grid;place-items:center;background:#16171977}
 #motion::before {content:"";width:4px;height:13px;border-inline:3px solid white}
 #motion.paused::before {height:0;width:0;border:7px solid transparent;border-left:11px solid white;border-right:0;margin-left:4px}
-.rail {width:80%;margin:auto;position:relative;z-index:3}
+.rail {width:90%;margin-left:auto;position:relative;z-index:3}
 .caption {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 #look {font-size:17px;font-weight:600}
 .sides {display:flex;gap:2px;flex-shrink:0}
@@ -106,7 +107,7 @@ h1 {font-size:clamp(43px,5.55vw,82px);letter-spacing:-.06em;line-height:1.16;mar
 .tabs button {background:#303237;color:#e1e3e8;font-size:15px;padding:0}
 .tabs button:hover {background:#444749}
 .tabs button:focus-visible {position:relative;z-index:1}
-.tabs button[aria-pressed=true] {transition:background .5s;background:var(--acid);color:#131415;font-weight:700}
+.tabs button[aria-pressed=true] {background:#f4f5f6;color:#131415;font-weight:700}
 
 /* 首屏以下仍在同一家店里：灯带、挂杆、台面一路往下排。 */
 .block {padding:92px 0}
@@ -117,7 +118,7 @@ h3 {font-size:20px;line-height:1.5}
 label,legend,summary {font-size:15px;font-weight:600;min-width:0}
 
 /* 试衣间 */
-.studio {position:relative;overflow:hidden;
+.studio {position:relative;overflow:clip;
   background:linear-gradient(#131417,#1b1d20 30% 70%,#131417)}
 #profile {display:grid;grid-template:"pick fitting" auto "detail fitting" 1fr / 1fr minmax(0,430px);gap:26px 9%}
 .pick,.detail {position:relative;z-index:1}
@@ -130,7 +131,7 @@ label,legend,summary {font-size:15px;font-weight:600;min-width:0}
   box-shadow:0 -3px 0 #545656,0 -6px 1px #070909,0 8px 40px #fffc,0 20px 90px #fff9;z-index:-1}
 .bar {position:absolute;top:56px;left:-9%;right:-9%;height:8px;border-radius:8px;
   background:linear-gradient(#888,#ededed 20%,#58595a 48%,#181819 76%,#b7b8ba);box-shadow:0 4px 7px #0006}
-.card {position:relative;padding:18px 20px 22px;background:#fbfbf9;color:#17191c;color-scheme:light;scroll-margin:80px;
+.card {position:relative;padding:18px 20px 22px;background:#fbfbf9;color:#17191c;color-scheme:light;scroll-margin-block:80px;
   box-shadow:0 26px 40px #0007,0 2px 2px #0003;transform-origin:50% -36px}
 .card::before,.card::after {content:"";position:absolute;top:-38px;width:17px;height:50px;border-radius:2px;
   background:linear-gradient(90deg,#77797a,#f4f4f4 30%,#8a8c8d 62%,#d6d7d8);box-shadow:1px 3px 4px #0005}
@@ -155,7 +156,7 @@ label,legend,summary {font-size:15px;font-weight:600;min-width:0}
 .more {margin-top:14px;font-weight:600;gap:8px;text-shadow:0 1px 5px #0009}
 .more:hover {text-decoration:underline}
 /* 多件单品的陈列，尺寸都跟着容器走 */
-.ensemble,.set,.shopfront,.niche {position:relative;container-type:inline-size}
+.ensemble,.set,.niche {position:relative;container-type:inline-size}
 .ensemble {width:100%;height:100%;background:linear-gradient(#0000 86%,#0001 86%,#0000),radial-gradient(ellipse at 45% 8%,#fff,#c9cbc9 85%)}
 .p-bottom {width:66%;left:37%;top:7%}
 .p-top {width:66%;left:0;top:9%}
@@ -173,7 +174,7 @@ fieldset span {display:flex;flex-direction:column;align-items:center;justify-con
   background:radial-gradient(ellipse at 50% 0,#676b6c,#2b2d31 78%);box-shadow:inset 0 2px 0 #ffffff59}
 fieldset input {position:absolute;opacity:0;cursor:pointer;inset:0;width:100%;height:100%;margin:0;z-index:2}
 fieldset label:hover span {background:radial-gradient(ellipse at 50% 0,#8a8e8f,#35383d 78%)}
-fieldset input:checked + span {color:#17191c;font-weight:700;background:linear-gradient(#0000 72%,var(--acid) 72%),radial-gradient(ellipse at 50% 0,#eceeed,#8b8f90 78%)}
+fieldset input:checked + span {color:#17191c;font-weight:700;background:linear-gradient(#0000 72%,#f7f8f9 72%),radial-gradient(ellipse at 50% 0,#eceeed,#8b8f90 78%),#f7f8f9}
 fieldset input:focus-visible + span {outline:3px solid #9bbfff;outline-offset:2px}
 fieldset .piece {--drop:2px 4px 4px #0007}
 .fabric-tabs {grid-template-columns:repeat(5,1fr)}
@@ -209,7 +210,7 @@ select,#fields input {display:block;width:100%;height:48px;margin-top:7px;paddin
 .vitrine h3 {padding:26px 14px 0 4px;font-size:19px}
 .vitrine p {padding:8px 18px 0 4px;color:#c1c4c8;font-size:14px;line-height:1.75}
 aside {display:grid;grid-template-columns:auto minmax(0,430px);justify-content:space-between;gap:28px;align-items:center;margin-top:64px;padding:34px 4%;
-  color:#17191c;background:linear-gradient(100deg,#fff,#e4e6e3);box-shadow:0 0 60px #ffffff3d}
+  color:#17191c;background:linear-gradient(100deg,#fff,#e4e6e3),#e4e6e3;box-shadow:0 0 60px #ffffff3d}
 aside h3 {font-size:clamp(22px,2.4vw,32px);letter-spacing:-.03em}
 aside p {font-size:15px;line-height:1.8;color:#3a3e41}
 
@@ -217,25 +218,28 @@ aside p {font-size:15px;line-height:1.8;color:#3a3e41}
 .arcade {background:#1a1b1e}
 #filters {max-width:640px;margin-bottom:34px}
 #list {display:grid;grid-template-columns:repeat(4,1fr);gap:44px 20px}
-.shopfront {aspect-ratio:1/1.12;overflow:hidden;border:solid #050607;border-width:3px 3px 0;
-  background:linear-gradient(#0000 85%,#0004 85%,#0002),radial-gradient(ellipse 90% 80% at 50% 0,color-mix(in srgb,var(--fabric) 45%,#fff),var(--fabric) 55%,color-mix(in srgb,var(--fabric) 45%,#000));
+.shopfront {display:block;width:100%;height:auto;border:solid #050607;border-width:3px 3px 0;
   box-shadow:0 7px 0 #34373a,0 20px 22px -8px #000a}
-.shopfront::before {content:"";position:absolute;inset:0 0 auto;height:6px;background:#fff;box-shadow:0 4px 22px 5px #fffb}
-.shopfront::after {content:"";position:absolute;inset:0;background:linear-gradient(118deg,#fff0 30%,#ffffff1f 30% 41%,#fff0 41% 46%,#ffffff14 46% 50%,#fff0 50%)}
-.shopfront .big.p-bag {width:42%;right:2%}
-.shopfront .big.p-shoe {width:62%;left:3%}
-.shopfront .near {left:26%}
-.shopfront .wide-l {width:74%;left:-2%}
-.p-second {width:62%;right:-3%;top:26%}
-.shopfront .p-second {--drop:-2cqw 3cqw 3cqw #0008}
-.p-chain {width:32%;right:4%;bottom:5%}
 .stylist h3 {margin:26px 0 10px;font-size:18px;font-weight:600}
 .stylist p {font-size:13px;color:var(--muted);line-height:1.7}
 .stylist b {margin-right:10px;color:white;font-size:15px}
-.book-row {display:flex;align-items:center;gap:20px;justify-content:space-between;margin-top:52px;font-size:14px;color:#c9cccf}
+.stylist {display:flex;flex-direction:column;min-width:0}
+.stylist p {margin-top:auto}
+.book,.choose-plan {justify-content:space-between;gap:6px;font-size:15px;font-weight:600;margin-top:16px;padding:0 14px;min-height:48px}
+.book {color:#f7f8f9;background:#303237;border-top:1px solid #92959a}
+.book span {font-size:20px;color:var(--acid)}
+.book:is(:hover,:focus-visible) {background:var(--acid);color:var(--bg)}
+.book:is(:hover,:focus-visible) span {color:inherit}
+.book + [role=alert] {color:#ffb0a7;margin-top:10px}
+.booking-note {color:#c9cccf;font-size:15px;margin-top:28px}
+#selection:not(:empty) {margin:-12px 0 24px}
+#analysis-note {margin:-12px 0 24px;color:#e4e7ec}
+aside small {display:block;color:#4b5054;letter-spacing:.06em}
+.choose-plan {background:#191b1d;color:white}
+.choose-plan:hover {background:#383b40}
 
 /* 时长：亮墙上的一根挂杆 */
-.plans {color:#17191c;background:radial-gradient(ellipse 80% 60% at 50% 18%,#fbfbfa,#d3d6d5 75%,#c3c7c6)}
+.plans {color:#17191c;background:radial-gradient(ellipse 80% 60% at 50% 18%,#fbfbfa,#d3d6d5 75%,#c3c7c6),#c3c7c6}
 .plans .heading p {color:#3f4448}
 #options {position:relative;display:grid;grid-template-columns:1fr 1.15fr 1.75fr;column-gap:5%;padding-top:4px}
 #options::before {content:"";position:absolute;top:0;left:-1%;right:-1%;height:9px;border-radius:9px;
@@ -250,10 +254,10 @@ aside p {font-size:15px;line-height:1.8;color:#3a3e41}
 .set .p-solo {top:0;width:min(96%,290px)}
 .set .p-bag {width:31%;right:0;bottom:-1%}
 .set .p-shoe {width:36%;left:8%;bottom:-2%}
-.ticket {display:inline-flex;align-items:baseline;gap:14px;margin:26px 0 16px;padding:10px 22px 10px 40px;background:#fff;position:relative;
+.ticket {display:inline-flex;flex-wrap:wrap;align-items:baseline;max-width:100%;white-space:nowrap;column-gap:14px;margin:26px 0 16px;padding:10px 22px 10px 40px;background:#fff;position:relative;
   clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 50%)}
-.ticket::before {content:"";position:absolute;left:18px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#7f8485}
-.ticket strong {font-size:38px;line-height:1.2;letter-spacing:-.045em}
+.ticket::before {content:"";position:absolute;left:15px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#7f8485}
+.ticket strong {font-size:clamp(30px,2.75vw,38px);line-height:1.2;letter-spacing:-.045em}
 #options p,#steps p {color:#3a3e42;font-size:15px;line-height:1.75;margin-top:6px;max-width:430px}
 .steps-title {margin:76px 0 24px;font-size:26px}
 #steps {display:grid;grid-template-columns:repeat(4,1fr);gap:3%;padding:0;list-style:none;counter-reset:s}
@@ -261,16 +265,16 @@ aside p {font-size:15px;line-height:1.8;color:#3a3e41}
 #steps h3::before {content:counter(s) " "}
 .plans :focus-visible {outline-color:#0d59be}
 
-.close {padding:92px 0;background:radial-gradient(ellipse 60% 90% at 50% 100%,color-mix(in srgb,var(--acid) 22%,#4c4f50),#1d1f21 75%)}
+.close {padding:92px 0;background:radial-gradient(ellipse 60% 90% at 50% 100%,#54585b,#1d1f21 75%)}
 .close .wrap,footer {display:flex;align-items:center;justify-content:space-between;gap:24px}
 .close ul {display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;margin-top:25px;font-size:15px}
-.close li:before {content:'✓ ';color:var(--acid)}
+.close li:before {content:'✓ ';color:#e0e3e6}
 footer {padding:22px 0;color:var(--muted);font-size:13px}
 @media(max-width:1120px) {
   .wrap {width:92%}
   .hero {min-height:unset;padding:30px 0 48px}
   .pitch p {font-size:14px}
-  .rail {width:88%}
+  .rail {width:94%}
   .action .cta {width:170px}
   .legend {right:12%}
   #profile {column-gap:7%}
@@ -297,9 +301,18 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .stylist h3 {font-size:16px}
   .stylist b {display:block}
   #options {column-gap:4%}
-  .ticket {padding:8px 14px 8px 32px;gap:9px}
+  .ticket {padding:8px 12px 8px 30px;column-gap:7px}
   .ticket strong {font-size:29px}
   #steps {grid-template-columns:repeat(2,1fr);gap:28px 5%}
+}
+@media(min-width:741px) {
+  #options article {display:grid;grid-template-rows:auto auto auto 1fr auto;min-width:0}
+  #options .ticket,.choose-plan {justify-self:start}
+  .hang {grid-template-rows:minmax(0,1fr)}
+}
+@media(min-width:741px) and (max-width:850px) {
+  .action {align-items:start;flex-direction:column;margin-top:20px}
+  .choose-plan {padding-inline:8px;font-size:14px}
 }
 @media(max-width:740px) {
   .wrap {width:90%}
@@ -307,7 +320,7 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   header small {position:absolute;top:4px;left:0;right:0;text-align:center;line-height:22px;font-size:12px}
   nav {font-size:14px;gap:12px}
   .brand {font-size:23px}
-  .brand svg {width:40px}
+  .brand img {width:40px}
   .brand span {margin-left:5px;padding-left:10px}
   .hero {display:flex;flex-direction:column;align-items:stretch;padding:22px 0 30px}
   .location {font-size:13px}
@@ -320,7 +333,7 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .stage {top:2%;bottom:3%}
   .rack::before,.rack::after {height:7.2cqw}
   .rail {width:100%}
-  .legend {bottom:3.4%;right:18%}
+  .legend {bottom:3.4%;right:calc(6% + 52px)}
   #motion {right:6%;bottom:1%}
   .block {padding:48px 0}
   .heading {display:block;margin-bottom:26px}
@@ -332,7 +345,7 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .fitting::before {inset:-20px -8% -30px}
   .tube {height:12px}
   .bar {top:38px;left:-6%;right:-6%}
-  .card {padding:14px 16px 18px;scroll-margin:60px}
+  .card {padding:14px 16px 18px;scroll-margin-block:60px}
   .card h3 {font-size:20px}
   form .cta {width:100%;min-height:54px}
   .vitrine {grid-template-columns:1fr 1fr;gap:30px 0}
@@ -345,11 +358,10 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   #filters button {font-size:14px}
   #list {grid-template-columns:1fr 1fr;gap:30px 14px}
   .stylist h3 {margin:22px 0 8px}
-  .book-row {display:block;margin-top:36px}
-  .book-row .cta {width:100%;margin-top:14px}
+  .choose-plan {grid-column:1/-1;margin-top:12px}
   #options {display:block}
   #options::before {display:none}
-  #options article {display:grid;grid-template:"hang ticket" auto "hang title" auto "hang text" 1fr / 44% 1fr;column-gap:18px}
+  #options article {display:grid;grid-template:"hang ticket" auto "hang title" auto "hang text" 1fr / 44% minmax(0,1fr);column-gap:18px}
   #options article + article {margin-top:34px}
   .hang {grid-area:hang;position:relative;height:166px;margin-left:-6%}
   .hang::before {content:"";position:absolute;top:0;left:0;right:0;height:7px;border-radius:7px;
@@ -357,7 +369,7 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .plan-image {grid-template:"hang hang" auto "ticket ticket" auto "title title" auto "text text" auto / 1fr 1fr!important}
   .plan-image .hang {margin:0 -2%;height:176px}
   .plan-image .ticket {margin-top:18px}
-  .ticket {grid-area:ticket;justify-self:start;margin:4px 0 8px;padding:6px 14px 6px 30px;gap:8px}
+  .ticket {grid-area:ticket;justify-self:start;margin:4px 0 8px;padding:6px 12px 6px 32px;column-gap:8px}
   .ticket strong {font-size:28px}
   #options h3 {grid-area:title}
   #options p {grid-area:text;font-size:14px}
@@ -368,6 +380,19 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .close .wrap {display:block}
   .close ul {font-size:14px;margin:20px 0 26px}
   .close .cta {width:100%}
+}
+@media(max-width:460px) {
+  .brand span {display:none}
+}
+@media(max-width:365px) {
+  nav {font-size:13px;gap:7px}
+  .action .cta {padding:0 10px;gap:4px;font-size:15px}
+  .price {font-size:13px}
+  .fabric-tabs span {font-size:12px}
+  .ticket {font-size:14px;column-gap:4px;padding-inline:26px 8px}
+  .ticket strong {font-size:24px}
+  .ticket::before {left:14px}
+  #fields {grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce) {
   :root {scroll-behavior:auto}
