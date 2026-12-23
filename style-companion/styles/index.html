@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="逐个看看陪逛搭配师的不同风格，选出你喜欢的，再把编号分享给朋友。">
+  <title>选一个你喜欢的 · 陪逛搭配师</title>
+  <link rel="stylesheet" href="./index.css">
+  <script type="module" src="./index.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#styles">跳到风格预览</a>
+  <main class="page">
+    <header class="intro">
+      <p class="eyebrow">陪逛搭配师 / 风格提案</p>
+      <h1>选一个你喜欢的</h1>
+      <p class="description">逐个打开看看，喜欢就记下编号，也可以把这个页面转给朋友，一起挑。</p>
+    </header>
+
+    <section class="selection" aria-labelledby="selection-heading">
+      <div class="selection-copy">
+        <h2 id="selection-heading">我的选择</h2>
+        <p id="selection-summary" aria-live="polite" aria-atomic="true">还没选好，慢慢看。</p>
+        <p class="local-note" id="local-note">喜欢只保存在这台设备的当前浏览器中。</p>
+      </div>
+      <button class="button button-dark" id="copy-selection" type="button" disabled>复制我的选择</button>
+      <p class="copy-status" id="copy-status" role="status"></p>
+      <div class="manual-copy" id="manual-copy" hidden>
+        <label for="copy-text">请选中下方文字，手动复制给朋友：</label>
+        <textarea id="copy-text" rows="3" readonly spellcheck="false"></textarea>
+      </div>
+    </section>
+
+    <section class="gallery" id="styles" aria-labelledby="gallery-heading" tabindex="-1">
+      <div class="section-heading">
+        <h2 id="gallery-heading">风格预览</h2>
+        <p>用编号说出你的偏好</p>
+      </div>
+      <p class="load-status" id="load-status" role="status">正在准备风格预览…</p>
+      <div class="style-grid" id="style-grid"></div>
+      <noscript><p>请开启 JavaScript 查看风格预览。你也可以先打开下方的丝绸版。</p></noscript>
+    </section>
+
+    <section class="comparison" aria-labelledby="comparison-heading">
+      <div class="section-heading">
+        <h2 id="comparison-heading">也看看当前线上版</h2>
+        <p>留一个熟悉的参照</p>
+      </div>
+      <div id="comparison-card">
+        <p><a class="button" href="../index.html">打开 0 号 · 丝绸版 <span aria-hidden="true">↗</span></a></p>
+      </div>
+    </section>
+    <footer><p>演示版，不产生真实交易，人物均为虚构</p></footer>
+  </main>
+</body>
+</html>
