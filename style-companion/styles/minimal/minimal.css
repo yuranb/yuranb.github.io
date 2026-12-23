@@ -29,10 +29,11 @@ img { display: block; max-width: 100%; height: auto; }
 .pane { grid-row: 2; min-width: 0; }
 .table { grid-row: 1; position: relative; justify-self: center; align-self: center; width: min(100%, calc((100svh - 432px) * .96)); min-width: 250px; aspect-ratio: 100 / 104; }
 
-.ask { font-size: clamp(56px, 17.6vw, 92px); }
+.ask { font-size: clamp(48px, 15vw, 92px); }
 .swap { font: inherit; letter-spacing: inherit; display: inline-block; line-height: 1; text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .13em; }
 .lead { font-size: 18px; line-height: 1.55; margin: 14px 0 18px; }
 .lead b { font-weight: 700; }
+.lead b, .keep { white-space: nowrap; }
 .small { font-size: 15px; margin-top: 10px; }
 .both { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 4px; }
 .both .text-button { font-size: 15px; font-weight: 600; }
@@ -134,7 +135,7 @@ img { display: block; max-width: 100%; height: auto; }
 .pick button { min-height: 48px; min-width: 44px; font-size: clamp(20px, 5.2vw, 24px); border-bottom: 4px solid transparent; }
 .pick button[aria-pressed="true"] { border-color: currentColor; }
 .switch-title { margin-top: 18px; }
-.guide { font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 14px; }
+.guide { font-size: 17px; margin-top: 14px; max-width: 26em; }
 .basis { margin-top: 18px; max-width: 26em; }
 
 /* ---------- 你问我们：你的话在右边，我们的话在左边 ---------- */
@@ -199,6 +200,8 @@ img { display: block; max-width: 100%; height: auto; }
 .about dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; line-height: 1.5; margin-top: 10px; }
 .about dt { white-space: nowrap; }
 .about dd { font-weight: 600; }
+.book { grid-column: 1 / -1; }
+.book .main-button { width: 100%; }
 
 .promises { margin-top: 18px; }
 .promises li { font-size: clamp(22px, 6vw, 40px); line-height: 1.25; letter-spacing: -.02em; padding: 10px 0; border-top: 2px solid; }
@@ -212,7 +215,7 @@ footer a { display: inline-flex; min-height: 48px; align-items: center; font-siz
 @media (max-width: 899px) and (max-height: 760px) {
   .table { width: calc((100svh - 500px) * .96); min-width: 150px; }
   .stage[data-mode="hello"] .table { width: calc((100svh - 400px) * .96); }
-  .stage[data-mode="hello"] .ask { font-size: 54px; }
+  .stage[data-mode="hello"] .ask { font-size: min(54px, 15vw); }
   .lead { margin: 10px 0 14px; }
 }
 @media (min-width: 600px) and (max-width: 899px) { .table { width: calc((100svh - 560px) * .96); } }
@@ -230,7 +233,7 @@ footer a { display: inline-flex; min-height: 48px; align-items: center; font-siz
   .talk { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.04fr); column-gap: 2vw; align-items: center; padding-bottom: 32px; }
   .pane { grid-row: 1; grid-column: 1; position: relative; }
   .table { grid-column: 2; width: min(100%, calc((100svh - 104px) * .96)); }
-  .ask { font-size: clamp(92px, 11.8vw, 210px); }
+  .ask { font-size: clamp(62px, 7vw, 128px); }
   .lead { font-size: 24px; margin: 34px 0 30px; }
   .main-button { min-height: 72px; padding: 0 48px; font-size: 24px; }
   .demo { text-align: center; }
@@ -305,7 +308,8 @@ footer a { display: inline-flex; min-height: 48px; align-items: center; font-siz
   .whom { font-size: clamp(27px, 2.3vw, 38px); }
   .by { font-size: 16px; }
   .people:not(:has(li:nth-child(4))) .whom { font-size: clamp(34px, 3.3vw, 54px); }
-  .about { position: absolute; inset: 0 0 0 50%; background: var(--ground); padding: 5vw 4.4vw; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 24px; }
+  .about { position: absolute; inset: 0 0 0 50%; background: var(--ground); padding: 5vw 4.4vw; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto auto; gap: 24px; }
+  .book .main-button { width: auto; min-width: 260px; }
   .about img { max-height: 380px; height: 100%; }
   .nm { display: block; font: 800 40px/1.2 MinimalSans, "PingFang SC", sans-serif; }
   .bio { font-size: 21px; margin-top: 6px; }

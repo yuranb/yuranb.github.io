@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#F3A9B6">
-  <meta name="description" content="广州搭配师陪你逛商场，从头到脚搭一身。演示版。">
-  <title>搭伴 · 答 8 句，搭好一身</title>
+  <meta name="description" content="广州陪逛搭配师，陪你逛商场，从头到脚搭一身。演示版。">
+  <title>搭伴 · 广州陪逛搭配师，答 8 个问题看一套</title>
   <link rel="icon" href="data:,">
   <link rel="preload" href="./font/minimal-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="./app.mjs">
@@ -19,16 +19,16 @@
     <header class="top">
       <a class="brand" href="./index.html" aria-label="搭伴，回到开头">搭伴</a>
       <p class="demo">演示版，不产生真实交易，<wbr>人物均为虚构</p>
-      <a class="go" href="../../index.html#home">去预约</a>
+      <a class="go" href="#who">选搭配师</a>
     </header>
 
     <main id="main" class="talk" tabindex="-1">
       <section class="pane" id="pane" aria-live="off">
-        <h1 class="ask" id="ask" tabindex="-1">去<button type="button" class="swap" id="swap"><span id="swap-word">约会</span></button>，<br>穿什么？</h1>
-        <p class="lead">广州搭配师陪你逛商场，<br>从头到脚搭一身。<b><span data-hourly>…</span> 元/小时。</b></p>
-        <button type="button" class="main-button" id="start">先搭一身看看</button>
-        <p class="small both">8 个问题，男装女装都能搭。<button type="button" class="text-button" id="other-gender">看男装</button></p>
-        <noscript><p class="small">这一页的问答需要开启 JavaScript。也可以直接<a href="../../index.html#home">去预约</a>。</p></noscript>
+        <h1 class="ask" id="ask" tabindex="-1"><button type="button" class="swap" id="swap"><span id="swap-word">约会</span></button>穿什么？<br>找人帮你挑。</h1>
+        <p class="lead">广州搭配师陪你逛商场，<b><span data-hourly>…</span> 元/小时</b>，<span class="keep">衣服另付。</span><br>逛完给你一张形象卡片。</p>
+        <button type="button" class="main-button" id="start">答 8 个问题，看一套</button>
+        <p class="small both">男装女装都能搭。<button type="button" class="text-button" id="other-gender">看男装</button></p>
+        <noscript><p class="small">问答和预约需要开启 JavaScript。</p></noscript>
       </section>
       <div class="table" id="table" role="img" aria-label="平铺的一套衣服"></div>
     </main>
@@ -36,7 +36,7 @@
   </div>
 
   <div class="turn" id="turn">
-    <p class="turn-line">好，<br>轮到你问。</p>
+    <p class="turn-line">换你问。</p>
     <section class="qa heads" aria-labelledby="q-what">
       <h2 id="q-what">都帮我看什么？</h2>
       <p class="answer">从头看到脚，<br>六样。</p>
@@ -51,47 +51,47 @@
     </section>
 
     <section class="qa honest" aria-labelledby="q-cut">
-      <h2 id="q-cut">头发太短，<br>要不要剪？</h2>
+      <h2 id="q-cut">头发太短，<br>还剪吗？</h2>
       <p class="big-answer">先别剪。</p>
-      <p class="after">留到眉毛的长度，再约设计发型。<br>该等的时候，我们会叫你等。</p>
+      <p class="after">先留到眉毛，留长了再设计。<br>该等的时候，我们会叫你等。</p>
       <img src="./img/comb.webp" alt="" loading="lazy" width="342" height="150">
     </section>
 
     <section class="qa day slim" aria-labelledby="q-day">
-      <h2 id="q-day">当天怎么走？</h2>
+      <h2 id="q-day">当天做什么？</h2>
       <p class="answer">四步，<br>你只管试。</p>
       <ol class="steps" id="steps"></ol>
     </section>
 
     <section class="qa who slim" id="who" aria-labelledby="q-who">
       <h2 id="q-who" tabindex="-1">谁陪我逛？</h2>
-      <p class="answer">八位，<br>看哪句像你。</p>
+      <p class="answer">看哪句像你。</p>
       <div class="pick" id="filters" role="group" aria-label="按场合筛选搭配师"></div>
       <p class="count" id="count" role="status"></p>
       <ul class="people" id="people"></ul>
     </section>
 
     <section class="qa safe slim" aria-labelledby="q-safe">
-      <h2 id="q-safe">放心吗？</h2>
-      <p class="answer">四条，<br>写在前面。</p>
+      <h2 id="q-safe">会推销吗？</h2>
+      <p class="answer">不会。<br>四条都说在前面。</p>
       <ul class="promises">
+        <li>不推销，不代付，买不买由你。</li>
+        <li>搭配师到场签到前取消，全额退款。</li>
         <li>只在公共商场见面。</li>
-        <li>签到前取消，全额退款。</li>
-        <li>不代付，不推销。</li>
         <li>双方都要满 18 岁。</li>
       </ul>
     </section>
 
     <section class="qa bye" id="bye" aria-labelledby="q-bye">
       <h2 id="q-bye">那，<br>哪天去逛？</h2>
-      <a class="main-button" href="../../index.html#home">去预约</a>
-      <button type="button" class="text-button" id="again">先搭一身看看</button>
+      <a class="main-button" href="#who">去选搭配师</a>
+      <button type="button" class="text-button" id="again">答 8 个问题，看一套</button>
     </section>
   </div>
 
   <footer>
-    <p>演示版，不产生真实交易，人物均为虚构。价目里的照片由 AI 生成，其余衣物图由代码绘制，都只作示意。</p>
-    <a href="../index.html">返回风格总览</a>
+    <p>演示版，不产生真实交易，人物均为虚构。价目里的照片是 AI 示意图，其余衣物图由代码绘制。</p>
+    <a href="../../index.html?style=minimal#orders">我的订单</a>
   </footer>
   <script type="module" src="./app.mjs"></script>
 </body>

@@ -5,6 +5,7 @@ import { OCCASIONS, GENDERS, GOODS_BUDGETS, SERVICES, STYLES } from '../../servi
 import { seedStylists } from '../config.mjs';
 import { ITEMS, LOOKS, PLACES, SLOTS, WOMENS_BAGS, MAX_CHARS, MAX_LINES, cardFor, changeAt, lookFor, orderOf, placeFor, planFor } from './looks.mjs';
 import { FACES } from './stylists.mjs';
+import { handoffFrom } from './carry.mjs';
 
 const image = id => new URL('./img/' + id + '.webp', import.meta.url);
 const everyLook = function* () {
@@ -63,7 +64,7 @@ test('极简版：风格会改卡片；年龄和体重不影响卡片内容，�
   assert.deepEqual(cardFor({ ...base, weight: 40 }), cardFor({ ...base, weight: 110 }));
   assert.deepEqual(cardFor({ ...base, age: '18–24 岁' }).look, cardFor({ ...base, age: '55 岁以上' }).look);
   const page = readFileSync(new URL('./app.mjs', import.meta.url), 'utf8');
-  assert.match(page, /年龄、体重不影响卡片/);
+  assert.match(page, /年龄、体重不影响。/);
   assert.doesNotMatch(page, /估尺码|尺码有数/);
 });
 
@@ -104,4 +105,49 @@ test('极简版：建议时长随想帮的项目增加', () => {
   assert.equal(planFor(['outfit']).hours, 1);
   assert.equal(planFor(['outfit', 'shoes']).hours, 2);
   assert.equal(planFor(SERVICES.map(item => item.id)).hours, 3);
+});
+
+test('极简版：问答带去预约页的资料，答过的才带，跳过的清掉', () => {
+  assert.deepEqual(handoffFrom({}), {});
+  assert.deepEqual(handoffFrom({ gender: '女', height: 165, age: undefined, style: undefined }), { gender: '女', age: undefined, height: 165, styles: [] });
+  assert.deepEqual(handoffFrom({ occasion: 'travel-warm' }), { occasion: 'travel', note: '热天旅行。' });
+  assert.deepEqual(handoffFrom({ occasion: 'travel' }), { occasion: 'travel', note: '冷天旅行。' });
+  assert.deepEqual(handoffFrom({ occasion: 'date', style: '复古' }), { occasion: 'date', note: undefined, styles: ['复古'] });
+  for (const { id } of PLACES) assert.ok(OCCASIONS.some(place => place.id === handoffFrom({ occasion: id }).occasion), id);
+});
+
+test('极简版：选过的服务和时长一起带走，跟首页说的是同一档', () => {
+  const ids = SERVICES.map(service => service.id);
+  for (const services of [undefined, [], ['hair'], ['outfit', 'shoes'], ['analysis'], ['analysis', 'hair'], ids]) {
+    const data = handoffFrom({ services });
+    assert.equal(data.hours, planFor(services).hours);
+    assert.ok(data.services.length && data.services.every(id => ids.includes(id)));
+    assert.equal(new Set(data.services).size, data.services.length);
+    if (services?.includes('analysis')) assert.ok(planFor(services).core.every(id => data.services.includes(id)), '形象分析这一档必做的要带齐');
+  }
+});
+
+const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+
+test('极简版：约人直达预约页，选人留在本页，没有路回丝绸版首页或风格总览', () => {
+  const html = read('./index.html'), app = read('./app.mjs');
+  assert.match(html, /class="go" href="#who"/);
+  assert.match(html, /href="\.\.\/\.\.\/index\.html\?style=minimal#orders"[^>]*>我的订单</);
+  assert.deepEqual([...html.matchAll(/href="([^"]*index\.html[^"]*)"/g)].map(match => match[1]), ['./index.html', '../../index.html?style=minimal#orders']);
+  assert.doesNotMatch(html + app, /返回风格总览|#home/);
+  assert.match(app, /bookingUrl\('minimal', person\.id\)[^\n]*onclick: carry/);
+  assert.match(app, /from '\.\.\/\.\.\/handoff\.mjs\?v=5'/);
+});
+
+test('极简版：皮肤只管自己这一版，不往外请求，引用的文件都在', () => {
+  const css = read('./skin.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css.replaceAll("xmlns='http://www.w3.org/2000/svg'", ''), /https?:|@import/);
+  for (const [, file] of css.matchAll(/url\("(\.[^"]+)"\)/g)) assert.ok(existsSync(new URL(file, import.meta.url)), file);
+  for (const [, selector] of css.matchAll(/([^{}]+)\{/g)) {
+    if (/^\s*@/.test(selector)) continue;
+    // 逗号可能在括号里，只拆最外层
+    let depth = 0, parts = [''];
+    for (const c of selector) { depth += c === '(' ? 1 : c === ')' ? -1 : 0; if (c === ',' && !depth) parts.push(''); else parts[parts.length - 1] += c; }
+    for (const part of parts) assert.ok(part.trim().startsWith('html[data-skin="minimal"]'), part.trim());
+  }
 });
