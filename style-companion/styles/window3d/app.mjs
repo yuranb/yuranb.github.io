@@ -179,7 +179,7 @@ function outfitFor(occasion) {
 function drawCard(occasion, data) {
   const outfit = outfitFor(occasion);
   const swap = SIDES.find(s => s.id !== side);
-  return `<div class="card-head">${occasion.label} · 形象卡 <small>示意图</small></div>
+  return `<div class="card-head">${occasion.label} · 形象卡 <small>AI 示意图</small></div>
     <div class="frame">${picture(occasion, side, true)}</div>
     <ul class="chips" aria-label="建议配色">${outfit.colors.map(({ label, hex }) =>
       `<li><i style="background:${hex}"></i>${label}</li>`).join('')}</ul>
