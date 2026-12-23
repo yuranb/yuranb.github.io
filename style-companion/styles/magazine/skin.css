@@ -272,11 +272,6 @@ html[data-skin="magazine"] #booking button#pay[type="button"]:hover { background
 [data-skin="magazine"] .outfit-card .outfit-card-lead { font: 900 clamp(20px, 5.6cqw, 30px)/1.4 var(--font-serif); }
 [data-skin="magazine"] .outfit-card-lead small { display: block; font: 400 14px/1.5 var(--font-sans); color: #b9bfc1; }
 [data-skin="magazine"] .outfit-card-lead + dl { margin-top: 12px; }
-/* 图在左、字在右时，字沉到底，和下面那行头发接上 */
-@media (min-width: 821px) {
-  [data-skin="magazine"] .outfit-card-text { display: flex; flex-direction: column; justify-content: flex-end; }
-  [data-skin="magazine"] .outfit-card-text > .outfit-look-note:first-child { margin-bottom: auto; }
-}
 [data-skin="magazine"] .outfit-card dl > div { padding: 7px 0; font-size: 16px; }
 [data-skin="magazine"] .outfit-card-text dl > div { border-top: 1px solid #4a4d50; }
 [data-skin="magazine"] :is(.outfit-card-verdict, .outfit-card-shared) dl > div { border-top: 1px solid var(--line-hairline); }
@@ -361,10 +356,16 @@ html[data-skin="magazine"] #booking button#pay[type="button"]:hover { background
   [data-skin="magazine"] .money b { font-size: 36px; }
   [data-skin="magazine"] .actions > * { flex: 1 1 auto; }
 }
-@media screen and (min-width: 720px) {
+@media screen and (min-width: 768px) {
   [data-skin="magazine"] .image-sheet .outfit-card-head { padding: 26px 32px 18px; }
-  [data-skin="magazine"] .image-sheet .outfit-card-face:has(.outfit-card-art) .outfit-card-text,
-  [data-skin="magazine"] .outfit-card-image .outfit-look .outfit-card-text { align-self: stretch; padding: 28px 32px; }
+  [data-skin="magazine"] .outfit-card-face + .outfit-card-more {
+    background: var(--rule); color: #fff; --card-soft: #b9bfc1; border-color: #4a4d50;
+  }
+  [data-skin="magazine"] .outfit-card-face + .outfit-card-more summary { color: var(--card-soft); outline-color: #fff; }
+  [data-skin="magazine"] .outfit-look-title { color: var(--ox); border-block: 1px solid var(--rule); }
+  [data-skin="magazine"] .outfit-look .outfit-card-lead { font-size: clamp(21px, 3.2cqw, 27px); }
+  [data-skin="magazine"] .outfit-card-shared { border-top: 1px solid #4a4d50; }
+  [data-skin="magazine"] .outfit-card-shared dl > div { border-top: 0; }
 }
 @media print {
   [data-skin="magazine"] body { background: #fff; }
