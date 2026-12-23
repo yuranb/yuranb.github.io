@@ -448,7 +448,7 @@ function showPeople(scene) {
     button.setAttribute('aria-controls', 'about-' + person.id);
     const about = el('div', { className: 'about', id: 'about-' + person.id }, picture(face.item, { loading: 'lazy' }),
       el('div', {}, el('p', { className: 'nm', textContent: person.name }), el('p', { className: 'bio', textContent: person.bio }),
-        el('dl', {}, ...[['拿手', person.styles], ['常去', person.area], ['语言', person.languages], ['买衣服的预算', person.budget]].flatMap(([key, value]) => [el('dt', { textContent: key }), el('dd', { textContent: value })]))),
+        el('dl', {}, ...[['拿手', person.styles], ['常去', person.area], ['语言', person.languages], ['常配的价位', person.budget]].flatMap(([key, value]) => [el('dt', { textContent: key }), el('dd', { textContent: value })]))),
       el('div', { className: 'book' },
         el('a', { className: 'main-button', href: bookingUrl('minimal', person.id), textContent: '约' + person.name, onclick: leave }),
         el('p', { className: 'small' }, priced(1), '/小时。示例人物，演示预约，不扣款。')));
