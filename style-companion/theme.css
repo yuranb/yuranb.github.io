@@ -2182,7 +2182,7 @@ input[type="checkbox"]:checked + .choice-chip,
 label.image-sheet-row,
 div.image-sheet-row {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: 112px minmax(0, 1fr);
   align-items: center;
   gap: 8px 16px;
 }

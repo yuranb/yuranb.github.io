@@ -1,9 +1,10 @@
 import {
   OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS,
-  CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, IMAGE_FIELDS, SECOND_SUMMARY, SAMPLE_IMAGE, givesTwoLooks,
+  CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, IMAGE_FIELDS, SECOND_SUMMARY, givesTwoLooks,
 } from './service-content.mjs';
 import { pickPhoto, OUTFIT_PHOTOS } from './outfit-photos.mjs';
 import { renderCard, renderOutfit } from './outfit-art.mjs';
+import { exampleConclusions, whyForYou } from './card-example.mjs';
 import { lookItems, lookProblem, SLOTS } from './outfit-library.mjs';
 import { moderate, checkContact, isBlank } from './moderation.mjs';
 import { checkedText, esc } from './ui.mjs';
@@ -192,34 +193,43 @@ export function matchingPhoto(brief, look) {
 export function exampleSheet(brief, photoId) {
   const photos = outfitPhotos(brief);
   const photo = photos.find(entry => entry.id === photoId) || photos[0];
-  const [summary, extras, detail] = photo.lines;
-  const sheet = { summary, extras, look: photoLook(photo) };
-  if (detail) sheet.detail = detail;
+  const [wear, extras, tip] = photo.lines;
+  const look = photoLook(photo);
+  const sheet = { summary: whyForYou(brief, look, photo), extras, detail: [wear, tip].filter(Boolean).join('。') + '。', look };
   if (brief.services.includes('hair')) {
-    const sample = SAMPLE_CARDS.find(x => x.id === (photo.gender === 'm' ? 'daily-m' : 'travel-f'));
-    sheet.hairNow = photo.gender === 'm' ? sample.card.hairNow : sample.card.hairNow.split('，')[0];
+    const sample = SAMPLE_CARDS.find(x => x.id === 'travel-f');
+    // 不写“现在偏短”这类没见过面就不知道的话。
+    sheet.hairNow = photo.gender === 'm' ? '两侧和后颈修干净' : sample.card.hairNow.split('，')[0];
   }
   return sheet;
 }
 
-export function exampleImagePlan(brief, firstLook) {
+// 颜色和版型跟着这两套走，已经选好的第二套不换。
+export function exampleImagePlan(brief, firstLook, chosenSecond) {
   const photos = outfitPhotos(brief);
   const first = matchingPhoto(brief, firstLook) || photos[0];
   const second = photos.find(photo => photo.occasion !== first.occasion && photo.gender === first.gender);
-  return { ...SAMPLE_IMAGE[first.gender], secondSummary: second.lines[0], secondLook: photoLook(second) };
+  const secondLook = chosenSecond || photoLook(second);
+  return { ...conclusionsFor(brief, firstLook, secondLook), secondSummary: outfitCopy(brief, secondLook, true).summary, secondLook };
+}
+
+export function conclusionsFor(brief, ...looks) {
+  return exampleConclusions(looks.filter(look => look && !lookProblem(look)).map(look => ({ look, photo: matchingPhoto(brief, look) })));
 }
 
 // 只更新示例自带的文字。搭配师自己写过的内容保留。
-export function outfitCopy(brief, look) {
+// 第二套只说这套自己的理由，不把客户的备注再说一遍。
+export function outfitCopy(brief, look, second = false) {
   const photo = matchingPhoto(brief, look);
-  if (photo) return exampleSheet(brief, photo.id);
+  const summary = whyForYou(second ? { occasion: photo?.occasion || brief.occasion } : brief, look, photo);
+  if (photo) return second ? { summary } : exampleSheet(brief, photo.id);
   const items = lookItems(look);
   const line = slots => {
     const names = items.filter(item => slots.includes(item.slot)).map(item => item.text);
     while (names.join('、').length > CARD_LINE_MAX) names.pop();
     return names.join('、');
   };
-  return { summary: line(['outer', 'top', 'bottom', 'dress']), extras: line(['shoes', 'bag', 'hat', 'accessory']) };
+  return { summary, extras: line(['shoes', 'bag', 'hat', 'accessory']) };
 }
 
 export function visibleBrief(order, role) {
@@ -302,16 +312,16 @@ const rowsMarkup = rows => {
 };
 
 // 3 小时单的卡片：先给结论，再给两套，点一下切换。只靠标记和 card.css，不需要脚本。
-// looks 每项为 { tab, note, photo 或 look, lead, rows }。
+// looks 每项为 { tab, note, photo 或 look, label, lead, rows }；label 为真时在同一行前面标“为什么适合你”。
 export function renderImageCard({ title, facts = [], conclusions, looks, rows = [], more = [] }) {
   const name = 'outfit-look-' + ++cardCount;
   const tabs = looks.length > 1 ? '<div class="outfit-tabs" role="radiogroup" aria-label="切换搭配">' + looks.map((entry, index) =>
     '<label><input type="radio" name="' + name + '"' + (index ? '' : ' checked') + '>' + esc(entry.tab) + '</label>').join('') + '</div>' : '';
-  const panels = looks.map(({ tab, note, photo, look, lead, rows: lines = [] }) =>
+  const panels = looks.map(({ tab, note, photo, look, label, lead, rows: lines = [] }) =>
     '<section class="outfit-look" aria-label="' + esc(tab) + '"' + (photo ? ' data-look-photo="' + esc(photo.id) + '"' : '') + '>'
       + (photo ? photoMarkup(photo) : '<div class="outfit-card-art">' + renderOutfit(look, { title: tab }) + '</div>')
       + '<div class="outfit-card-text"><small class="outfit-look-note">' + esc(note) + '</small>'
-      + '<p class="outfit-card-lead">' + esc(lead) + '</p>' + rowsMarkup(lines) + '</div></section>').join('');
+      + '<p class="outfit-card-lead">' + (label ? '<small>' + esc(CARD_FIELDS[0].label) + '</small> ' : '') + esc(lead) + '</p>' + rowsMarkup(lines) + '</div></section>').join('');
   const text = more.filter(Boolean).map(line => '<p>' + esc(line) + '</p>').join('');
   return '<article class="outfit-card outfit-card-image"><div class="outfit-card-head"><h3>' + esc(title) + '</h3><p>'
     + esc(facts.join(' · ')) + '</p></div><div class="outfit-card-verdict">' + rowsMarkup(conclusions) + '</div>'
@@ -339,6 +349,7 @@ function imageCard({ brief, sheet, imagePlan }) {
     looks.push({
       tab: [first ? '第一套' : '第二套', place].filter(Boolean).join(' · '), photo, look,
       note: photo ? [first && borrowingNote(brief, photo), 'AI 示意图'].filter(Boolean).join(' · ') : DRAWN_NOTE,
+      label: first || !isBlank(imagePlan.secondSummary),
       lead: first ? sheet.summary : isBlank(imagePlan.secondSummary) ? photo?.title || pieces(photo, look) : imagePlan.secondSummary,
       rows: first ? [[label('extras'), sheet.extras]] : [],
     });
@@ -346,7 +357,7 @@ function imageCard({ brief, sheet, imagePlan }) {
   return renderImageCard({
     title: '你的形象卡片', facts: [occasion, ...brief.styles, ...brief.goals].slice(0, 3),
     conclusions: IMAGE_FIELDS.map(field => [field.label, imagePlan[field.id]]), looks,
-    rows: [...(looks.length ? [] : [['一句话', sheet.summary], [label('extras'), sheet.extras]]), [label('hairNow'), sheet.hairNow]],
+    rows: [...(looks.length ? [] : [[label('summary'), sheet.summary], [label('extras'), sheet.extras]]), [label('hairNow'), sheet.hairNow]],
     more: [
       sheet.hairNext && label('hairNext') + '：' + sheet.hairNext, sheet.next && label('next') + '：' + sheet.next, sheet.detail,
       ...looks.map(({ tab, photo, look }) => tab + '：' + pieces(photo, look) + '。'),

@@ -87,6 +87,7 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+.outfit-card-lead small { color: var(--card-soft); font-size: clamp(12px, 3cqw, 14px); font-weight: 400; white-space: nowrap; }
 .outfit-card-lead + dl { margin-top: 1cqw; }
 .outfit-card dl > div { display: grid; grid-template-columns: 4.6em 1fr; gap: 0 .8em; font-size: clamp(13px, 3.5cqw, 16px); line-height: 1.55; }
 .outfit-card dt { color: var(--card-soft); font-weight: 400; }
@@ -142,6 +143,11 @@
 .outfit-tabs label:has(input:focus-visible) { outline: 2px solid #1d4035; outline-offset: -3px; }
 .outfit-look-note { color: var(--card-soft); font-size: clamp(11.5px, 2.8cqw, 13px); }
 .outfit-card-image .outfit-card-shared { padding: 0 5.4cqw 8px; }
+
+/* 写理由的地方，旁边就是客户说过的话。 */
+.sheet-form .sheet-asked { max-width: none; margin: 16px 0 0; padding: 10px 14px; background: #fff; border-left: 2px solid #a98d56; color: #17201d; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
+.sheet-asked b { margin-right: 8px; font-weight: 600; }
+.sheet-asked small { display: block; color: #5c6662; font-size: 13px; }
 
 /* 填卡：一排整套照片，点哪张用哪张。 */
 .outfit-picker { min-width: 0; }

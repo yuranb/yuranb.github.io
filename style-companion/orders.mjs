@@ -1,5 +1,5 @@
 import {
-  renderBrief, renderSheet, validateSheet, validateImagePlan, validateDelivery, hasImagePlan, exampleSheet, exampleImagePlan,
+  renderBrief, renderSheet, validateSheet, validateImagePlan, validateDelivery, hasImagePlan, exampleSheet, exampleImagePlan, conclusionsFor, briefNeeds,
   sheetFields, sheetRequired, showOutfit, outfitPhotos, photoLook, matchingPhoto, bindPhoto, bindImageCard, outfitCopy,
 } from './brief.mjs';
 import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX, IMAGE_FIELDS, OCCASIONS, SECOND_SUMMARY, planTitle } from './service-content.mjs';
@@ -270,6 +270,10 @@ function sheetForm(order, person) {
   const row = (field, value, required) => '<label class="image-sheet-row">' + esc(field.label) + (required ? ' *' : '')
     + '<input name="' + field.id + '" placeholder="' + esc(field.placeholder) + '" maxlength="' + CARD_LINE_MAX
     + '" value="' + esc(value) + '"></label>';
+  const { note, goals, avoid } = order.brief;
+  // 写理由时不用往上翻，客户说过的就在旁边。
+  const asked = '<p class="sheet-asked"><b>客户备注</b>' + esc(note || '没写') + '<small>' + esc(['场合：' + briefNeeds(order.brief)[0],
+    goals.length && '想要：' + goals.join('、'), avoid && '不想要：' + avoid].filter(Boolean).join('；')) + '</small></p>';
   const lines = sheetFields.filter(field => field !== CARD_DETAIL);
   const required = lines.filter(field => sheetRequired(field, order.brief));
   const optional = lines.filter(field => !required.includes(field));
@@ -280,7 +284,7 @@ function sheetForm(order, person) {
     '<p class="subtle">只填空着的，你写过的不会改。照片都是 AI 示意图。</p>',
     image ? '<h4>形象分析</h4>' + IMAGE_FIELDS.map(field => row(field, plan[field.id], true)).join('') : '',
     outfitPicker('look', image ? '第一套搭配' : '整套搭配', order.brief, saved.look),
-    required.map(field => row(field, saved[field.id], true)).join(''),
+    asked, required.map(field => row(field, saved[field.id], true)).join(''),
     image ? outfitPicker('secondLook', '第二套搭配', order.brief, plan.secondLook) + row(SECOND_SUMMARY, plan[SECOND_SUMMARY.id], false) : '',
     '<details><summary>再补几句（选填）</summary>' + optional.map(field => row(field, saved[field.id], false)).join(''),
     '<label class="image-sheet-row">' + esc(CARD_DETAIL.label) + '<textarea name="' + CARD_DETAIL.id + '" placeholder="' + esc(CARD_DETAIL.placeholder)
@@ -387,8 +391,9 @@ function keepClear(section, preview, last = NaN, frames = 0) {
   });
 }
 
-function bindOutfit(form, section, brief) {
+function bindOutfit(form, section, brief, changed) {
   const key = section.dataset.outfit;
+  const second = key === 'secondLook';
   const { prefix, copy } = OUTFITS[key];
   const target = section.querySelector('[data-preview]');
   const picks = [...section.querySelectorAll('[data-pick]')];
@@ -405,15 +410,19 @@ function bindOutfit(form, section, brief) {
     clearLookError(section);
     const picked = event?.type === 'click';
     if (picked || (event && previous)) {
-      const before = previous ? outfitCopy(brief, previous) : {};
-      const after = outfitCopy(brief, look);
+      const before = previous ? outfitCopy(brief, previous, second) : {};
+      const after = outfitCopy(brief, look, second);
+      // 上一版示例写的是照片自带的那句，也算示例文字。
+      const older = matchingPhoto(brief, previous)?.lines[0];
       for (const [from, to] of Object.entries(copy)) {
         const input = form.elements[to];
         // 只更新示例自带的文字；点照片时顺手填上空着的。
-        if (input.value ? input.value === before[from] : picked) setValue(input, after[from] || '');
+        const sample = [before[from], from === 'summary' && older].includes(input.value);
+        if (input.value ? sample : picked) setValue(input, after[from] || '');
       }
     }
     previous = look;
+    if (event) changed();
     if (photo) target.textContent = '';
     else showOutfit(target, look);
     if (event) keepClear(section, target);
@@ -437,7 +446,21 @@ function bindSheet(form, ctx, index) {
   const { brief } = order;
   const image = hasImagePlan(order);
   liveModeration(form, [...sheetFields, ...(image ? [...IMAGE_FIELDS, SECOND_SUMMARY] : [])].map(field => field.id));
-  const syncs = [...form.querySelectorAll('[data-outfit]')].map(section => bindOutfit(form, section, brief));
+  const syncs = [...form.querySelectorAll('[data-outfit]')].map(section => bindOutfit(form, section, brief, () => follow()));
+  // 换了哪一套，示例写的颜色和版型跟着换。搭配师自己写的不动。
+  const conclude = () => {
+    const looks = ['look', 'secondLook'].map(key => selectedLook(form, key));
+    return looks.every(look => look && !lookProblem(look)) ? conclusionsFor(brief, ...looks) : null;
+  };
+  let sample = image ? conclude() : null;
+  const follow = () => {
+    const next = image && conclude();
+    if (!next) return;
+    for (const [id, text] of Object.entries(next)) {
+      if (sample && form.elements[id].value === sample[id]) setValue(form.elements[id], text);
+    }
+    sample = next;
+  };
   // 开始补填后，缺项提示就不用再挡着表单；字段旁的提示还在。
   form.addEventListener('input', () => {
     if ($('#notice')?.textContent.startsWith('请补全形象卡片')) clearNotice();
@@ -449,8 +472,16 @@ function bindSheet(form, ctx, index) {
         if (id !== lookKey && !form.elements[id].value) setValue(form.elements[id], value);
       }
     };
-    fill(exampleSheet(brief, matchingPhoto(brief, selectedLook(form, 'look'))?.id), 'look');
-    if (image) fill(exampleImagePlan(brief, selectedLook(form, 'look')), 'secondLook');
+    const chosen = selectedLook(form, 'look');
+    const photo = matchingPhoto(brief, chosen);
+    // 改过单品就按改过的那套写，不套用照片的话。
+    const drawn = chosen && !photo && !lookProblem(chosen);
+    fill({ ...exampleSheet(brief, photo?.id), ...(drawn && { ...outfitCopy(brief, chosen), detail: '' }) }, 'look');
+    if (image) {
+      const second = selectedLook(form, 'secondLook');
+      fill(exampleImagePlan(brief, selectedLook(form, 'look'), second && !lookProblem(second) ? second : undefined), 'secondLook');
+      sample = conclude();
+    }
     for (const sync of syncs) sync();
   };
   form.onsubmit = event => {

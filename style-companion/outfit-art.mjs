@@ -1067,7 +1067,7 @@ export function renderCard(input) {
   return `<article class="outfit-card"><div class="outfit-card-face">`
     + (head || about.length || note ? `<div class="outfit-card-head">${head ? `<h3>${esc(head)}</h3>` : ''}${about.length || note ? `<p><span>${about.map(esc).join(' · ')}</span>${note ? `<small>${esc(note)}</small>` : ''}</p>` : ''}</div>` : '')
     + (art ? `<div class="outfit-card-art">${art}</div><ul class="outfit-card-colors" aria-label="这套的颜色">${colors.map(({ label, hex }) => `<li style="background:${hex};color:${inkOn(hex)}">${esc(label)}</li>`).join('')}</ul>` : '')
-    + (lead.value || filled.length ? `<div class="outfit-card-text">${lead.value ? `<p class="outfit-card-lead">${esc(lead.value)}</p>` : ''}${filled.length ? `<dl>${filled.map(({ label, value }) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}</div>` : '')
+    + (lead.value || filled.length ? `<div class="outfit-card-text">${lead.value ? `<p class="outfit-card-lead"><small>${esc(lead.label)}</small> ${esc(lead.value)}</p>` : ''}${filled.length ? `<dl>${filled.map(({ label, value }) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}</div>` : '')
     + '</div>'
     + (more || pieces.length ? `<details class="outfit-card-more"><summary>${esc(CARD_DETAIL.label)}</summary>${more ? `<p>${esc(more)}</p>` : ''}${pieces.length ? `<p>这一套：${pieces.map(esc).join('、')}。</p>` : ''}</details>` : '')
     + '</article>';

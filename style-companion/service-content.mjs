@@ -96,7 +96,7 @@ export const SAMPLE_SHEET = {
 export const CARD_LINE_MAX = 24;
 export const CARD_DETAIL_MAX = 300;
 export const CARD_FIELDS = [
-  { id: 'summary', label: '一句话', services: null, placeholder: '例如：上身利落，下身宽松，显高。' },
+  { id: 'summary', label: '为什么适合你', services: null, placeholder: '例如：要走一整天，选了平底鞋。' },
   { id: 'hairNow', label: '头发现在', services: ['hair'], placeholder: '例如：太短先不动，两侧修干净。' },
   { id: 'hairNext', label: '留长以后', services: ['hair'], optional: true, placeholder: '例如：留到眉毛，再约一次设计。' },
   { id: 'extras', label: '鞋包配饰', services: ['shoes', 'bags', 'accessories'], placeholder: '例如：白色板鞋，深色斜挎包。' },
@@ -111,11 +111,7 @@ export const IMAGE_FIELDS = [
   { id: 'colors', label: '适合的颜色', placeholder: '例如：雾蓝、米白，脸边少用灰。' },
   { id: 'cut', label: '适合的版型', placeholder: '例如：腰线提高，裤子选直筒。' },
 ];
-export const SECOND_SUMMARY = { id: 'secondSummary', label: '这套一句话', placeholder: '不写就用照片的标题。' };
-export const SAMPLE_IMAGE = {
-  f: { colors: '雾蓝、米白、深棕，脸边少用灰', cut: '腰线提高，选直筒裤或 A 字裙' },
-  m: { colors: '藏蓝、松绿、炭灰，少穿全身黑', cut: '肩线合身，裤脚刚好搭到鞋面' },
-};
+export const SECOND_SUMMARY = { id: 'secondSummary', label: '第二套为什么适合', placeholder: '不写就用照片的标题。' };
 
 export const SAMPLE_CARDS = [
   {
