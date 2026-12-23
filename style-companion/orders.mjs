@@ -16,7 +16,7 @@ const customerActions = {
 const stylistActions = {
   '待接单': [['accept', '接单'], ['reject', '拒单并退款']],
   '已接单': [['checkin', '到场签到']],
-  '服务中': [['end', '结束服务']],
+  '服务中': [['end', '保存并结束']],
 };
 
 export function orderCard(ctx, order) {
@@ -24,6 +24,8 @@ export function orderCard(ctx, order) {
   const actions = ctx.role === 'customer' ? customerActions[order.status] || []
     : ctx.role === 'stylist' ? stylistActions[order.status] || [] : [];
   const meeting = ctx.role === 'admin' ? [] : meetingPlan(order, person.name, ctx.role);
+  // 有卡片要交的单，结束时会连卡片一起存下。
+  const delivers = ctx.role === 'stylist' && order.status === '服务中' && Boolean(order.brief);
   const canComplain = ['已接单', '服务中', '待确认', '已完成'].includes(order.status);
   const html = [
     '<article class="panel" data-order="' + esc(order.id) + '">',
@@ -36,7 +38,7 @@ export function orderCard(ctx, order) {
     order.brief && order.endedAt !== null && ctx.role === 'customer'
       ? '<details><summary>查看预约资料</summary>' + renderBrief(order, ctx.role) + '</details>'
       : order.brief ? renderBrief(order, ctx.role) : '<p>' + esc(order.note) + '</p>',
-    ctx.role === 'stylist' && order.status === '服务中' && order.brief ? sheetForm(order, person) : '',
+    delivers ? sheetForm(order, person) : '',
     ctx.role === 'admin' ? '<p class="subtle">下单快照：客户 ' + yuan(order.money.paid) + ' / 搭配师 ' + yuan(order.money.stylist) + ' / 平台 ' + yuan(order.money.platform) + '</p>' : '',
     '<div class="money"><span>客户实付（模拟）<b>' + yuan(order.money.paid) + '</b></span>',
     '<span>退款<b>' + yuan(order.settlement.refund) + '</b></span>',
@@ -48,7 +50,9 @@ export function orderCard(ctx, order) {
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
     '<p class="subtle">' + REFUND_COPY + '。签到后只能通过投诉处理。</p>',
     order.status === '待接单' && ctx.role === 'customer' ? '<p>等待搭配师接单（演示：把右上角角色切到‘搭配师’即可接单）</p>' : '',
-    '<div class="actions">' + actions.map(([action, label]) => '<button' + (action === 'cancel' ? ' class="quiet"' : '') + ' data-action="' + action + '">' + label + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">查看邀约函</a>' : '') + '</div>',
+    delivers ? '<p class="deliver-note">暂存的卡片只有你能看到。结束后，客户就能看到。</p>' : '',
+    '<div class="actions">' + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '') + ' data-action="' + action + '">'
+      + (action === 'end' && !delivers ? '结束服务' : label) + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">查看邀约函</a>' : '') + '</div>',
   ];
   if (order.status === '服务中' && ctx.role !== 'admin') {
     html.push('<div class="emergency"><button class="quiet" data-emergency>紧急求助（演示）</button><p class="error">演示按钮，无人响应；遇险请拨打 110</p></div>');
@@ -279,7 +283,7 @@ function sheetForm(order, person) {
   const optional = lines.filter(field => !required.includes(field));
   return [
     '<form id="sheet-' + esc(order.id) + '" class="sheet-form"><h3>填写形象卡片</h3>',
-    '<fieldset' + (person.status !== 'approved' ? ' disabled' : '') + '><legend>点一张整套照片，再写几句短话。每行最多 ' + CARD_LINE_MAX + ' 字，带 * 的结束服务前要填。</legend>',
+    '<fieldset' + (person.status !== 'approved' ? ' disabled' : '') + '><legend>点一张整套照片，再写几句短话。每行最多 ' + CARD_LINE_MAX + ' 字，带 * 的结束前要填。</legend>',
     '<button type="button" class="quiet" data-example>一键填示例（演示）</button>',
     '<p class="subtle">只填空着的，你写过的不会改。照片都是 AI 示意图。</p>',
     image ? '<h4>形象分析</h4>' + IMAGE_FIELDS.map(field => row(field, plan[field.id], true)).join('') : '',
@@ -289,7 +293,7 @@ function sheetForm(order, person) {
     '<details><summary>再补几句（选填）</summary>' + optional.map(field => row(field, saved[field.id], false)).join(''),
     '<label class="image-sheet-row">' + esc(CARD_DETAIL.label) + '<textarea name="' + CARD_DETAIL.id + '" placeholder="' + esc(CARD_DETAIL.placeholder)
       + '" maxlength="' + CARD_DETAIL_MAX + '">' + esc(saved[CARD_DETAIL.id]) + '</textarea></label></details>',
-    '<button type="submit">保存形象卡片</button></fieldset></form>',
+    '<button type="submit" class="quiet">暂存卡片</button></fieldset></form>',
   ].join('');
 }
 
@@ -496,7 +500,7 @@ function bindSheet(form, ctx, index) {
       await ctx.save();
       ctx.render();
       focusOrder(current.id, '.sheet-form [type=submit]');
-      ctx.notify('形象卡片已保存，订单仍在服务中。');
+      ctx.notify('卡片已暂存，客户还看不到。');
     });
   };
 }

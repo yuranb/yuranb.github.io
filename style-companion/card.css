@@ -177,7 +177,8 @@
 
 /* 屏幕够宽时照片和短句并排，整张卡一屏看完。 */
 @media screen and (min-width: 720px) {
-  .image-sheet > .outfit-card { max-width: 720px; }
+  /* 居中的一张礼卡：留一圈白边，压一道细金线。 */
+  .image-sheet > .outfit-card { max-width: 744px; margin-inline: auto; padding: 12px; outline: 1px solid #b89b5e; outline-offset: -7px; }
   .outfit-card-image .outfit-look,
   .image-sheet .outfit-card-face:has(.outfit-card-art) {
     display: grid;
@@ -194,7 +195,7 @@
   .image-sheet .outfit-card-art { grid-area: 2 / 1; }
   .image-sheet .outfit-card-colors { grid-area: 3 / 1; }
   .image-sheet .outfit-card-face:has(.outfit-card-art) .outfit-card-text,
-  .outfit-card-image .outfit-look .outfit-card-text { grid-area: 2 / 2 / 4 / 3; align-self: center; padding: 16px 28px; }
+  .outfit-card-image .outfit-look .outfit-card-text { grid-area: 2 / 2 / 4 / 3; align-self: start; padding: 20px 28px; }
 }
 
 @media print {

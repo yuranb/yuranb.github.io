@@ -96,6 +96,21 @@ test('the note sits next to the reason field, escaped and without body details',
   assert.match(html, /sheet-asked.*?<\/p><label class="image-sheet-row">为什么适合你 \*/);
 });
 
+test('the stylist is told when the customer sees the card, and declining looks apart from accepting', () => {
+  const order = {
+    id: 'x', stylistId: 's1', status: '服务中', date: '2099-01-01', start: 10, hours: 1, mall: '天河城', endedAt: null, note: '旧订单', refund: 0,
+    brief: brief({ services: ['outfit'] }), money: { paid: 20000, stylist: 15000, platform: 5000 },
+    settlement: { refund: 0, stylist: 15000, platform: 5000 }, complaints: [], reviews: {},
+  };
+  const show = (role, patch) => orderCard({ state: freshState(), role }, { ...order, ...patch });
+  const desk = show('stylist');
+  assert.match(desk, /暂存卡片<\/button>/);
+  assert.match(desk, /结束后，客户就能看到。<\/p><div class="actions"><button data-action="end">保存并结束<\/button>/);
+  assert.doesNotMatch(show('customer'), /暂存|保存并结束/);
+  assert.match(show('stylist', { brief: undefined }), /data-action="end">结束服务</, '没有卡片的旧单不提保存');
+  assert.match(show('stylist', { status: '待接单' }), /<button data-action="accept">接单<.*class="quiet reject" data-action="reject">/);
+});
+
 test('an old one-line summary is still shown as written', () => {
   const b = brief({ services: ['analysis'], occasion: 'daily' });
   assert.match(renderSheet({ brief: b, hours: 2, sheet: { summary: '以前写的话。' }, endedAt: 1 }, 'customer'), /为什么适合你<\/small> 以前写的话。/);
