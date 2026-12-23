@@ -561,18 +561,6 @@ def scarf(color='#a81f28', seed=69, stripe=None, plaid=None):
     return p
 
 
-def socks(color='#c4242b', seed=71, band='#ffffff'):
-    p = Piece((-210, -240, 210, 240), 900, seed, warp=3)
-    for x, y, r in ((66, -16, 7), (-54, 14, -4)):
-        p.place(x, y, r)
-        q = [(-50, -200, 1), (50, -200, 1), (54, -60), (56, 60), (52, 130), (20, 178), (-60, 196), (-126, 190), (-138, 150), (-112, 118), (-66, 92), (-50, 40), (-52, -80)]
-        p.part(q, color, 'knit', puff=(34, 24), rumple=1.8, grain=.62, folds=[([(-40, 40), (0, 70), (46, 60)], 20, 7), ([(-44, 0), (0, 22), (48, 10)], 18, 6)])
-        p.part([(-54, -214, 1), (54, -214, 1), (54, -142, 1), (-53, -142, 1)], color, 'rib', puff=(12, 9), rumple=.7, grain=.55, drop=.3, dropsize=4)
-        for yy in (-186, -166):
-            p.stroke([(-53, yy), (53, yy)], 8, band, 'cotton', drop=0, puff=(3, 1))
-    return p
-
-
 def belt(color='#3a2418', seed=73, hw=GOLD):
     p = Piece((-180, -180, 180, 180), 800, seed, warp=1.5)
     c = []
@@ -669,11 +657,85 @@ def swatches(seed=83, colors=('#e9d9bd', '#c69a66', '#9b2c2f', '#1f5a49', '#2b3a
     return p
 
 
+def tang(color='#2f4652', seed=85, knot='#d8b98a', lining='#c9b48c'):
+    """新中式：立领、对襟、盘扣。"""
+    p = Piece((-400, -80, 400, 740), 1080, seed)
+    top(p, color, 'wool', nw=70, nd=44, L=670, sw=206, sd=42, bw=214, hw=222, out=118, sl=606, cw=104, open_front=True, vx=-2, vd=52, fold=9, rumple=2.2, wide=1.2, inner=lining, cuff=(44, lining, 'cotton', None))
+    p.seam([(-2, 60), (-2, 678)], 2.4, .42)
+    for s in (-1, 1):
+        half = [(3, 58, 1), (40, 42), (74, 4, 1), (73, -20), (66, -31), (42, -6), (6, 12, 1)]
+        p.part(half if s > 0 else flip(half), color, 'wool', puff=(10, 8), rumple=.5, drop=.42, dropsize=6)
+        p.seam([(s * 8, 22), (s * 40, 2), (s * 66, -22)], 1.6, .1, knot)
+        p.part([(s * 70, 470, 1), (s * 178, 466, 1), (s * 182, 606, 1), (s * 74, 612, 1)], color, 'wool', puff=(8, 5), rumple=.9, drop=.34, dropsize=5)
+        p.seam([(s * 76, 486), (s * 176, 482)], 1.6, .14)
+    for y in (76, 190, 304, 418, 532):
+        for s in (-1, 1):
+            p.stroke([(s * 10, y - 3), (s * 40, y - 5), (s * 66, y - 1)], 7.5, knot, 'satin', drop=.5, dropsize=4)
+            p.stroke([(s * 10, y + 5), (s * 40, y + 5), (s * 66, y + 3)], 7.5, knot, 'satin', drop=.5, dropsize=4)
+            p.disc(s * 70, y + 1, 7, knot, 'satin')
+        p.disc(0, y + 1, 11, knot, 'satin', drop=.55)
+    return p
+
+
+def shorts(color='#b58d5d', seed=87):
+    ww, hip, L = 130, 178, 440
+    p = Piece((-260, -40, 260, L + 40), 900, seed)
+    p.part(mirror([(0, -12), (ww * .7, -10), (ww, 2, 1), (ww * .7, 26), (0, 34)]), shade(color, .6), 'cotton', puff=(6, -3), rumple=.4, drop=0)
+    for s in (-1, 1):
+        leg = [(-7, 14, 1), (ww * .5, 10), (ww, 4, 1), (hip - 8, 120), (hip + 4, 230), (hip + 24, L, 1), (108, L + 10), (14, L + 6, 1), (8, 300), (-9, 252, 1)]
+        F = [([(8, 250), (74, 226), (156, 236)], 30, 9), ([(14, 284), (84, 300), (160, 350)], 36, 8), ([(66, 330), (78, 390), (70, L)], 44, 8), ([(130, 280), (150, 360), (150, L)], 40, 7)]
+        fl = lambda q: q if s > 0 else flip(q)
+        p.part(fl(leg), color, 'cotton', puff=(30, 13), folds=[(fl(q), w, a) for q, w, a in F], rumple=2.8, rscale=(34, 70), drop=.5, dropsize=8)
+        p.seam(fl([(ww * .62, 34), (ww * .8, 92), (hip - 12, 122)]), 3, .36, shade(color, 1.4))
+        p.seam(fl([(16, L - 26), (108, L - 22), (hip + 20, L - 32)]), 1.6, .14, shade(color, .7))
+        p.seam(fl([(40, 44), (46, 110), (44, 160)]), 2.6, .3)
+    p.part(mirror([(0, 2), (ww * .6, 0), (ww, -8, 1), (ww + 2, 30, 1), (ww * .6, 38), (0, 40)]), color, 'cotton', puff=(10, 6), rumple=.8, drop=.36, dropsize=5)
+    for s in (-1, 1):
+        p.stroke([(s * 5, 22), (s * 20, 70), (s * 14, 128 + 10 * s)], 7, '#f3f1ec', 'canvas', drop=.5, dropsize=4)
+    p.stroke([(-20, 14), (0, 24), (20, 14)], 7, '#f3f1ec', 'canvas', drop=.4, dropsize=3)
+    return p
+
+
+def sandals(color='#6d3c20', seed=89, foot='#c79f70', hw=GOLD):
+    """两条宽带的平底凉鞋，男女都能穿。"""
+    p = Piece((-220, -252, 220, 252), 880, seed, warp=1.2)
+    for s, x, r in ((-1, -102, -5), (1, 104, 7)):
+        p.place(x, 0 if s < 0 else -4, r, 1, s < 0)
+        so = [(10, -230), (58, -206), (80, -136), (74, -40), (56, 60), (62, 150), (46, 212), (0, 228), (-46, 212), (-60, 150), (-56, 60), (-74, -50), (-72, -146), (-40, -210)]
+        p.part(so, '#3a2a1e', 'plain', puff=(10, 12), rumple=0, drop=.5)
+        p.part([(x * .95, y * .965) for x, y in so], foot, 'suede', puff=(26, 14), rumple=.8, drop=.1, folds=[([(-30, 110), (0, 160), (30, 110)], 50, -8), ([(-34, -120), (4, -150), (40, -120)], 60, -7)])
+        for y, bx in ((-112, 84), (-6, 74)):
+            p.part([(-bx, y - 26, 1), (0, y - 40), (bx, y - 30, 1), (bx + 1, y + 24, 1), (0, y + 16), (-bx, y + 28, 1)], color, 'leather', puff=(24, 24), rumple=.6, drop=.6, dropsize=8)
+            p.seam([(-bx + 6, y - 18), (0, y - 31), (bx - 6, y - 21)], 1.4, .12, shade(color, 1.35))
+            p.seam([(-bx + 6, y + 20), (0, y + 8), (bx - 6, y + 16)], 1.4, .12, shade(color, 1.35))
+            p.stroke([(30, y - 32, 1), (58, y - 30, 1), (58, y + 18, 1), (30, y + 16, 1)], 5.5, hw, 'metal', closed=True, drop=.5, dropsize=4)
+    return p
+
+
+def sunhat(color='#dcc08c', seed=91, ribbon='#2a2629'):
+    """草编宽檐帽，从正上方看。"""
+    p = Piece((-250, -220, 250, 220), 900, seed, warp=3)
+
+    def braid(cy, sq):
+        def f(pc):
+            x, y = pc.xx / pc.k + pc.org[0], pc.yy / pc.k + pc.org[1] - cy
+            r = np.hypot(x, y / sq)
+            a = np.arctan2(y / sq, x)
+            return 2.6 * np.abs(np.sin(np.pi * r / 13)) + 1.0 * np.sin(a * 90 + np.floor(r / 13) * np.pi)
+        return f
+    ring = lambda rx, ry, cy, n=22, wob=0: [((rx + wob * math.sin(3 * a)) * math.cos(a), cy + (ry + wob * math.cos(2 * a)) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+    p.part(ring(232, 188, 6, wob=5), color, 'plain', puff=(60, 16), rumple=1.6, field=braid(6, .82), folds=[([(-200, 60), (-150, 120), (-60, 160)], 60, 9), ([(120, 140), (190, 80), (212, 10)], 60, 9)])
+    p.stroke(ring(228, 184, 6, wob=5), 9, shade(color, .84), 'canvas', closed=True, drop=.2, dropsize=3)
+    p.part(ring(124, 104, -8), ribbon, 'canvas', puff=(20, 26), rumple=.6, drop=.6, dropsize=14)
+    p.part(ring(112, 92, -16), color, 'plain', puff=(70, 44), rumple=1.2, field=braid(-16, .82), drop=.4, dropsize=5, folds=[([(-40, -40), (0, -14), (44, -38)], 46, -9)])
+    return p
+
+
 ALL = {
     # 日常
     'denim': (denim, {}, 640), 'tee-stripe': (tee, {'stripe': '#24456e'}, 620), 'tee': (tee, {}, 620),
     'pants-cream': (trousers, {'color': '#f0e7d6', 'knee': 100, 'hem': 104, 'spread': 108}, 640), 'chino': (trousers, {'color': '#b58d5d', 'seed': 32}, 640),
-    'sneaker': (sneaker, {}, 480), 'cap': (cap, {'color': '#2f6b52'}, 380), 'tote': (tote, {'band': '#c4442c'}, 520), 'socks': (socks, {'color': '#e9e4d8', 'band': '#2f6b52'}, 380),
+    'sneaker': (sneaker, {}, 480), 'cap': (cap, {'color': '#2f6b52'}, 380), 'tote': (tote, {'band': '#c4442c'}, 520),
     # 通勤
     'blazer-camel': (blazer, {}, 640), 'blazer-navy': (blazer, {'color': '#26344f', 'lining': '#8d9ab3', 'button': '#c2a878', 'seed': 14}, 640),
     'shirt': (shirt, {}, 640), 'shirt-white': (shirt, {'color': '#f5f4f0', 'seed': 6}, 640), 'pants-char': (trousers, {'color': '#3b3c42', 'kind': 'wool', 'knee': 98, 'hem': 100, 'spread': 106, 'seed': 34, 'button': '#222222'}, 640),
@@ -690,6 +752,8 @@ ALL = {
     # 约会
     'cardigan': (cardigan, {}, 600), 'satin': (satin, {}, 640), 'mary': (maryjane, {}, 430), 'minibag': (minibag, {}, 430), 'overshirt': (overshirt, {}, 620),
     'watch': (watch, {}, 360), 'necklace': (necklace, {}, 330), 'earrings': (earrings, {}, 260),
+    # 热天、新中式
+    'tang': (tang, {}, 640), 'shorts': (shorts, {}, 480), 'sandals': (sandals, {}, 440), 'sunhat': (sunhat, {}, 460),
     # 服务
     'comb': (comb, {}, 380), 'swatches': (swatches, {}, 420),
 }
