@@ -41,31 +41,6 @@ function homeChoices() {
 const controls = (form, name) => [...form.elements].filter(input => input.name === name);
 const checkedServices = form => [...form.querySelectorAll('[name=services]')].filter(input => input.checked).map(input => input.value);
 
-// 付款前还差哪一项，按表单从上往下的顺序给第一个。都齐了返回空。
-export function bookingGap(form, slotReady) {
-  const { occasion, note, adult } = form.elements;
-  if (!slotReady) return 'start';
-  if (!occasion.value) return 'occasion';
-  if (!checkedServices(form).length) return 'services';
-  if (note.required && isBlank(note.value)) return 'note';
-  return adult.checked ? '' : 'adult';
-}
-
-// 带到缺的那一项，再让浏览器在旁边说明。
-function goToGap(form, name) {
-  const target = name === 'start' ? null : controls(form, name)[0];
-  if (!target) {
-    const slots = $('#slots');
-    slots.scrollIntoView({ behavior: 'instant', block: 'center' });
-    (slots.querySelector('input:checked') || slots.querySelector('input:enabled') || form.elements.date).focus({ preventScroll: true });
-    return;
-  }
-  if (name === 'note') $('#more').open = true;
-  (target.closest('label, fieldset') || target).scrollIntoView({ behavior: 'instant', block: 'center' });
-  target.focus({ preventScroll: true });
-  target.reportValidity();
-}
-
 export function detail(ctx, id) {
   const index = ctx.state.stylists.findIndex(entry => entry.id === id);
   const person = index >= 0 ? ctx.state.stylists[index] : null;
@@ -317,6 +292,31 @@ export function detail(ctx, id) {
       syncButtons();
     });
   };
+}
+
+// 付款前还差哪一项，按表单从上往下的顺序给第一个。都齐了返回空。
+export function bookingGap(form, slotReady) {
+  const { occasion, note, adult } = form.elements;
+  if (!slotReady) return 'start';
+  if (!occasion.value) return 'occasion';
+  if (!checkedServices(form).length) return 'services';
+  if (note.required && isBlank(note.value)) return 'note';
+  return adult.checked ? '' : 'adult';
+}
+
+// 带到缺的那一项，再让浏览器在旁边说明。
+function goToGap(form, name) {
+  const target = name === 'start' ? null : controls(form, name)[0];
+  if (!target) {
+    const slots = $('#slots');
+    slots.scrollIntoView({ behavior: 'instant', block: 'center' });
+    (slots.querySelector('input:checked') || slots.querySelector('input:enabled') || form.elements.date).focus({ preventScroll: true });
+    return;
+  }
+  if (name === 'note') $('#more').open = true;
+  (target.closest('label, fieldset') || target).scrollIntoView({ behavior: 'instant', block: 'center' });
+  target.focus({ preventScroll: true });
+  target.reportValidity();
 }
 
 export function updateSlots(slots, selection, person, orders, date, hours, now) {
