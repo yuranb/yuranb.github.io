@@ -1,4 +1,4 @@
-import { CONFIG, seedStylists, SCENES } from '../../config.mjs';
+import { CONFIG, seedStylists, SCENES } from '../config.mjs';
 import { price } from '../../rules.mjs';
 import {
   OCCASIONS, SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, GENDERS, AGE_RANGES,
