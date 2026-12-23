@@ -8,6 +8,7 @@ import { mergeStates, writeSingleTab } from './sync.mjs';
 import { book, transition, complain, adjudicate, REPORT_REASONS, RESOLVED } from './rules.mjs';
 import { OUTFIT_PHOTOS } from './outfit-photos.mjs';
 import { orderCard } from './orders.mjs';
+import { whyForYou } from './card-example.mjs';
 
 const brief = (patch = {}) => ({
   occasion: 'travel', services: ['outfit'], gender: '女', age: '18–24 岁', height: 162, weight: 50.5,
@@ -94,8 +95,8 @@ test('every selected service imposes exactly the corresponding short card requir
     }
   }
   const order = start(booking({ brief: brief({ services: PLANS[2].services }) }));
-  assert.throws(() => transition(order, 'end', 'stylist', 3), /搭配图.*一句话.*头发现在.*鞋包配饰/);
-  assert.throws(() => validateSheet({ look: { top: ['tee', 'white'] } }, order.brief, true), /一句话.*搭配图.*下装/);
+  assert.throws(() => transition(order, 'end', 'stylist', 3), /搭配图.*为什么适合你.*头发现在.*鞋包配饰/);
+  assert.throws(() => validateSheet({ look: { top: ['tee', 'white'] } }, order.brief, true), /为什么适合你.*搭配图.*下装/);
   assert.equal(load({ ...order, sheet: base }).recovered, false);
   assert.equal(load({ ...finish(order), sheet: base }).recovered, false);
   assert.equal(load({ ...booking(), sheet: base }).recovered, true);
@@ -129,7 +130,7 @@ test('all occasions and genders use the shared photo, its copy and colors, inclu
       const sheet = exampleSheet(b, photo.id);
       validateSheet(sheet, b, true);
       assert.equal(matchingPhoto(b, sheet.look), photo);
-      assert.equal(sheet.summary, photo.lines[0]);
+      assert.equal(sheet.summary, whyForYou(b, sheet.look, photo));
       assert.equal(sheet.extras, photo.lines[1]);
       const order = transition({ ...start(booking({ brief: b })), sheet }, 'end', 'stylist', 3);
       const html = renderSheet(load(order).state.orders[0], 'customer');
@@ -387,7 +388,7 @@ test('daily cardigan and jeans remain when changing one shoe color, and manual t
   const html = renderSheet({ brief: b, sheet, endedAt: 3 }, 'customer');
   assert.match(html, /开衫.*牛仔裤.*正红板鞋/);
   assert.doesNotMatch(html, /<script>|羽绒服/);
-  assert.match(renderSheet({ brief: brief({ services: ['analysis'] }), sheet: { summary: '一句话' }, endedAt: 1 }, 'customer'), /一句话/);
+  assert.match(renderSheet({ brief: brief({ services: ['analysis'] }), sheet: { summary: '旧的一句话' }, endedAt: 1 }, 'customer'), /为什么适合你<\/small> 旧的一句话/);
 });
 
 test('legacy end without a delivered card keeps both orders, including after confirmation and adjudication', () => {

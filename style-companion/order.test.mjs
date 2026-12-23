@@ -48,7 +48,7 @@ test('a 3 hour analysis order cannot end until colors, cut and a different secon
   assert.throws(() => validateDelivery({ ...order, imagePlan: { ...order.imagePlan, secondLook: order.sheet.look } }), /和第一套一样/);
   const empty = { ...order, sheet: undefined, imagePlan: undefined };
   assert.throws(() => validateDelivery(empty), error => error.field === 'colors'
-    && /颜色.*版型.*搭配图.*一句话.*第二套/.test(error.message));
+    && /颜色.*版型.*搭配图.*为什么适合你.*第二套/.test(error.message));
 });
 
 test('1 and 2 hour orders, and 3 hour orders without analysis, keep the existing card', () => {
@@ -520,7 +520,7 @@ test('invisible characters do not count as an answer, but stored text is kept as
   const imagePlan = { ...order.imagePlan, colors: '\u2060', cut: '\u200b' };
   assert.throws(() => transition({ ...order, imagePlan }, 'end', 'stylist', 3),
     error => error.missing.map(gap => gap.id).join() === 'colors,cut');
-  assert.throws(() => validateDelivery({ ...order, sheet: { ...order.sheet, summary: '\u200d' } }), /一句话/);
+  assert.throws(() => validateDelivery({ ...order, sheet: { ...order.sheet, summary: '\u200d' } }), /为什么适合你/);
   const kept = { ...order, imagePlan: { ...order.imagePlan, colors: '雾\u200b蓝' } };
   assert.equal(transition(kept, 'end', 'stylist', 3).imagePlan.colors, '雾\u200b蓝');
   assert.throws(() => booking({ occasion: 'other', note: '\u200b' }), /补充说明/);

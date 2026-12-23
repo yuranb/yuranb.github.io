@@ -110,7 +110,8 @@ test('empty lines are left out', () => {
   const html = renderCard({ title: '一件外套', card: { summary: '先买外套。', hairNow: '  ', next: '' }, look: BASE });
   assert.ok(html.includes('先买外套。'));
   for (const { id, label } of CARD_FIELDS.slice(1)) assert.ok(!html.includes(label), id);
-  assert.doesNotMatch(html, /<dl>|<small>/);
+  assert.doesNotMatch(html, /<dl>/);
+  assert.equal(html.match(/<small>/g).length, 1, '只剩“为什么适合你”这一个小标题');
 });
 
 test('card escapes every text field and survives bad input', () => {
