@@ -48,7 +48,6 @@ p { text-wrap: pretty; } .small { font-size: 14px; color: var(--soft); }
 .letter h2 { font-size: min(16.4vw, 27svh); line-height: 1.04; grid-column: 1 / -1; margin-left: -.04em; } .letter h2 b { display: inline-block; margin-left: 1.35em; color: var(--ox); }
 .letter-body { font-size: 20px; line-height: 1.85; max-width: 27em; align-self: end; } .letter-body p + p { margin-top: .8em; font-weight: 600; }
 .toc { align-self: end; } .toc a { display: flex; align-items: center; min-height: 48px; border-top: 1px solid var(--line); text-decoration: none; font-size: 18px; transition: color .2s, padding .3s; } .toc a:hover { color: var(--ox); padding-left: 12px; }
-.toc .num { width: 68px; font-size: 30px; }
 
 /* 从头到脚 */
 .body-sec { background: #dfe4e5; padding: 12vh var(--edge) 14vh; position: relative; }
@@ -128,7 +127,7 @@ p { text-wrap: pretty; } .small { font-size: 14px; color: var(--soft); }
 .pair-look { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: baseline; width: 100%; min-height: 72px; padding: 14px 0; text-align: left; border-top: 1px solid var(--line); font: 200 clamp(23px, 2.3vw, 36px)/1.35 var(--song); } .pair-look:last-child { border-bottom: 1px solid var(--line); } .pair-look small { font: 400 16px/1.5 var(--sans); } .pair-look span span { display: inline-block; }
 .pair-look:hover { color: var(--ox); } .pair-look[aria-pressed=true] { font-weight: 900; } .pair-look[aria-pressed=true] small { font-weight: 600; box-shadow: inset 0 -2px var(--ox); justify-self: start; }
 .pair-shot { position: relative; margin: 0; background: #ece4dc; } .pair-shot img { width: 100%; height: auto; aspect-ratio: 5 / 6; object-fit: cover; animation: hang .5s; } .pair-shot figcaption { position: absolute; right: 0; bottom: 0; background: #ece4dc; padding: 12px 6px; }
-.plan .plan-go { grid-column: 1 / -1; } .plan-go { display: flex; align-items: center; justify-content: flex-end; gap: 28px; padding-top: 26px; font-size: 18px; } .plan-go[hidden] { display: none; }
+.plan .plan-go { grid-column: 1 / -1; } .hours > .plan-go { justify-content: space-between; margin-top: 5vh; padding: 22px 0 0; border-top: 1px solid var(--ink); font-weight: 600; } .plan-go { display: flex; align-items: center; justify-content: flex-end; gap: 28px; padding-top: 26px; font-size: 18px; } .plan-go[hidden] { display: none; }
 .hours > .small { margin-top: 26px; } .day { margin-top: 13vh; } .day h3 { font: 200 clamp(32px, 4vw, 60px)/1.2 var(--song); margin-bottom: 30px; } .day ol { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink); }
 .day li { padding: 22px 28px 0 0; position: relative; } .day li::before { content: ""; position: absolute; top: -6px; left: 0; width: 11px; height: 11px; background: var(--ox); } .day h4 { font: 900 23px/1.35 var(--song); margin-bottom: 6px; } .day p { font-size: 16px; }
 

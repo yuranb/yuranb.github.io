@@ -5,7 +5,7 @@ import { HEAD_TO_TOE_SRC, OUTFIT_PHOTOS } from '../../outfit-photos.mjs';
 import { planChoice } from '../../plan-choice.mjs';
 import { bookingUrl, readHandoff } from '../../handoff.mjs?v=5';
 import { CLIMATES, buildLook, inkOn } from './looks.mjs';
-import { carry, forget, restore } from './carry.mjs';
+import { LIMITS, carry, forget, nudged, restore, tape } from './carry.mjs';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -48,8 +48,10 @@ const STOPS = {
     $('cam-tags').replaceChildren(...now.tags.map(([text]) => el('span', { textContent: text }))); aim();
   };
   const watch = new IntersectionObserver(entries => { for (const e of entries) if (e.isIntersecting) go(e.target.dataset.id); }, { rootMargin: matchMedia('(max-width: 599px)').matches ? '-72% 0px -26%' : '-50% 0px -49%' });
+  // 首页还没选时长，直接说选哪档就有。
+  const DESC = { analysis: '选 3 小时那档，搭配师会给你颜色和版型建议，再搭两套。' };
   for (const service of SERVICES) {
-    const item = el('li', { className: 'stop' }, el('h3', { textContent: service.label }), el('p', { textContent: service.desc }));
+    const item = el('li', { className: 'stop' }, el('h3', { textContent: service.label }), el('p', { textContent: DESC[service.id] || service.desc }));
     item.dataset.id = service.id; items.push(item); $('services').append(item); watch.observe(item);
   }
   go('analysis'); new ResizeObserver(aim).observe(cam);
@@ -136,9 +138,9 @@ function open(id, focus) {
   } else {
     const value = answers[id] ?? field.start;
     const out = el('output', { className: 'num', textContent: value });
-    const input = el('input', { type: 'range', min: Math.min(field.min, value), max: Math.max(field.max, value), step: Number.isInteger(value) ? 1 : .1, value, 'aria-label': field.ask, 'aria-valuetext': value + field.unit });
+    const input = el('input', { type: 'range', ...tape(field, value), value, 'aria-label': field.ask, 'aria-valuetext': value + field.unit });
     input.oninput = () => { out.textContent = input.value; input.setAttribute('aria-valuetext', input.value + field.unit); answers[id] = Number(input.value); touched.add(id); last = id; keep(); update(); };
-    const nudge = by => { input.value = Number(input.value) + by; input.oninput(); };
+    const nudge = by => { const to = nudged(id, Number(input.value), by); if (to < input.min || to > input.max) Object.assign(input, { min: LIMITS[id][0], max: LIMITS[id][1] }); input.value = to; input.oninput(); };
     tray.append(el('div', { className: 'tape' },
       el('p', { className: 'tape-num' }, out, field.unit), el('div', { className: 'tape-row' },
         el('button', { type: 'button', className: 'step', textContent: '−', 'aria-label': '减一', onclick: () => nudge(-1) }), input,
@@ -228,8 +230,10 @@ $('reset').onclick = () => {
 };
 $('card').classList.add('proofing');
 function resume() {
-  Object.assign(answers, restore(readHandoff().data));
-  open(FIELDS.find(f => f.must && !answers[f.id])?.id || (Object.keys(answers).length ? null : 'occasion')); update();
+  const { data } = readHandoff(); Object.assign(answers, restore(data));
+  // 旅行的备注改得看不出冷热了，就再问一次。
+  const unsure = data.occasion === 'travel' && data.note && !answers.climate && 'climate';
+  open(FIELDS.find(f => f.must && !answers[f.id])?.id || unsure || (Object.keys(answers).length ? null : 'occasion')); update();
 }
 resume();
 
@@ -283,10 +287,10 @@ function choose(id) {
 choose(answers.occasion?.scene || 'all'); addEventListener('resize', () => { if (!$('who-art').src) { staged = ''; stage(picked); } });
 
 /* 时长、流程：先看你要解决什么，再看几小时、多少钱 */
-const NEED = { focus: ['只差', '一件外套'], full: ['想', '从头到脚', '配齐'], image: ['想弄清自己', '适合什么'] };
+const NEED = { focus: ['只挑', '一两件'], full: ['想', '整套配齐'], image: ['想弄清自己', '适合什么'] };
 for (const item of PLANS) $('plans').append(el('li', { className: 'plan' },
   el('h3', {}, ...(NEED[item.id] || [item.title]).map((text, i) => i === 1 ? el('b', { textContent: text }) : text)),
-  el('p', { className: 'plan-text' }, el('b', { textContent: item.title }), item.text),
+  el('p', { className: 'plan-text' }, item.title === (NEED[item.id] || [item.title]).join('') ? null : el('b', { textContent: item.title }), item.text.replace('下面可以改', '预约时可以改')),
   el('div', { className: 'plan-price' }, el('span', { className: 'num', textContent: yuan(item.hours) }),
     el('button', { type: 'button', className: 'plan-pick', 'data-plan': item.id, onclick: () => pickPlan(item) }))));
 /* 3 小时那档给两套。两张示意图摆在一起说清各自什么时候穿，点哪套看哪套 */
@@ -307,8 +311,10 @@ function showPlan() {
     button.setAttribute('aria-pressed', String(on)); button.textContent = (on ? '已选 ' : '选 ') + hours + ' 小时'; button.closest('.plan').classList.toggle('on', on);
   }
   // 选了哪档，“去选搭配师”就跟在哪档下面，不用翻过示例图去找。
-  $('plans').querySelector('.plan.on .plan-price')?.after($('plan-go'));
-  $('plan-go').hidden = !plan; if (plan) $('plan-picked').textContent = `${plan.hours} 小时，${yuan(plan.hours)}。${plan.id ? '预约页会替你选好。' : '服务按你在预约页勾的。'}`;
+  // 三档以外的时长不属于哪一档，单独放在列表上面。
+  const row = $('plans').querySelector('.plan.on .plan-price');
+  if (row) row.after($('plan-go')); else $('plans').before($('plan-go'));
+  $('plan-go').hidden = !plan; if (plan) $('plan-picked').textContent = plan.id ? `${plan.hours} 小时，${yuan(plan.hours)}。预约页会替你选好。` : `已选自定义 · ${plan.hours} 小时 · ${yuan(plan.hours)}`;
 }
 // 预约页可以选到三档以外，那时没有 id，只有时长。
 const chosenPlan = () => { const now = planChoice.get(); return now && (PLANS.find(p => p.id === now.plan) || { hours: now.hours }); };

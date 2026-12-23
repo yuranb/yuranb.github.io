@@ -5,7 +5,7 @@ import { OCCASIONS } from '../../service-content.mjs';
 import { planChoice } from '../../plan-choice.mjs';
 import { bookingUrl, readHandoff, rememberEdit, saveHandoff } from '../../handoff.mjs?v=5';
 import { samplePhotos } from '../../brief.mjs';
-import { carry, forget, restore, toHandoff } from './carry.mjs';
+import { carry, forget, restore, toHandoff, nudged, tape } from './carry.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const occasion = id => OCCASIONS.find(item => item.id === id);
@@ -71,10 +71,55 @@ test('首页显示预约页最后的选择，再改回和当初一样的值也�
   assert.equal(planChoice.get().hours, 1);
 });
 
-test('客户自己写的补充说明不会被冷热那句盖掉', () => {
-  fresh(); carry(travel, null, all); rememberEdit('note', '膝盖不好，少走路');
+test('备注后面补了话，冷热照样认得，换冷热只换开头那句', () => {
+  const lead = { 冷: '去的地方冷。', 热: '热天旅行。' };
+  for (const [from, to] of [['冷', '热'], ['热', '冷']]) {
+    fresh(); carry({ ...travel, climate: from }, null, all); rememberEdit('note', lead[from] + '要走一整天。');
+    const back = restore(readHandoff().data);
+    assert.equal(back.climate, from);
+    carry(back, null, new Set(['height']));
+    assert.equal(readHandoff().data.note, lead[from] + '要走一整天。');
+    carry({ ...back, climate: to }, null, new Set(['climate']));
+    const { data, edited } = readHandoff();
+    assert.equal(data.note, lead[to] + '要走一整天。');
+    assert.ok(edited.includes('note'), '客户补充的话不能算带入内容，否则会被一键清掉');
+    assert.equal(restore(data).climate, to);
+    assert.equal(samplePhotos({ occasion: 'travel', gender: '女', note: data.note })[0].id.endsWith('-warm'), to === '热');
+    carry({ ...back, occasion: occasion('date'), climate: undefined }, null, new Set(['occasion', 'climate']));
+    assert.equal(readHandoff().data.note, '要走一整天。');
+  }
+});
+
+test('整段改成客户自己的话，选冷热时一个字不少，太长就不加', () => {
+  fresh(); carry(travel, null, all); rememberEdit('note', '膝盖不好，说过热天旅行。');
+  assert.equal(restore(readHandoff().data).climate, undefined);
   carry({ ...travel, climate: '热' }, null, new Set(['climate']));
-  assert.equal(readHandoff().data.note, '膝盖不好，少走路');
+  assert.equal(readHandoff().data.note, '热天旅行。膝盖不好，说过热天旅行。');
+  const long = '走'.repeat(498); rememberEdit('note', long);
+  carry({ ...travel, climate: '热' }, null, new Set(['climate']));
+  assert.equal(readHandoff().data.note, long);
+});
+
+test('冷热那句后面没句号、接逗号都认得；改得看不出来就当没答', () => {
+  const at = note => restore({ occasion: 'travel', note }).climate;
+  for (const [note, climate] of [['热天旅行', '热'], ['热天旅行要走一整天', '热'], ['去的地方冷，风大', '冷'], ['冷天旅行。风大', '冷'], ['去的地方冷不冷还不知道', undefined], ['那边挺热的。', undefined], ['说过热天旅行。', undefined]]) assert.equal(at(note), climate, note);
+  for (const [note, next] of [['热天旅行要走一整天', '去的地方冷。要走一整天'], ['热天旅行，要走一整天', '去的地方冷，要走一整天'], ['冷天旅行。风大', '去的地方冷。风大'], ['那边挺热的。', '去的地方冷。那边挺热的。']]) {
+    fresh(); carry(travel, null, all); rememberEdit('note', note);
+    carry({ ...travel, climate: '冷' }, null, new Set(['climate']));
+    assert.equal(readHandoff().data.note, next);
+  }
+});
+
+test('预约页填的身高体重，回首页微调不会跳成别的数', () => {
+  const height = { id: 'height', min: 140, max: 200 }, weight = { id: 'weight', min: 35, max: 130 };
+  for (const [field, value] of [[height, 120], [height, 139], [height, 168], [height, 220], [weight, 30], [weight, 30.5], [weight, 57.3], [weight, 130.1], [weight, 200]]) {
+    const { min, max, step } = tape(field, value), steps = (value - min) / step;
+    assert.ok(value >= min && value <= max && Math.abs(steps - Math.round(steps)) < 1e-6, `${field.id} ${value} 落在滑杆的格子上`);
+  }
+  for (const [id, value, by, want] of [['weight', 32.3, -1, 31.3], ['weight', 130, 1, 131], ['weight', 30.5, -1, 30.5], ['weight', 199.5, 1, 199.5], ['height', 140, -1, 139], ['height', 220, 1, 220]]) {
+    assert.equal(nudged(id, value, by), want);
+    fresh(); carry({ [id]: want }, null, new Set([id])); assert.equal(readHandoff().data[id], want);
+  }
 });
 
 test('选好的时长和服务一起带，清空资料时留着', () => {
