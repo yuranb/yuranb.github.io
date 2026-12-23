@@ -6,7 +6,7 @@ import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { PLANS, SAMPLE_CARDS, SERVICES } from './service-content.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
 import { PLAN_STORAGE_KEY, createPlanChoice, parseChoice, planChoice } from './plan-choice.mjs';
-import { FILTERS_STORAGE_KEY, bindHomeSession, countText, directoryPrice, emptyMarkup, emptyText, findStylists, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
+import { FILTERS_STORAGE_KEY, bindHomeSession, countText, directoryPrice, emptyMarkup, emptyText, findStylists, fitsHours, loadFirstCovers, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
 import { FULL_SAMPLE, renderSampleCardsMarkup, renderServiceOverviewMarkup } from './service-showcase.mjs';
 import { renderHeroMarkup } from './hero.mjs';
 import { STYLIST_COPY, sceneReason } from './stylist-copy.mjs';
@@ -484,6 +484,19 @@ test('each stylist card has its own fabric, weave, mark and three colors, with a
   });
   // 筛选后排第一位，小印记也还是自己的编号。
   assert.match(stylistCard(seedStylists[4], 0, 'travel'), /05 · 岚/);
+});
+
+test('the first two covers download right after the hero photo, the rest wait until you scroll', () => {
+  const covers = [0, 1, 2].map(() => ({ loading: 'lazy' }));
+  const loading = () => covers.map(cover => cover.loading);
+  let arrive;
+  loadFirstCovers({ complete: false, addEventListener: (type, run) => { assert.equal(type, 'load'); arrive = run; } }, () => covers);
+  assert.deepEqual(loading(), ['lazy', 'lazy', 'lazy'], '不和首屏图抢');
+  arrive();
+  assert.deepEqual(loading(), ['eager', 'eager', 'lazy']);
+  const again = [{ loading: 'lazy' }];
+  loadFirstCovers({ complete: true }, () => again);
+  assert.equal(again[0].loading, 'eager');
 });
 
 test('filtering by any occasion gives every match a reason of its own', () => {
