@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AGE_RANGES, GENDERS, GOALS, GOODS_BUDGETS, OCCASIONS, SERVICES, STYLES } from '../../service-content.mjs';
+import { bookingAnswers } from './answers.mjs';
+import { PLANS, AGE_RANGES, GENDERS, GOALS, GOODS_BUDGETS, OCCASIONS, SERVICES, STYLES } from '../../service-content.mjs';
 import { cardLines, fitLine, measureIn, tipLine } from './advice.mjs';
 import { WINDOWS, piece } from './pieces.mjs';
 
@@ -32,10 +33,10 @@ test('card: at most three lines of 24 characters for every answer', () => {
     }
 });
 
-test('card: height and age change the advice, weight never does', () => {
+test('card: height changes the advice, age and weight never do', () => {
   const outfit = { fit: 'f', skirt: false };
   assert.equal(new Set(['150', '163', '180'].map(height => fitLine({ height }, outfit))).size, 3);
-  assert.equal(new Set(AGE_RANGES.map(age => fitLine({ age }, outfit))).size, AGE_RANGES.length);
+  for (const age of AGE_RANGES) assert.equal(fitLine({ age }, outfit), '');
   assert.notEqual(fitLine({ height: '172' }, { fit: 'f' }), fitLine({ height: '172' }, { fit: 'm' }));
   assert.deepEqual(cardLines(['一'], { weight: '45' }, 'weight', outfit), ['一']);
 });
@@ -43,6 +44,30 @@ test('card: height and age change the advice, weight never does', () => {
 test('measures: out of range or blank values are ignored', () => {
   for (const value of ['', '5', '119', '221', 'abc', undefined]) assert.equal(measureIn('height', value), null);
   for (const value of ['', '7', '29', '201']) assert.equal(measureIn('weight', value), null);
-  assert.equal(measureIn('height', '165.5'), 165.5);
+  assert.equal(measureIn('height', '165.5'), null);
+  assert.equal(measureIn('weight', '51.25'), null);
+  assert.equal(measureIn('weight', '5e1'), null);
+  assert.equal(measureIn('weight', '51.2'), 51.2);
   assert.equal(GENDERS.length, 3);
+});
+
+test('booking receives only customer answers, never the idle window or a guessed gender', () => {
+  assert.deepEqual(bookingAnswers({ occasion: '日常' }, false), {});
+  assert.deepEqual(bookingAnswers({ occasion: '上班通勤', gender: '其他', height: '162', weight: '47.5',
+    style: '休闲', goal: '好打理', age: AGE_RANGES[1], budget: GOODS_BUDGETS[1], service: '鞋子' }, true), {
+    occasion: 'commute', gender: '其他', height: '162', weight: '47.5', age: AGE_RANGES[1],
+    budget: GOODS_BUDGETS[1], styles: ['休闲'], goals: ['好打理'], hours: 1, services: ['shoes'],
+  });
+});
+
+test('durations carry the whole plan, including additional service requests', () => {
+  for (const { hours, services } of PLANS) {
+    assert.deepEqual(bookingAnswers({ hours: String(hours) }, false), { hours, services });
+    for (const service of SERVICES) {
+      const result = bookingAnswers({ hours, service: service.label }, false);
+      assert.equal(result.hours, hours);
+      assert.deepEqual(result.services, hours === 1 ? [service.id] : [...new Set([...services, service.id])]);
+    }
+  }
+  assert.deepEqual(bookingAnswers({ service: '全面形象分析' }, false), { hours: 3, services: PLANS[2].services });
 });
