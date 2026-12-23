@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>搭伴 · 广州陪逛搭配师｜这一期的封面，是你</title>
+<meta name="description" content="在广州，请一位搭配师陪你逛商场，从头到脚搭一遍。演示版，不产生真实交易，人物均为虚构。">
+<meta name="theme-color" content="#cbd2d4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23741420'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/song-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="magazine.css">
+<script type="module" src="magazine.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#cover">跳到“做我的封面”</a>
+
+<header class="bar" id="bar">
+  <a class="bar-name" href="#top">搭伴</a>
+  <p class="bar-note">演示版，不产生真实交易，人物均为虚构</p>
+  <a class="bar-book" href="../../index.html#home">去预约</a>
+</header>
+
+<main>
+<div class="turn" id="top">
+  <section class="front" aria-labelledby="mast">
+    <div class="front-sheet">
+      <h1 class="mast" id="mast"><span>搭</span><span>伴</span></h1>
+      <img class="front-coat" src="art/hero-coat.webp" width="1003" height="1801" alt="衣架上挂着一件酒红色长大衣，里面没有人（代码绘制的示意图）" fetchpriority="high">
+      <div class="front-line">
+        <p class="front-head"><span>这一期的封面，</span><span>是你。</span></p>
+        <p class="front-what"><span>在广州，请一位搭配师陪你逛商场，</span><span>从头到脚搭一遍。</span></p>
+      </div>
+      <div class="front-price">
+        <p class="price"><span class="num" data-yuan="1">¥200</span><span class="per">每小时<br>不含买衣服的钱</span></p>
+        <a class="btn" href="#cover">做我的封面</a>
+      </div>
+      <span class="front-shade" aria-hidden="true"></span>
+    </div>
+  </section>
+
+  <section class="letter" aria-labelledby="letter-h">
+    <h2 id="letter-h">不懂衣服，<br><b>没关系。</b></h2>
+    <div class="letter-body">
+      <p>你说要去哪、喜欢什么、打算花多少。见面那天，搭配师陪你在商场里走一圈，从头发说到鞋，每一件为什么合适，都讲清楚。</p>
+      <p>买不买，你决定。</p>
+    </div>
+    <nav class="toc" aria-label="本期目录">
+      <a href="#body"><span class="num">4</span>从头到脚看什么</a>
+      <a href="#hair"><span class="num">6</span>先别剪</a>
+      <a href="#cover"><span class="num">8</span>做你的封面</a>
+      <a href="#who"><span class="num">10</span>谁陪你逛</a>
+      <a href="#hours"><span class="num">12</span>一到三小时</a>
+      <a href="#rules"><span class="num">14</span>四条规矩</a>
+    </nav>
+  </section>
+</div>
+
+<section class="body-sec" id="body" aria-labelledby="body-h">
+  <h2 id="body-h"><span>从头</span><span>到脚</span></h2>
+  <div class="tour">
+    <figure class="cam" id="cam">
+      <img id="cam-img" alt="" width="900" height="1200" loading="lazy">
+      <div class="cam-tags" id="cam-tags" aria-hidden="true"></div>
+      <figcaption>AI 示意图</figcaption>
+    </figure>
+    <ol class="stops" id="services"></ol>
+  </div>
+</section>
+
+<section class="hair" id="hair" aria-labelledby="hair-h">
+  <svg class="strands" id="strands" aria-hidden="true" preserveAspectRatio="none"></svg>
+  <p class="brow" aria-hidden="true"><span>眉毛在这里</span></p>
+  <div class="hair-text">
+    <h2 id="hair-h">先别剪。</h2>
+    <div><p>有位男客人头发太短。搭配师没急着给他定发型，只说先留到眉毛的长度，留好了再约人设计。</p>
+    <p>该等的时候，我们会劝你等。</p></div>
+  </div>
+</section>
+
+<section class="maker" id="cover" aria-labelledby="maker-h">
+  <div class="maker-form">
+    <h2 id="maker-h">把空填上，<br>你就是封面。</h2>
+    <p class="sentence" id="sentence"></p>
+    <div class="rail" id="rail" aria-hidden="true"></div>
+    <div class="tray" id="tray"></div>
+    <div class="maker-go">
+      <button class="btn" type="button" id="print" disabled>先选场合和性别</button>
+      <button class="plain" type="button" id="reset" hidden>重新填</button>
+    </div>
+    <p class="small">只留在这一页，不保存、不上传，也不会发给搭配师。关掉就没了。</p>
+  </div>
+  <div class="maker-proof" id="proof">
+    <article class="card" id="card" aria-label="形象卡片">
+      <span class="crop" aria-hidden="true"></span>
+      <div class="card-in">
+        <figure class="shot" id="shot">
+          <img class="shot-base" id="shot-base" alt="" width="900" height="1200" hidden>
+          <p class="card-mast" id="card-mast" aria-hidden="true">封面</p>
+          <img class="shot-top" id="shot-top" alt="" aria-hidden="true" width="900" height="1200" hidden>
+          <img class="shot-coat" id="shot-coat" src="art/hero-coat.webp" alt="" width="1003" height="1801" loading="lazy">
+          <figcaption id="shot-note" hidden>AI 示意图</figcaption>
+        </figure>
+        <ul class="chips" id="chips" aria-label="三个颜色"></ul>
+        <div class="card-text">
+          <h3 id="card-h"></h3>
+          <dl id="lines"></dl>
+        </div>
+      </div>
+    </article>
+    <div class="swap" id="swap" role="group" aria-label="两套都可以看" hidden><button type="button">第一套</button><button type="button">第二套</button></div>
+    <div class="after" id="after" hidden>
+      <p id="after-text"></p>
+      <a class="btn" href="../../index.html#home">去预约</a>
+    </div>
+    <p class="sr" id="live" role="status"></p>
+  </div>
+</section>
+
+<section class="who" id="who" aria-labelledby="who-h">
+  <div class="who-top">
+    <h2 id="who-h">你是哪一种？</h2>
+    <div class="filter" id="filter" role="group" aria-label="按场合筛选搭配师"></div>
+  </div>
+  <div class="who-main">
+    <ul class="people" id="people"></ul>
+    <div class="who-stage" id="who-stage" aria-hidden="true"><img id="who-art" alt="" loading="lazy" width="900" height="1200"><span>AI 示意图</span></div>
+  </div>
+  <p class="small">八位都是虚构的示例搭配师。图片是 AI 示意图，不是本人，也不是本人的搭配作品。</p>
+</section>
+
+<section class="hours" id="hours" aria-labelledby="hours-h">
+  <h2 id="hours-h">你有几个小时？</h2>
+  <ol class="plans" id="plans"></ol>
+  <p class="small" id="plan-note"></p>
+  <div class="day">
+    <h3>当天是这样过的</h3>
+    <ol id="steps"></ol>
+  </div>
+</section>
+
+<section class="rules" id="rules" aria-labelledby="rules-h">
+  <h2 id="rules-h">四条规矩</h2>
+  <ul>
+    <li>只在<b>公共商场</b>见面。</li>
+    <li><span>搭配师签到前取消，</span><b>全额退款</b>。</li>
+    <li>不代付，<b>不推销</b>。</li>
+    <li>双方都<b>满 18 岁</b>。</li>
+  </ul>
+  <div class="back">
+    <p class="price"><span class="num" data-yuan="1">¥200</span><span class="per">每小时<br>广州</span></p>
+    <a class="btn" href="../../index.html#home">去预约</a>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>搭伴，广州陪逛搭配师。演示版，不产生真实交易，人物均为虚构。封面大衣由代码绘制，其余衣物图为 AI 示意图。</p>
+  <a href="../index.html">返回风格总览</a>
+</footer>
+<noscript><p class="nojs">这一页的卡片和搭配师名单需要打开 JavaScript。也可以直接<a href="../../index.html#home">去预约演示</a>。</p></noscript>
+</body>
+</html>
