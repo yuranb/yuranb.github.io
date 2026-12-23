@@ -17,7 +17,8 @@ const TIMEOUT_COPY = {
 export function orderRule(status, role) {
   const complaint = role === 'admin' ? '' : role ? '有问题在这里投诉。' : '有问题可以在订单里投诉（演示）。';
   if (status === '已完成') return '有问题可以在订单里投诉（演示）。';
-  if (['服务中', '待确认'].includes(status)) {
+  if (status === '待确认') return TIMEOUT_COPY[status] + (role === 'admin' ? '' : role ? '有问题可以在下面投诉。' : '有问题可以在订单里投诉（演示）。');
+  if (status === '服务中') {
     return (TIMEOUT_COPY[status] || '') + '已经签到，不能取消了。' + complaint;
   }
   if (status === '已接单' && role === 'stylist') return '你已接单，不能取消了。' + complaint;

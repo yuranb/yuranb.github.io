@@ -164,7 +164,7 @@ test('invitation always lists occasion and services, with the note on its own li
 
 test('plan name always agrees with hours and services', () => {
   for (const plan of PLANS) assert.equal(planFor(plan.hours, plan.services), plan);
-  assert.equal(planTitle(3, ['outfit']), '自定义');
+  assert.equal(planTitle(3, ['outfit']), '自选服务');
   assert.equal(planTitle(1, ['outfit', 'hair']), PLANS[0].title);
   const services = SERVICES.map(({ id }) => Object.assign(new EventTarget(), { value: id, checked: false }));
   const elements = { hours: Object.assign(new EventTarget(), { value: '3' }), plan: { value: IMAGE.id } };
@@ -178,7 +178,7 @@ test('plan name always agrees with hours and services', () => {
   elements.hours.value = '5';
   followHours(form);
   assert.deepEqual(chosen(), PLANS[0].services);
-  assert.equal(planTitle(5, chosen()), '自定义');
+  assert.equal(planTitle(5, chosen()), '自选服务');
 });
 
 // 只差填写时点按钮，只定位，不弹浏览器气泡。
@@ -388,7 +388,7 @@ test('dropping only a service survives changing stylist and refreshing, and the 
   const expected = ['3', rest, 'custom', '¥600.00'];
   assert.deepEqual(shown(first), expected);
   first.leave();
-  assert.deepEqual([planChoice.get().title, planChoice.get().services], ['自定义', rest]);
+  assert.deepEqual([planChoice.get().title, planChoice.get().services], ['自选服务', rest]);
   assert.deepEqual(shown(mountDetail('s2', { state, session })), expected);
   // 刷新：内存清空，只剩会话里的那份。
   clearBookingDraft();
@@ -674,7 +674,7 @@ test('services edited by hand follow to the next stylist until a new plan is pic
   }
 }));
 
-test('dropping a core service turns the plan into 自定义, and clicking the plan restores it', () => withPage(() => {
+test('dropping a core service turns the plan into 自选服务, and clicking the plan restores it', () => withPage(() => {
   const page = mountDetail('s1', { state: freshState() });
   const summary = () => page.nodes['#total'].innerHTML;
   for (const plan of PLANS) {
@@ -684,7 +684,7 @@ test('dropping a core service turns the plan into 自定义, and clicking the pl
       assert.ok(summary().includes(plan.title));
       page.toggle(id);
       assert.equal(page.elements.plan.value, 'custom', plan.id + ' ' + id);
-      assert.match(summary(), /自定义 · /);
+      assert.match(summary(), /自选服务 · /);
       assert.ok(!summary().includes(plan.title));
       assert.equal(page.nodes['#plan-custom'].hidden, false);
     }
@@ -959,10 +959,14 @@ test('order guidance and paid labels follow the stage and the viewing role', () 
     for (const status of ['服务中', '待确认']) {
       const order = { ...filled(), status, checkedInAt: 1, endedAt: status === '待确认' ? 2 : null };
       const html = orderCard({ state, role }, order);
-      assert.match(html, /已经签到，不能取消了。/);
       assert.doesNotMatch(html, /签到前取消/);
-      if (role !== 'admin') assert.match(html, /已经签到，不能取消了。有问题在这里投诉。/);
-      if (status === '待确认') assert.match(html, /结束满 24 小时没确认，自动完成（演示）/);
+      if (status === '待确认') {
+        assert.match(html, /结束满 24 小时没确认，自动完成（演示）。/);
+        if (role !== 'admin') assert.match(html, /结束满 24 小时没确认，自动完成（演示）。有问题可以在下面投诉。/);
+      } else {
+        assert.match(html, /已经签到，不能取消了。/);
+        if (role !== 'admin') assert.match(html, /已经签到，不能取消了。有问题在这里投诉。/);
+      }
       assert.ok(html.includes(role === 'customer' ? '<span>已付（模拟）' : '<span>客户已付（模拟）'));
     }
   }

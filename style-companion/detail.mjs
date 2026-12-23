@@ -114,7 +114,7 @@ export function detail(ctx, id) {
     '<p class="detail-bio">' + esc(person.bio) + '</p>',
     '<dl class="detail-facts">',
     '<div><dt>擅长场景</dt><dd>' + esc(person.scene) + '</dd></div>',
-    '<div><dt>买衣服的预算</dt><dd>' + esc(person.budget) + '</dd></div>',
+    '<div><dt>常配的价位</dt><dd>' + esc(person.budget) + '</dd></div>',
     '<div><dt>服务单价</dt><dd>' + yuan(ctx.state.config.hourlyCents) + ' / 小时</dd></div>',
     '<div><dt>可约时段</dt><dd>每日 ' + person.available[0] + ':00–' + person.available[1] + ':00</dd></div>',
     '</dl>',
@@ -138,7 +138,7 @@ export function detail(ctx, id) {
       '<strong>' + esc(plan.title) + '</strong><span>' + plan.hours + ' 小时 · ' + yuan(price(plan.hours, ctx.state.config).paid) + '</span>',
       '<span>' + esc(plan.text) + '</span></label>',
     ].join('')).join(''),
-    '<label class="plan-card" id="plan-custom" hidden><input type="radio" name="plan" value="custom"><strong>自定义</strong><span id="plan-custom-text"></span></label>',
+    '<label class="plan-card" id="plan-custom" hidden><input type="radio" name="plan" value="custom"><strong>自选服务</strong><span id="plan-custom-text"></span></label>',
     '</fieldset><p class="full">' + esc(PLAN_NOTE) + '</p>',
     '<label>日期<input type="date" name="date" min="' + date + '" value="' + (ctx.skin ? '' : date) + '" required></label>',
     '<label>时长<select name="hours">' + [1, 2, 3, 4, 5, 6, 7, 8].map(hours => option(hours, hours + ' 小时')).join('') + '</select></label>',
@@ -448,7 +448,7 @@ export function bookingTotal(duration, services, config) {
   };
 }
 
-// 选中的方案始终跟着时长和服务走，不在三档里就显示“自定义”。
+// 选中的方案始终跟着时长和服务走，不在三档里就显示“自选服务”。
 function syncPlan(form, duration, services, amount) {
   const id = planFor(duration, services)?.id || 'custom';
   for (const input of form.querySelectorAll('[name=plan]')) input.checked = input.value === id;
@@ -528,7 +528,7 @@ function restoreCarried(form, choices) {
   if (newer('time')) replace('time');
 }
 
-// 客户去掉过的不勾回，去掉后凑不成这一档就显示“自定义”；主动点整档时，会先清掉这份记录。
+// 客户去掉过的不勾回，去掉后凑不成这一档就显示“自选服务”；主动点整档时，会先清掉这份记录。
 function planServices(form, plan) {
   const extras = (form.dataset.extras || '').split(',');
   const dropped = (form.dataset.dropped || '').split(',');

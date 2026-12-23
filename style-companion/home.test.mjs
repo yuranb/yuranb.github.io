@@ -49,10 +49,10 @@ test('a picked plan is restored after a refresh, and broken fields fall back ins
     assert.deepEqual(parseChoice(JSON.stringify({ plan: 'full', hours: 2, services })).services, PLANS[1].services);
   }
   // 旧版只存方案和时长。
-  assert.deepEqual([parseChoice('{"plan":"image","hours":4}').hours, parseChoice('{"plan":"image","hours":4}').title], [4, '自定义']);
+  assert.deepEqual([parseChoice('{"plan":"image","hours":4}').hours, parseChoice('{"plan":"image","hours":4}').title], [4, '自选服务']);
 });
 
-test('services, hours and 自定义 changed in detail are the same choice the directory reads', () => {
+test('services, hours and 自选服务 changed in detail are the same choice the directory reads', () => {
   const storage = memoryStorage();
   const choice = createPlanChoice(() => storage);
   const focus = PLANS[0];
@@ -62,8 +62,8 @@ test('services, hours and 自定义 changed in detail are the same choice the di
   const services = PLANS[2].services.filter(id => id !== 'analysis');
   assert.equal(choice.edit({ hours: 3, services, trimmed: true }), true);
   for (const seen of [choice.get(), createPlanChoice(() => storage).get()]) {
-    assert.deepEqual([seen.hours, seen.services, seen.plan, seen.title, seen.trimmed], [3, services, 'custom', '自定义', true]);
-    assert.match(plain(planBarMarkup(seen, CONFIG)), /已选「自定义」，3 小时 ¥600\.00/);
+    assert.deepEqual([seen.hours, seen.services, seen.plan, seen.title, seen.trimmed], [3, services, 'custom', '自选服务', true]);
+    assert.match(plain(planBarMarkup(seen, CONFIG)), /已选「自选服务」，3 小时 ¥600\.00/);
   }
   // 重新选一档，之前加的、去掉的都不留。
   choice.edit({ hours: 5, services: ['hair'], extras: ['hair'], trimmed: true });
