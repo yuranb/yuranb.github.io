@@ -68,6 +68,8 @@ export function fieldError(form, name, message, focus = true) {
     error.setAttribute('role', 'alert');
     input.insertAdjacentElement('afterend', error);
   }
+  const folded = input.closest?.('details');
+  if (folded) folded.open = true;
   input.setAttribute('aria-describedby', id);
   input.setAttribute('aria-invalid', 'true');
   error.textContent = message;

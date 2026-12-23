@@ -2,6 +2,7 @@
 import { SCENES } from './config.mjs';
 import { REFUND_COPY, RESOLVED } from './rules.mjs';
 import { esc, yuan, mallDisclaimer } from './ui.mjs';
+import { briefNeeds } from './brief.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
 
 // 标题、颜色、单品和短句都取自 outfit-photos.mjs 的同一条照片，图文不各写一套。
@@ -316,7 +317,7 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
   };
 }
 
-export function describeInvitationOrder(order) {
+export function describeInvitationOrder(order, name = '搭配师') {
   const status = String(order?.status || '待接单');
   const paidCents = Number.isInteger(order?.money?.paid) ? order.money.paid : 0;
   const refundCents = Number.isInteger(order?.settlement?.refund)
@@ -326,51 +327,51 @@ export function describeInvitationOrder(order) {
   const adjudicationReason = order?.adjudication?.reason ? String(order.adjudication.reason) : '';
 
   let title = '当前订单状态：' + status + '。';
-  let subtitle = '本页为本地模拟订单状态凭证，不会产生真实扣款或通知对方。';
+  let subtitle = '这是演示，没有真的扣款，也不会通知对方。';
   let isCancelledOrClosed = false;
 
   if (status === '待接单') {
-    title = '已为您生成本次陪逛邀约。';
-    subtitle = '本页为本地模拟支付成功后的演示凭证，不会产生真实扣款或通知对方。';
+    title = '预约已提交，等' + name + '接单';
+    subtitle = '这是演示，没有真的扣款，也不会通知对方。';
   } else if (status === '已接单') {
-    title = '搭配师已接单，请按约定时间赴约。';
-    subtitle = '本页展示最新订单状态，见面地点仅限所选公共商场区域（演示）。';
+    title = name + '已接单，到时候见';
+    subtitle = '只在约好的商场公共区域见面（演示）。';
   } else if (status === '服务中') {
-    title = '本次陪逛服务进行中。';
-    subtitle = '搭配师已签到，如需协助请回到订单页使用投诉流程（演示）。';
+    title = '正在和' + name + '逛街';
+    subtitle = '有问题可以去订单里投诉（演示）。';
   } else if (status === '待确认') {
-    title = '服务已结束，请确认订单完成。';
-    subtitle = '确认完成后可在我的订单页提交评价（演示）。';
+    title = '逛完了，等你确认';
+    subtitle = '形象卡片在订单里。确认完成后可以写评价（演示）。';
   } else if (status === '已完成') {
-    title = '本次陪逛订单已完成。';
+    title = '这次陪逛已完成';
     subtitle = timeout
-      ? timeout + '，本页展示最新订单记录（演示）。'
-      : '本页展示最新已完成订单记录，可在我的订单页查看评价（演示）。';
+      ? timeout + '（演示）。'
+      : '形象卡片和评价都在订单里（演示）。';
   } else if (status === '投诉处理中') {
-    title = '本单正在投诉处理中。';
-    subtitle = '管理员完成裁决后，本页状态与退款金额将自动更新（演示）。';
+    title = '投诉正在处理';
+    subtitle = '有结果后，这里会更新状态和退款金额（演示）。';
   } else if (status === '已取消') {
     isCancelledOrClosed = true;
-    title = timeout ? '本单已超时取消。' : '本单已取消。';
+    title = timeout ? name + '没及时接单，已自动取消' : '这单已取消';
     subtitle = timeout
-      ? timeout + '，实际退款金额见下方说明（演示，不产生真实交易）。'
-      : '本单已结束，实际退款金额见下方说明（演示，不产生真实交易）。';
+      ? timeout + '，退款金额在下面（演示）。'
+      : '退款金额在下面（演示）。';
   } else if (status === '已拒单') {
     isCancelledOrClosed = true;
-    title = '搭配师已拒单，本单已退款。';
-    subtitle = '该时段已释放，实际退款金额见下方说明（演示，不产生真实交易）。';
+    title = name + '接不了这单，已退款';
+    subtitle = '可以换个时间，或换一位搭配师（演示）。';
   } else if (status === '投诉已裁决·全额退款') {
     isCancelledOrClosed = true;
-    title = '投诉已裁决，本单全额退款。';
-    subtitle = '裁决结果已更新，实际退款金额见下方说明（演示，不产生真实交易）。';
+    title = '投诉有结果了，全额退款';
+    subtitle = '退款金额和理由在下面（演示）。';
   } else if (status === '投诉已裁决·部分退款') {
     isCancelledOrClosed = true;
-    title = '投诉已裁决，本单部分退款。';
-    subtitle = '裁决结果已更新，实际退款金额见下方说明（演示，不产生真实交易）。';
+    title = '投诉有结果了，部分退款';
+    subtitle = '退款金额和理由在下面（演示）。';
   } else if (status === '投诉已裁决·不退款') {
     isCancelledOrClosed = true;
-    title = '投诉已裁决，本单不退款。';
-    subtitle = '裁决结果已更新，本单无模拟退款（演示，不产生真实交易）。';
+    title = '投诉有结果了，不退款';
+    subtitle = '理由在下面（演示）。';
   }
 
   const showRefund = refundCents > 0 || ['已取消', '已拒单', ...RESOLVED].includes(status);
@@ -396,7 +397,8 @@ export function describeInvitationOrder(order) {
 
 // 棉纸双细线预约邀约函（实时读取 order.status 与实际退款，不显示平台分成）
 export function renderInvitationCard(order, person, malls = []) {
-  const info = describeInvitationOrder(order);
+  const info = describeInvitationOrder(order, person?.name);
+  const needs = order.brief ? briefNeeds(order.brief) : null;
   const mall = malls.find(entry => entry.name === order.mall);
   const address = mall?.address || ('广州 · ' + (person?.area || ''));
   const code = String(order.id || '').slice(0, 8).toUpperCase();
@@ -420,8 +422,11 @@ export function renderInvitationCard(order, person, malls = []) {
     '<div><dt>公共商场</dt><dd>' + esc(order.mall) + '<span>' + esc(address) + '</span></dd></div>',
     '<div><dt>本单服务费</dt><dd class="invitation-money">' + yuan(info.paidCents) + '<span>不含商品和交通费用</span></dd></div>',
     '</dl>',
-    info.showRefund ? '<div class="invitation-refund"><strong>实际退款说明</strong><p>' + esc(info.refundLabel) + '</p>' + refundExtras + '</div>' : '',
-    '<div class="invitation-note"><strong>需求记录</strong><p>' + esc(order.note) + '</p></div>',
+    info.showRefund ? '<div class="invitation-refund"><strong>退款</strong><p>' + esc(info.refundLabel) + '</p>' + refundExtras + '</div>' : '',
+    '<div class="invitation-note"><strong>需求记录</strong>',
+    needs ? '<p>场合：' + esc(needs[0]) + '</p><p>服务：' + esc(needs[1]) + '</p>' + (order.brief.note ? '<p>备注：' + esc(order.brief.note) + '</p>' : '')
+      : '<p>' + esc(order.note) + '</p>',
+    '</div>',
     '<p class="invitation-foot">' + REFUND_COPY + '。' + mallDisclaimer + '</p>',
     '<div class="invitation-actions">',
     '<a class="button" href="#orders">前往我的订单</a>',
