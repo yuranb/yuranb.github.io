@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingAnswers } from './answers.mjs';
+import { existsSync } from 'node:fs';
+import { bookingAnswers, changedAnswers, storefrontValues } from './answers.mjs';
+import { CONFIG, seedStylists } from '../config.mjs';
+import { getSkin } from '../../skins.mjs?v=5';
+import { readHandoff, rememberEdit, saveHandoff } from '../../handoff.mjs?v=5';
+import { planChoice } from '../../plan-choice.mjs';
+import { price } from '../../rules.mjs';
 import { PLANS, AGE_RANGES, GENDERS, GOALS, GOODS_BUDGETS, OCCASIONS, SERVICES, STYLES } from '../../service-content.mjs';
 import { cardLines, fitLine, measureIn, tipLine } from './advice.mjs';
 import { WINDOWS, piece } from './pieces.mjs';
@@ -70,4 +76,60 @@ test('durations carry the whole plan, including additional service requests', ()
     }
   }
   assert.deepEqual(bookingAnswers({ service: '全面形象分析' }, false), { hours: 3, services: PLANS[2].services });
+});
+
+test('reselecting 165 cm and one hour after an edit brings the price back to ¥200', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  const store = new Map();
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: key => store.get(key), setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key),
+  } });
+  planChoice.load();
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
+    else delete globalThis.sessionStorage;
+    planChoice.load();
+  });
+  const touched = new Set(['height', 'plan']);
+  const book = data => saveHandoff(changedAnswers(data, touched), { touched: [...touched] });
+  assert.ok(book({ height: '165', hours: '1' }));
+  rememberEdit('height', 170);
+  rememberEdit('styles', STYLES.slice(0, 2));
+  planChoice.pick('full');
+  rememberEdit('plan');
+
+  planChoice.load();
+  const restored = storefrontValues(readHandoff().data, planChoice.get());
+  assert.equal(restored.height, 170);
+  assert.equal(restored.hours, 2);
+  assert.equal(restored.style, STYLES.slice(0, 2).join('、'));
+  assert.deepEqual(changedAnswers(restored, new Set()), {});
+  assert.ok(book({ ...restored, height: '165', hours: '1', service: '' }));
+
+  planChoice.load();
+  const { data, edited } = readHandoff();
+  assert.equal(data.height, 165);
+  assert.deepEqual(data.styles, STYLES.slice(0, 2));
+  assert.deepEqual(edited, ['styles']);
+  assert.equal(planChoice.get().hours, 1);
+  assert.deepEqual(planChoice.get().services, ['outfit']);
+  assert.equal(price(planChoice.get().hours, CONFIG).paid, 20000);
+});
+
+test('custom hours survive a service change and untouched fields stay off the wire', () => {
+  const form = storefrontValues({ occasion: 'wedding', weight: 55 }, { hours: 6, services: ['hair', 'shoes'] });
+  assert.equal(form.occasion, '参加婚礼');
+  assert.equal(form.service, '发型建议、鞋子');
+  assert.deepEqual(changedAnswers({ ...form, weight: '' }, new Set(['weight'])), { weight: '' });
+  assert.deepEqual(changedAnswers({ ...form, service: '鞋子' }, new Set(['plan'])), { hours: 6, services: ['shoes'] });
+});
+
+test('every seeded stylist has a matching window display, caption and description', () => {
+  for (const { id } of seedStylists) {
+    const [photo] = getSkin('window3d').photos[id];
+    assert.equal(photo.src, 'styles/window3d/displays/' + id + '.webp');
+    assert.ok(existsSync(new URL('../../' + photo.src, import.meta.url)));
+    assert.match(photo.caption, /AI 示意图/);
+    assert.ok(photo.alt);
+  }
 });

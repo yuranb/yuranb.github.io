@@ -1,6 +1,6 @@
 import { CONFIG, seedStylists, SCENES } from '../config.mjs';
 import { bookingUrl, readHandoff, saveHandoff } from '../../handoff.mjs?v=5';
-import { bookingAnswers } from './answers.mjs';
+import { bookingAnswers, storefrontValues, changedAnswers } from './answers.mjs';
 import { loadState, STORAGE_KEY } from '../../store.mjs';
 import { planChoice } from '../../plan-choice.mjs';
 import { price } from '../../rules.mjs';
@@ -67,26 +67,16 @@ find('#steps').innerHTML = SERVICE_STEPS.map(({ title, text }) =>
   `<li><h3>${title}</h3><p>${text}</p></li>`).join('');
 
 // 搭配师：八扇不同陈列的小橱窗。
-const DISPLAYS = [
-  ['#7f93ab', piece('straight/navy', 'p-bottom') + piece('blazer', 'p-top') + piece('briefcase', 'p-bag')],
-  ['#c56a3a', piece('parka', 'p-top wide-l') + piece('backpack', 'p-bag big') + piece('runner', 'p-shoe')],
-  ['#7a5a41', piece('skirt/cream', 'p-bottom') + piece('bomber', 'p-top') + piece('crescent/brown', 'p-bag')],
-  ['#8f3a3a', piece('cardigan', 'p-top') + piece('cardigan/sand', 'p-second')],
-  ['#6d8076', piece('straight/khaki', 'p-bottom near') + piece('runner', 'p-shoe big')],
-  ['#546a6c', piece('windbreaker/teal', 'p-solo') + piece('necklace', 'p-chain')],
-  ['#96907f', piece('straight', 'p-bottom') + piece('cardigan/sand', 'p-top') + piece('loafer', 'p-shoe')],
-  ['#5f6b45', piece('wide/olive', 'p-bottom') + piece('windbreaker/moss', 'p-top') + piece('runner', 'p-shoe')],
-];
 const setFilter = tabs(find('#filters'), [{ id: 'all', label: '全部' }, ...scenes], id => {
   filterStylists(id);
   if (id !== 'all') chooseScene(id);
 });
 function filterStylists(id) {
   setFilter(id);
-  find('#list').innerHTML = seedStylists.map(({ id: stylistId, name, area, languages, bio, sceneIds }, i) =>
+  find('#list').innerHTML = seedStylists.map(({ id: stylistId, name, area, languages, bio, sceneIds }) =>
     id !== 'all' && !sceneIds.includes(id) ? '' : `
     <article class="stylist">
-      <div class="shopfront" style="--fabric:${DISPLAYS[i][0]}" aria-hidden="true">${DISPLAYS[i][1]}</div>
+      <img class="shopfront" src="./displays/${stylistId}.webp" width="640" height="716" loading="lazy" alt="">
       <h3>${bio}</h3>
       <p><b>${name}</b>${scenes.filter(s => sceneIds.includes(s.id)).map(s => s.label).join('、')}<br>${area} · ${languages}</p>
       <a class="book" href="${bookingUrl('window3d', stylistId)}">约${name} <span aria-hidden="true">↗</span></a>
@@ -142,9 +132,8 @@ function photoFor(occasion, side) {
   return photos?.pickPhoto(occasion.id, side) || null;
 }
 
-let tried = false;
-let transferred = false;
-const cleared = new Set();
+const touched = new Set();
+let restoredPlan;
 let current;      // 橱窗里挂着的“场合+款”
 let side = null;  // 客人选定看哪一款：'f' / 'm' / null
 let last = '';    // 用于表单反馈
@@ -152,7 +141,7 @@ let lastTip = ''; // 年龄和体重不改变卡片上已有的建议
 const scene = find('.scene');
 const setScene = tabs(find('#scenes'), scenes, chooseScene);
 function chooseScene(id) {
-  tried = true;
+  touched.add('occasion');
   last = 'occasion';
   form.elements.occasion.value = occasions.find(o => o.scene === id).label;
   update();
@@ -161,10 +150,12 @@ const setSide = tabs(find('#sides'), SIDES, id => choose(id));
 
 // 选了“其他”的客人只换看的那套，不改性别。
 function choose(id) {
-  tried = true;
   last = 'gender';
   side = id;
-  if (form.elements.gender.value !== '其他') form.elements.gender.value = SIDES.find(s => s.id === id).gender;
+  if (form.elements.gender.value !== '其他') {
+    form.elements.gender.value = SIDES.find(s => s.id === id).gender;
+    touched.add('gender');
+  }
   update();
 }
 function display(id) {
@@ -232,15 +223,19 @@ function hints() {
   }
 }
 function selection(data) {
-  const { hours, services } = bookingAnswers(data, tried);
+  const { hours, services } = restoredPlan || bookingAnswers(data, false);
   const labels = SERVICES.filter(s => services?.includes(s.id)).map(s => s.short || s.label);
-  const text = hours ? `${hours} 小时 · ${money(hours)} · ${labels.join('、')}（预约时可以改）` : '';
+  const text = hours ? `${hours} 小时 · ${money(hours)} · ${labels.join('、') || '还没选服务'}（预约时可以改）` : '';
   if (find('#selection').textContent !== text) find('#selection').textContent = text;
   find('#analysis-note').hidden = !(services?.includes('analysis') && !givesTwoLooks(hours, services));
 }
 function update() {
   const data = Object.fromEntries(new FormData(form));
   selection(data);
+  for (const hint of form.querySelectorAll('.hint[data-restored]')) {
+    if (!hint.previousElementSibling.selectedOptions[0]?.disabled) hint.remove();
+  }
+  if (touched.has('occasion')) find('.fabric-tabs legend').textContent = '在哪穿？';
   const occasion = occasions.find(o => o.label === data.occasion);
   if (data.gender === '女') side = 'f';
   else if (data.gender === '男') side = 'm';
@@ -272,15 +267,24 @@ function update() {
     : data.age && last === 'age' ? '年龄段记下了，不影响卡片。' : text;
   if (find('#feedback').textContent !== message) find('#feedback').textContent = message;
 }
+function selectHours(hours) {
+  if (restoredPlan) form.elements.service.value = '';
+  restoredPlan = null;
+  form.elements.hours.value = hours;
+  touched.add('plan');
+}
 form.addEventListener('change', ({ target }) => {
-  if (target.name === 'occasion' || target.name === 'gender') tried = true;
-  if (target.name === 'service' && !form.elements.hours.value && target.value) {
-    form.elements.hours.value = bookingAnswers({ service: target.value }).hours;
-  }
-  const key = ({ style: 'styles', goal: 'goals' })[target.name] || target.name;
-  if (!['hours', 'service'].includes(key)) {
-    if (target.value) cleared.delete(key);
-    else cleared.add(key);
+  if (target.name === 'hours') {
+    selectHours(target.value);
+  } else if (target.name === 'service') {
+    restoredPlan = null;
+    touched.add('plan');
+    if (!form.elements.hours.value && target.value) {
+      form.elements.hours.value = bookingAnswers({ service: target.value }).hours;
+    }
+  } else {
+    const key = ({ style: 'styles', goal: 'goals' })[target.name] || target.name;
+    touched.add(key);
   }
   if (target.name === 'gender' && target.value === '其他') side = null;
   last = target.name;
@@ -291,6 +295,7 @@ form.addEventListener('change', ({ target }) => {
 let typing;
 form.addEventListener('input', ({ target }) => {
   if (target.type !== 'number') return;
+  touched.add(target.name);
   last = target.name;
   clearTimeout(typing);
   typing = setTimeout(update, 450);
@@ -318,16 +323,18 @@ form.addEventListener('submit', event => {
   card.scrollIntoView({ block: 'center' });
 });
 find('#match').addEventListener('click', () => {
-  tried = true;
   filterStylists(occasions.find(o => o.label === form.elements.occasion.value).scene);
 });
 find('#pick').addEventListener('click', ({ target }) => {
-  if (target.name === 'occasion') tried = true;
+  if (target.name === 'occasion') {
+    touched.add('occasion');
+    find('.fabric-tabs legend').textContent = '在哪穿？';
+  }
 });
 find('#options').addEventListener('click', event => {
   const link = event.target.closest('[data-hours]');
   if (!link) return;
-  form.elements.hours.value = link.dataset.hours;
+  selectHours(link.dataset.hours);
   update();
 });
 find('#list').addEventListener('click', event => {
@@ -341,18 +348,17 @@ find('#list').addEventListener('click', event => {
     invalid.focus();
     return;
   }
-  const answers = bookingAnswers(Object.fromEntries(new FormData(form)), tried);
-  for (const name of cleared) if (!(name in answers)) answers[name] = '';
-  if (!Object.keys(answers).length) return;
-  transferred = saveHandoff(answers);
-  if (!transferred && !link.nextElementSibling) {
+  const answers = changedAnswers(Object.fromEntries(new FormData(form)), touched);
+  if (Object.keys(answers).length && !saveHandoff(answers, { touched: [...touched] }) && !link.nextElementSibling) {
     event.preventDefault();
     const warning = document.createElement('p');
     warning.setAttribute('role', 'alert');
     warning.textContent = '浏览器没能带上资料。再点一次，可以直接去预约。';
     link.after(warning);
     link.scrollIntoView({ block: 'center' });
+    return;
   }
+  touched.clear();
 });
 // 管理员在同一浏览器调整演示价格时，与预约表单用同一份配置。
 function refreshPrices() {
@@ -360,28 +366,61 @@ function refreshPrices() {
   find('#hourly').textContent = money(1);
   for (const { id, hours } of PLANS) {
     find(`.plan-${id} .ticket strong`).textContent = money(hours);
-    find(`[name=hours] option[value="${hours}"]`).textContent = `${hours} 小时 · ${money(hours)}`;
+  }
+  for (const option of form.elements.hours.options) {
+    if (option.value) option.textContent = `${option.value} 小时 · ${money(Number(option.value))}`;
   }
   selection(Object.fromEntries(new FormData(form)));
 }
 addEventListener('storage', event => {
   if (event.key === STORAGE_KEY || event.key === null) refreshPrices();
 });
-// 浏览器后退可能直接复用之前的页面，付款或清除后别再交回旧资料。
+// 普通返回和浏览器后退都读预约页的当前值。回填不算客户在首页改过。
+function restoreProfile() {
+  planChoice.load();
+  restoredPlan = planChoice.get();
+  const { data } = readHandoff();
+  const values = storefrontValues(data, restoredPlan);
+  touched.clear();
+  form.reset();
+  form.elements.hours.options[0].disabled = !!restoredPlan;
+  side = null;
+  last = lastTip = '';
+  for (const option of form.querySelectorAll('[data-restored]')) option.remove();
+  for (const [key, value] of Object.entries(values)) {
+    if (!value) continue;
+    const field = form.elements[key];
+    if (field instanceof HTMLSelectElement && !Array.from(field.options).some(o => o.value === String(value))) {
+      const count = key === 'service' ? restoredPlan.services.length : data[key + 's']?.length;
+      const title = key === 'hours' ? `${value} 小时 · ${money(value)}` : `已选 ${count} 项`;
+      const option = new Option(title, value);
+      option.dataset.restored = '';
+      option.disabled = key !== 'hours';
+      field.add(option);
+      if (option.disabled) {
+        const hint = document.createElement('span');
+        hint.className = 'hint';
+        hint.dataset.restored = '';
+        hint.textContent = value;
+        field.after(hint);
+      }
+    }
+    field.value = value;
+  }
+  // 婚礼、面试等只在预约页提供的场合不改写成试搭的五个场合。
+  const other = values.occasion && !occasions.some(o => o.label === values.occasion);
+  find('.fabric-tabs legend').textContent = other ? `预约场合：${values.occasion}，想试哪一套？` : '在哪穿？';
+  if (other) {
+    const sceneId = OCCASIONS.find(o => o.id === data.occasion).scene;
+    form.elements.occasion.value = (occasions.find(o => o.scene === sceneId) || occasions[0]).label;
+  }
+  if (restoredPlan || ['age', 'height', 'weight', 'budget', 'goal', 'style'].some(key => values[key])) extra.open = true;
+  update();
+}
 addEventListener('pageshow', event => {
   if (!event.persisted) return;
-  planChoice.load();
+  restoreProfile();
   refreshPrices();
-  if (!transferred) return;
-  const saved = readHandoff();
-  if (!saved.plan && !Object.keys(saved.data).length) {
-    form.reset();
-    cleared.clear();
-    tried = transferred = false;
-    side = null;
-    last = lastTip = '';
-  }
-  update();
   motion();
 });
 
@@ -442,6 +481,6 @@ scene.addEventListener('keydown', event => {
   rotate(event.key === 'Home' ? 0 : angle + (event.key === 'ArrowRight' ? 5 : -5));
 });
 motion();
-update();
+restoreProfile();
 
 import(photoBase.href).then(module => { photos = module; update(); }, () => {});

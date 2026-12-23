@@ -41,7 +41,7 @@ html[data-skin="window3d"] #role {background:#17191c}
 html[data-skin="window3d"] #nav a:hover {border-color:currentColor}
 html[data-skin="window3d"] main h1 {font-weight:800;letter-spacing:-.045em}
 html[data-skin="window3d"] main h2 {font-weight:700;letter-spacing:-.03em}
-html[data-skin="window3d"] :is(.section-eyebrow,.eyebrow) {font-size:13px;letter-spacing:.06em;color:var(--ink-secondary)}
+html[data-skin="window3d"] body[data-view] main :is(.section-eyebrow,.eyebrow) {font-size:13px;letter-spacing:.06em;color:var(--ink-secondary)}
 html[data-skin="window3d"] :is(.panel,button,.button,.notice-dock,.tag,.status,input,select,textarea,.plan-card,.choice-chip,.slot-option,.warning,.total,.money,.brief-summary,.empty,.sheet-form,.image-sheet) {border-radius:0}
 html[data-skin="window3d"] :is(button,.button) {min-width:44px;font-weight:650;letter-spacing:0}
 html[data-skin="window3d"] :is(#pay,#sticky-pay,.invitation-actions .button:not(.quiet),.actions [data-action]:not(.quiet),#application button) {
@@ -76,26 +76,30 @@ html[data-skin="window3d"] .field-error:not(:empty) {font-size:14px;background:v
 html[data-skin="window3d"] [aria-invalid="true"] {border-color:var(--danger);background-color:#371f22}
 html[data-skin="window3d"] .empty {background:var(--bg-surface);border-style:solid}
 html[data-skin="window3d"] .empty a {margin-inline:6px;color:white}
-html[data-skin="window3d"] footer {color:var(--ink-tertiary)}
+html[data-skin="window3d"] footer {
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;
+  color:var(--ink-tertiary);padding-block:22px;line-height:1.6;
+}
+html[data-skin="window3d"] footer::before {content:"搭伴 · 广州陪逛搭配师";font-size:14px;color:var(--ink-primary)}
+html[data-skin="window3d"] footer .quiet {grid-area:1/2;margin:0;padding:6px 10px}
+html[data-skin="window3d"] footer strong {display:none}
+html[data-skin="window3d"] footer p {grid-column:1/-1;margin:0}
 
 /* 试衣间，左边的橱窗与右边的表单共享同一盏顶灯。 */
 html[data-skin="window3d"] body[data-view="detail"] main {padding-top:16px}
 html[data-skin="window3d"] .back-link {margin:0 0 8px;font-size:14px}
 html[data-skin="window3d"] .detail-head {border:0;margin:0;padding-bottom:24px;align-items:center}
 html[data-skin="window3d"] .detail-head .section-eyebrow {margin:0 0 4px}
-html[data-skin="window3d"] .detail-split {grid-template-columns:minmax(0,1fr) minmax(418px,1fr);gap:clamp(18px,3vw,46px)}
+html[data-skin="window3d"] .detail-split {grid-template-columns:minmax(0,41%) minmax(418px,1fr);gap:clamp(18px,3vw,46px)}
 html[data-skin="window3d"] .detail-gallery {
-  position:relative;padding:34px 4% 14px;margin:0;gap:10px;
-  background:radial-gradient(ellipse at 50% 0,#a3a6a6,#505357 43%,#24262a 79%);
-  border:1px solid #606267;border-bottom:6px solid #6d7174;
-  box-shadow:inset 0 -6px 12px #0005,0 12px 20px -10px #000a;
+  position:relative;grid-template-columns:minmax(0,1fr);margin:0;gap:0;overflow:hidden;
+  background:#1c1e21;border:1px solid #606267;border-bottom:6px solid #6d7174;
+  box-shadow:0 12px 20px -10px #000a;
 }
-html[data-skin="window3d"] .detail-gallery::before {
-  content:"";position:absolute;top:0;left:19%;width:62%;height:6px;border-radius:0 0 50% 50%;
-  background:#fffffa;box-shadow:0 2px 10px white,0 6px 34px 8px #fffc;
+html[data-skin="window3d"] .detail-gallery img {border-radius:0;aspect-ratio:640/716}
+html[data-skin="window3d"] .detail-gallery figcaption {
+  color:#fff;font-size:13px;letter-spacing:0;padding:9px 12px;background:#1c1e21;
 }
-html[data-skin="window3d"] .detail-gallery img {border-radius:0;box-shadow:0 5px 14px #0006}
-html[data-skin="window3d"] .detail-gallery figcaption {text-wrap:balance;color:#fff;font-size:12px;letter-spacing:0;text-shadow:0 1px 4px #000b}
 html[data-skin="window3d"] .detail-profile {background:transparent;border:0;box-shadow:none;padding-inline:0;margin:0}
 html[data-skin="window3d"] .detail-bio {font-size:clamp(18px,1.6vw,24px);font-weight:600;line-height:1.5}
 html[data-skin="window3d"] .detail-facts dt {font-size:13px;letter-spacing:0}
@@ -136,7 +140,15 @@ html[data-skin="window3d"] .choice-chip:has(input:checked)::before {background:c
 html[data-skin="window3d"] .profile-form {padding-top:22px;border-top:1px solid var(--line-strong);gap:14px}
 html[data-skin="window3d"] .profile-form h3 {font-size:24px;font-weight:700}
 html[data-skin="window3d"] .profile-more summary {width:100%}
-html[data-skin="window3d"] #total {background:#121315;border:0;padding:18px}
+html[data-skin="window3d"] #total {
+  position:relative;color:#17191c;--ink-secondary:#404449;background:#fbfbf9;
+  border:0;padding:18px 16px 18px 42px;
+  clip-path:polygon(20px 0,100% 0,100% 100%,20px 100%,0 50%);
+}
+html[data-skin="window3d"] #total::before {
+  content:"";position:absolute;left:18px;top:calc(50% - 6px);width:12px;height:12px;
+  background:#292c30;border-radius:50%;box-shadow:inset 0 2px 3px #0008,0 0 0 2px #bcc0c4;
+}
 html[data-skin="window3d"] #total-amount {font-size:30px;margin-bottom:8px}
 html[data-skin="window3d"] #pay {font-size:18px}
 html[data-skin="window3d"] #pay + small {text-align:center}
@@ -199,7 +211,22 @@ html[data-skin="window3d"] .outfit-tabs label:has(input:checked) {background:#19
 html[data-skin="window3d"] .outfit-tabs label:has(input:focus-visible) {outline-color:#4f9cff}
 
 /* 订单、接单台、入驻与演示管理 */
-html[data-skin="window3d"] .panel[data-order] {border-top:2px solid #eceeee}
+html[data-skin="window3d"] body[data-view] .panel[data-order] {
+  position:relative;border-top:0;padding-top:28px;margin-top:28px;
+}
+html[data-skin="window3d"] .panel[data-order]::before {
+  content:"";position:absolute;inset:0 -3px auto;height:7px;background:var(--rail);
+  border-radius:6px;box-shadow:0 4px 8px #0007;
+}
+html[data-skin="window3d"] .order-top .status {
+  position:relative;white-space:nowrap;background:#fbfbf9;border:0;padding:7px 15px 5px;box-shadow:0 6px 12px #0005;
+}
+html[data-skin="window3d"] .order-top .status::before {
+  content:"";position:absolute;left:calc(50% - 6px);top:-27px;width:12px;height:32px;
+  background:var(--clip);box-shadow:1px 2px 4px #0005;
+}
+html[data-skin="window3d"] .brief-summary > div {grid-template-columns:7.25em minmax(0,1fr)}
+html[data-skin="window3d"] .order-top {flex-wrap:nowrap}
 html[data-skin="window3d"] .order-top h3 {font-weight:700;letter-spacing:-.025em}
 html[data-skin="window3d"] :is(.meeting-plan,.brief-summary) {background:var(--bg-cotton);border:0;border-left:2px solid var(--line-strong);font-size:14px}
 html[data-skin="window3d"] .invitation-card .meeting-plan {background:var(--accent-wash)}
@@ -208,16 +235,30 @@ html[data-skin="window3d"] .money b {font-size:26px;font-weight:700}
 html[data-skin="window3d"] .sheet-form {grid-template-columns:minmax(0,1fr);background:#1b1c1f}
 html[data-skin="window3d"] .sheet-form .outfit-pick[aria-pressed="true"] {background:white;color:#17191c}
 html[data-skin="window3d"] .application .panel::before,html[data-skin="window3d"] .image-sheet:not(:has(> .outfit-card))::before {content:none}
-html[data-skin="window3d"] .application .panel {border-color:var(--line-hairline);border-top:2px solid white}
+html[data-skin="window3d"] .application .panel {
+  border-color:var(--line-hairline);border-top:2px solid white;
+  background:radial-gradient(ellipse 70% 190px at 50% 0,#3a3d42,transparent),#1c1d20;
+  box-shadow:inset 0 16px 30px -28px white,0 14px 32px #0005;
+}
 html[data-skin="window3d"] #pricing {border-top:1px solid var(--line-hairline);padding-top:20px}
 
 @media(max-width:820px) {
-  html[data-skin="window3d"] .detail-split {grid-template-columns:minmax(0,1fr)}
+  /* 姓名下方并排看主图和介绍，选时间紧随其后。保留其余资料在表单下方。 */
+  html[data-skin="window3d"] .detail-split {grid-template-columns:minmax(0,43%) minmax(0,1fr);gap:10px 16px}
+  html[data-skin="window3d"] :is(.detail-showcase,.detail-profile,.detail-facts) {display:contents}
+  html[data-skin="window3d"] .detail-gallery {grid-area:1/1/4/2;align-self:center}
+  html[data-skin="window3d"] .detail-gallery-side {display:none}
+  html[data-skin="window3d"] .detail-gallery figcaption {font-size:12px;padding:6px 8px;white-space:pre-line}
+  html[data-skin="window3d"] .detail-profile .pills {grid-area:1/2;align-self:end;margin:0;gap:5px}
+  html[data-skin="window3d"] .detail-profile .tag {font-size:12px;padding:3px 6px}
+  html[data-skin="window3d"] .detail-profile .detail-bio {grid-area:2/2;align-self:center;margin:0;font-size:clamp(16px,3.4vw,23px)}
+  html[data-skin="window3d"] .detail-facts > div:nth-child(3) {grid-area:3/2}
+  html[data-skin="window3d"] .detail-facts > div:nth-child(3) dd {font-size:18px}
+  html[data-skin="window3d"] .booking-panel {grid-area:4/1/5/-1;margin:12px 0 22px}
+  html[data-skin="window3d"] .detail-profile > :is(section,.detail-reviews,p:not(.detail-bio)) {grid-column:1/-1;margin:0}
+  html[data-skin="window3d"] .detail-profile .detail-example {border-top:1px solid var(--line-hairline);padding-top:16px}
   html[data-skin="window3d"] header {padding-block:6px;gap:14px}
-  html[data-skin="window3d"] .detail-gallery {max-width:520px;margin-inline:auto;padding-top:24px}
   html[data-skin="window3d"] .detail-head {padding-bottom:16px}
-  html[data-skin="window3d"] .detail-facts {grid-template-columns:repeat(2,minmax(0,1fr))}
-  html[data-skin="window3d"] .detail-profile {padding-bottom:0}
   html[data-skin="window3d"] .detail-profile .warning {margin-bottom:0}
   html[data-skin="window3d"] #nav {gap:14px;margin-left:0}
   html[data-skin="window3d"] .city {display:none}

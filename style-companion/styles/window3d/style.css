@@ -15,6 +15,8 @@ button,select,input {font:inherit;border-radius:0;min-width:0;color:inherit}
 button,a,select {touch-action:manipulation;cursor:pointer}
 button {border:0;background:none;min-height:44px;min-width:44px}
 :focus-visible {outline:3px solid #9bbfff;outline-offset:3px}
+.skip {position:absolute;top:8px;left:8px;z-index:10;background:white;color:#161719;padding:0 14px;transform:translateY(-150%)}
+.skip:focus {transform:none}
 .wrap {width:min(88%,1296px);margin:auto}
 .show {background:linear-gradient(115deg,#0d0f11 10%,#191a1d 60%,#131417);overflow:hidden}
 header {display:flex;justify-content:space-between;align-items:center;height:86px;border-bottom:1px solid #ffffff26;position:relative;z-index:2}
@@ -94,7 +96,7 @@ h1 {font-size:clamp(43px,5.55vw,82px);letter-spacing:-.06em;line-height:1.16;mar
 #motion {right:0;border-radius:50%;border:1px solid #fff6;display:grid;place-items:center;background:#16171977}
 #motion::before {content:"";width:4px;height:13px;border-inline:3px solid white}
 #motion.paused::before {height:0;width:0;border:7px solid transparent;border-left:11px solid white;border-right:0;margin-left:4px}
-.rail {width:80%;margin:auto;position:relative;z-index:3}
+.rail {width:90%;margin-left:auto;position:relative;z-index:3}
 .caption {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 #look {font-size:17px;font-weight:600}
 .sides {display:flex;gap:2px;flex-shrink:0}
@@ -154,7 +156,7 @@ label,legend,summary {font-size:15px;font-weight:600;min-width:0}
 .more {margin-top:14px;font-weight:600;gap:8px;text-shadow:0 1px 5px #0009}
 .more:hover {text-decoration:underline}
 /* 多件单品的陈列，尺寸都跟着容器走 */
-.ensemble,.set,.shopfront,.niche {position:relative;container-type:inline-size}
+.ensemble,.set,.niche {position:relative;container-type:inline-size}
 .ensemble {width:100%;height:100%;background:linear-gradient(#0000 86%,#0001 86%,#0000),radial-gradient(ellipse at 45% 8%,#fff,#c9cbc9 85%)}
 .p-bottom {width:66%;left:37%;top:7%}
 .p-top {width:66%;left:0;top:9%}
@@ -216,18 +218,8 @@ aside p {font-size:15px;line-height:1.8;color:#3a3e41}
 .arcade {background:#1a1b1e}
 #filters {max-width:640px;margin-bottom:34px}
 #list {display:grid;grid-template-columns:repeat(4,1fr);gap:44px 20px}
-.shopfront {aspect-ratio:1/1.12;overflow:hidden;border:solid #050607;border-width:3px 3px 0;
-  background:linear-gradient(#0000 85%,#0004 85%,#0002),radial-gradient(ellipse 90% 80% at 50% 0,color-mix(in srgb,var(--fabric) 45%,#fff),var(--fabric) 55%,color-mix(in srgb,var(--fabric) 45%,#000));
+.shopfront {display:block;width:100%;height:auto;border:solid #050607;border-width:3px 3px 0;
   box-shadow:0 7px 0 #34373a,0 20px 22px -8px #000a}
-.shopfront::before {content:"";position:absolute;inset:0 0 auto;height:6px;background:#fff;box-shadow:0 4px 22px 5px #fffb}
-.shopfront::after {content:"";position:absolute;inset:0;background:linear-gradient(118deg,#fff0 30%,#ffffff1f 30% 41%,#fff0 41% 46%,#ffffff14 46% 50%,#fff0 50%)}
-.shopfront .big.p-bag {width:42%;right:2%}
-.shopfront .big.p-shoe {width:62%;left:3%}
-.shopfront .near {left:26%}
-.shopfront .wide-l {width:74%;left:-2%}
-.p-second {width:62%;right:-3%;top:26%}
-.shopfront .p-second {--drop:-2cqw 3cqw 3cqw #0008}
-.p-chain {width:32%;right:4%;bottom:5%}
 .stylist h3 {margin:26px 0 10px;font-size:18px;font-weight:600}
 .stylist p {font-size:13px;color:var(--muted);line-height:1.7}
 .stylist b {margin-right:10px;color:white;font-size:15px}
@@ -282,7 +274,7 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .wrap {width:92%}
   .hero {min-height:unset;padding:30px 0 48px}
   .pitch p {font-size:14px}
-  .rail {width:88%}
+  .rail {width:94%}
   .action .cta {width:170px}
   .legend {right:12%}
   #profile {column-gap:7%}
@@ -389,8 +381,11 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .close ul {font-size:14px;margin:20px 0 26px}
   .close .cta {width:100%}
 }
-@media(max-width:365px) {
+@media(max-width:460px) {
   .brand span {display:none}
+}
+@media(max-width:365px) {
+  nav {font-size:13px;gap:7px}
   .action .cta {padding:0 10px;gap:4px;font-size:15px}
   .price {font-size:13px}
   .fabric-tabs span {font-size:12px}
