@@ -560,3 +560,13 @@ test('the unused font is gone and nothing points at it', () => {
   for (const file of ['theme.css', 'app.css', 'card.css', 'index.html']) assert.doesNotMatch(read(file), /editorial-serif/, file);
   assert.equal(fs.readdirSync(new URL('assets/', import.meta.url)).filter(name => name.startsWith('swatch-')).length, 8);
 });
+
+test('the homes and the booking page use the same words for custom plans, the full plan and usual prices', () => {
+  const read = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
+  assert.equal(PLANS.find(plan => plan.id === 'full').text, '默认有发型建议、衣服、鞋包和配饰，都可以改。');
+  const magazine = read('./styles/magazine/magazine.mjs');
+  assert.match(magazine, /\$\{plan\.title\} · \$\{plan\.hours\} 小时 · /);
+  assert.doesNotMatch(magazine, /已选自定义|item\.text\.replace/);
+  assert.match(read('./detail.mjs'), /<dt>常配的价位<\/dt>/);
+  assert.match(read('./styles/minimal/app.mjs'), /\['常配的价位', person\.budget\]/);
+});
