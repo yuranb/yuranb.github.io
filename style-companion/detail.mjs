@@ -329,7 +329,7 @@ function payLabel(missing) {
   return !missing.length ? PAY : missing[0] === 'start' ? '选时间' : '填写需求';
 }
 
-// 带到缺的那一项，再让浏览器在旁边说明。
+// 只带到缺的那一项。这里不弹浏览器气泡，它会遮住下面的内容；真正提交时才报错。
 function goToGap(form, name) {
   const target = name === 'start' ? null : controls(form, name)[0];
   if (!target) {
@@ -341,7 +341,6 @@ function goToGap(form, name) {
   if (name === 'note') $('#more').open = true;
   (target.closest('label, fieldset') || target).scrollIntoView({ behavior: 'instant', block: 'center' });
   target.focus({ preventScroll: true });
-  target.reportValidity();
 }
 
 export function updateSlots(slots, selection, person, orders, date, hours, now) {

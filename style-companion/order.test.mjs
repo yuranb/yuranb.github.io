@@ -141,6 +141,9 @@ test('plan name always agrees with hours and services', () => {
   assert.equal(planTitle(5, chosen()), '自定义');
 });
 
+// 只差填写时点按钮，只定位，不弹浏览器气泡。
+const noBubble = () => assert.fail('不该弹气泡');
+
 // 只放详情页脚本真正用到的几个控件。
 function mountDetail(id, { state, session = {}, viewport = 844 }) {
   const nodes = {};
@@ -148,7 +151,7 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
   const located = [];
   const services = SERVICES.map(({ id: value }) => Object.assign(new EventTarget(), {
     name: 'services', type: 'checkbox', value, checked: PLANS[0].services.includes(value), setCustomValidity() {},
-    closest: () => null, scrollIntoView() {}, focus() {}, reportValidity: () => located.push('services'),
+    closest: () => null, scrollIntoView() {}, focus: () => located.push('services'), reportValidity: noBubble,
   }));
   const plans = [...PLANS.map(plan => plan.id), 'custom'].map((value, i) => ({ name: 'plan', type: 'radio', value, checked: !i }));
   const elements = [...slots, ...services, ...plans];
@@ -156,7 +159,7 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
   for (const [name, value] of Object.entries({ ...values, adult: 'on' })) {
     elements[name] = Object.assign(new EventTarget(), {
       name, value, type: name === 'adult' ? 'checkbox' : 'text', checked: false,
-      closest: () => null, scrollIntoView() {}, focus() {}, reportValidity: () => located.push(name),
+      closest: () => null, scrollIntoView() {}, focus: () => located.push(name), reportValidity: noBubble,
     });
     elements.push(elements[name]);
   }
