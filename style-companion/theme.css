@@ -129,6 +129,12 @@ summary:focus-visible {
   outline-offset: 3px;
 }
 
+main:focus:not(:focus-visible),
+main h1[tabindex="-1"]:focus:not(:focus-visible),
+.section-head h2[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
 body[data-view="home"] header :focus-visible,
 body[data-view="home"] nav :focus-visible,
 .hero-window :focus-visible {
@@ -287,19 +293,36 @@ nav a[aria-current="page"] {
 }
 
 #notice {
-  position: relative;
-  top: auto;
+  position: fixed;
+  top: 42px;
+  left: 16px;
+  right: 16px;
+  z-index: 45;
+  max-width: 720px;
+  margin: 0 auto;
   background: var(--accent-wash);
   color: var(--ink-primary);
+  border: 1px solid var(--accent-ink);
+  border-left: 3px solid var(--accent-ink);
+  border-radius: 2px;
+  box-shadow: 0 8px 24px rgba(7, 14, 12, 0.14);
   font-size: 13px;
+  line-height: 1.5;
   letter-spacing: 0.02em;
-  padding: 0 20px;
+  padding: 10px 16px;
   text-align: center;
 }
 
+#notice:empty {
+  display: none;
+  padding: 0;
+  border: 0;
+}
+
 #notice:not(:empty) {
-  padding: 11px 20px;
-  border-bottom: 1px solid var(--accent-light-ui);
+  padding: 10px 16px;
+  border: 1px solid var(--accent-ink);
+  border-left: 3px solid var(--accent-ink);
 }
 
 main {
@@ -822,12 +845,16 @@ textarea:focus {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px 16px;
-  margin-top: 14px;
+  margin: -8px 0 18px;
   padding: 10px 14px;
   background: var(--accent-wash);
   border-left: 3px solid var(--accent-light-ui);
   font-size: 13px;
   color: var(--ink-primary);
+}
+
+#results-heading {
+  scroll-margin-top: 68px;
 }
 
 .active-scene-bar:empty {
@@ -1699,12 +1726,18 @@ footer .quiet {
     padding-left: 16px;
     padding-right: 16px;
   }
+  body[data-view="home"] nav {
+    padding-bottom: 0;
+  }
   header {
-    padding: 14px 16px 10px;
+    padding: 10px 16px 6px;
     gap: 10px;
     flex-wrap: wrap;
   }
   .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font-size: 24px;
   }
   .city {
@@ -1716,14 +1749,67 @@ footer .quiet {
     gap: 0;
   }
   .role select {
-    font-size: 12px;
+    font-size: 13px;
     min-width: 104px;
-    padding: 5px 8px;
+    min-height: 44px;
+    padding: 8px 10px;
   }
   nav {
-    padding: 0 16px 10px;
+    padding: 0 16px;
     gap: 20px;
     font-size: 13px;
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 4px;
+  }
+  .back-link {
+    min-height: 44px;
+    padding: 10px 6px 10px 0;
+    margin-bottom: 10px;
+  }
+  .booking-consent,
+  label:has(> input[type="checkbox"]) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 0;
+    cursor: pointer;
+  }
+  input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    flex: 0 0 auto;
+    accent-color: var(--brand-deep);
+  }
+  button,
+  .button,
+  .hero-cta-primary,
+  .hero-cta-secondary,
+  .look-tab,
+  .look-filter-btn,
+  .active-scene-clear,
+  .slot,
+  footer .quiet,
+  summary,
+  input:not([type="checkbox"]),
+  select {
+    min-height: 44px;
+  }
+  .button,
+  .active-scene-clear,
+  .slot,
+  summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  summary {
+    justify-content: flex-start;
   }
   .hero-window {
     min-height: 450px;
@@ -1877,8 +1963,12 @@ footer .quiet {
     font-size: 16px;
   }
   .stylist-link {
-    padding: 6px 10px;
-    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 11px;
+    font-size: 12px;
   }
   .trust {
     margin-top: 44px;

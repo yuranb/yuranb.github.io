@@ -3,13 +3,14 @@ import { expireOrders } from './rules.mjs';
 import { freshState, loadStateInfo, STORAGE_KEY } from './store.mjs';
 import { mergeStates } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
-import { $, notify } from './ui.mjs';
+import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
 import { home } from './home.mjs';
 import { detail } from './detail.mjs';
 import { orders } from './orders.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
 import { renderInvitationCard } from './looks.mjs';
+import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocator } from './navigation.mjs';
 
 function readLatest() {
   try {
@@ -25,6 +26,43 @@ let saving = 0;
 let deferredStorage = false;
 let viewCleanup = null;
 let viewRefresh = null;
+const navIds = createNavIdAllocator({ existingId: history.state?.scNavId });
+let currentNavId = navIds.currentInitialId;
+const savedScroll = new Map();
+let pendingActiveNav = false;
+let pendingNavNoticeVersion = null;
+let restoringScroll = false;
+
+function rememberScroll() {
+  if (!restoringScroll) savedScroll.set(currentNavId, window.scrollY);
+}
+
+function allocateNavEntry() {
+  const id = navIds.allocate();
+  currentNavId = id;
+  history.replaceState({ ...(history.state || {}), scNavId: id }, '');
+}
+
+function scrollToTopAndFocus() {
+  restoringScroll = true;
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  focusViewTarget($('#main'));
+  requestAnimationFrame(() => {
+    restoringScroll = false;
+  });
+}
+
+function scrollToAnchor(anchorId) {
+  const target = document.getElementById(anchorId);
+  if (!target) return;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+}
+
+if (history.state?.scNavId == null) {
+  history.replaceState({ ...(history.state || {}), scNavId: currentNavId }, '');
+}
+savedScroll.set(currentNavId, window.scrollY);
 
 function clearViewHooks() {
   if (viewCleanup) {
@@ -99,10 +137,25 @@ const ctx = {
     }
   },
   go(path) {
-    if (location.hash === '#' + path) render();
-    else location.hash = path;
+    rememberScroll();
+    clearNotice();
+    if (location.hash === '#' + path) {
+      pendingNavNoticeVersion = null;
+      if (isAnchorPath(path)) {
+        scrollToAnchor(path);
+      } else {
+        allocateNavEntry();
+        render();
+        scrollToTopAndFocus();
+      }
+    } else {
+      pendingActiveNav = true;
+      pendingNavNoticeVersion = getNoticeVersion();
+      location.hash = path;
+    }
   },
   setRole(role, path) {
+    clearNotice();
     ctx.role = role;
     $('#role').value = role;
     ctx.go(path);
@@ -234,9 +287,66 @@ $('#reset').onclick = () => ctx.run(async () => {
   render();
   notify('演示数据与快进时间已重置。');
 });
+window.addEventListener('scroll', () => {
+  rememberScroll();
+}, { passive: true });
+document.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.('a[href^="#"]');
+  if (!link || (link.target && link.target !== '_self')) return;
+  const targetPath = (link.getAttribute('href') || '').slice(1) || 'home';
+  if (isAnchorPath(targetPath) || (location.hash.slice(1) || 'home') === targetPath) return;
+  rememberScroll();
+  pendingActiveNav = true;
+});
 window.addEventListener('hashchange', () => {
+  const isActiveTrigger = pendingActiveNav;
+  pendingActiveNav = false;
+  const path = location.hash.slice(1) || 'home';
+  const currentView = document.body.dataset.view || '';
+  const decision = decideHashNavigation({
+    path,
+    currentView,
+    isActiveTrigger,
+    historyStateId: history.state?.scNavId,
+  });
+
+  if (decision.action !== 'anchor') {
+    if (pendingNavNoticeVersion === null || getNoticeVersion() === pendingNavNoticeVersion) {
+      clearNotice();
+    }
+    pendingNavNoticeVersion = null;
+  }
+
+  if (decision.action === 'anchor') {
+    scrollToAnchor(decision.anchorId);
+    return;
+  }
+  if (decision.action === 'navigate-anchor') {
+    allocateNavEntry();
+    render();
+    scrollToAnchor(decision.anchorId);
+    return;
+  }
+  if (decision.action === 'navigate') {
+    allocateNavEntry();
+    render();
+    scrollToTopAndFocus();
+    return;
+  }
+  currentNavId = decision.historyId;
+  restoringScroll = true;
   render();
-  $('#main').focus({ preventScroll: true });
+  if (savedScroll.has(currentNavId)) {
+    const y = savedScroll.get(currentNavId);
+    window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+      restoringScroll = false;
+    });
+  } else {
+    restoringScroll = false;
+  }
 });
 window.addEventListener('storage', event => {
   if (event.key === STORAGE_KEY || event.key === null) receiveStorage();
