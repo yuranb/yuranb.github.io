@@ -58,6 +58,8 @@ const HOT = {
   其他: L('少带厚的，别忘了帽子', 'green white amber', 'shirt green', 'tee white', 'jeans denim', 'sneaker white', 'backpack amber', 'bucket amber'),
 };
 export const CLIMATES = [['cold', '冷的地方'], ['hot', '热的地方']];
+// 没选冷热时照冷的地方画，但写明气温未定
+export const climateName = id => CLIMATES.find(c => c[0] === id)?.[1] || '气温未定，先按冷的地方示意';
 const isHot = p => p.occasion === 'travel' && p.climate === 'hot';
 
 // 风格只换一两件，场合的底子不动

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { OCCASIONS, GENDERS, STYLES } from '../../service-content.mjs';
-import { card, flatlay, COLORS } from './looks.mjs';
+import { card, flatlay, COLORS, climateName } from './looks.mjs';
 
 test('岭南满洲窗：每种场合和性别都有完整的形象卡片', () => {
   for (const { id: occasion } of OCCASIONS) for (const gender of [undefined, ...GENDERS]) for (const style of [undefined, ...STYLES]) for (const climate of occasion === 'travel' ? ['cold', 'hot'] : ['']) {
@@ -34,4 +34,10 @@ test('岭南满洲窗：热的地方不穿羽绒服，男款过年和约会背�
   const ids = p => card(p).items.map(i => i.id);
   for (const gender of GENDERS) for (const style of [undefined, ...STYLES]) for (const id of ids({ occasion: 'travel', climate: 'hot', gender, style })) assert.ok(!['puffer', 'coat', 'jacket', 'knit', 'beanie', 'scarf'].includes(id), `${gender} ${style} ${id}`);
   for (const occasion of ['newyear', 'date']) assert.ok(ids({ occasion, gender: '男' }).includes('messenger'));
+});
+
+test('岭南满洲窗：旅行没选冷热时写明气温未定', () => {
+  assert.equal(climateName('hot'), '热的地方');
+  assert.equal(climateName('cold'), '冷的地方');
+  for (const id of [undefined, '']) assert.match(climateName(id), /气温未定/);
 });

@@ -3,7 +3,7 @@ import { CONFIG, SCENES, seedStylists } from '../../config.mjs';
 import { GLASS, drawWindow, lightMap, cellRect, mix } from './glass.mjs';
 import { paint } from './shade.mjs';
 import { startHero } from './hero.mjs';
-import { card, outfit, flatlay, tones, planFor, CLIMATES } from './looks.mjs';
+import { card, outfit, flatlay, tones, planFor, CLIMATES, climateName } from './looks.mjs';
 
 const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
@@ -132,11 +132,11 @@ function ask(i, focus = false) {
 function finish() { finished = true; clearTimeout(ask.t); $('#ask').classList.add('done'); $('.play').classList.add('done'); $('#ask').innerHTML = ''; const f = $('#ask'); f.append(el('p', 'num', '八格都亮了'), el('h3', '', '这扇窗是你的。'), el('p', 'tip', '点任何一格都能改，卡片会跟着变。')); refresh(); renderCard(true); }
 async function renderCard(scroll) {
   const p = state.a, c = card(wear()), plan = planFor(p.services || [], PLANS), box = $('#result');
-  const facts = [occName(p.occasion || 'daily'), p.occasion === 'travel' && (state.climate === 'hot' ? '热的地方' : '冷的地方'), p.gender, p.height && p.height + ' cm', p.style?.replace('说不清，帮我找', '')].filter(Boolean).join(' · ');
-  if (!box.firstChild) box.innerHTML = '<article class="card" aria-label="形象卡片"><div class="lay"><canvas></canvas></div><div class="say"><p class="facts"></p><h3></h3><dl></dl><ul class="tones"></ul></div></article><div class="after"><p></p><a class="btn" href="' + BOOK + '">去预约</a><a class="plain" href="#stylists">先看看搭配师</a></div>';
+  const facts = [occName(p.occasion || 'daily'), p.occasion === 'travel' && climateName(state.climate), p.gender, p.height && p.height + ' cm', p.style?.replace('说不清，帮我找', '')].filter(Boolean).join(' · ');
+  if (!box.firstChild) box.innerHTML = '<article class="card" aria-label="形象卡片"><div class="lay"><canvas></canvas><p class="made">代码绘制的搭配示意图，非商品实拍</p></div><div class="say"><p class="facts"></p><h3></h3><dl></dl><ul class="tones"></ul></div></article><div class="after"><p></p><a class="btn" href="' + BOOK + '">去预约</a><a class="plain" href="#stylists">先看看搭配师</a></div>';
   box.hidden = false; box.querySelector('.facts').textContent = facts; box.querySelector('h3').innerHTML = c.title.split('，').map((t, i, a) => `<span>${t}${i < a.length - 1 ? '，' : ''}</span>`).join(''); box.querySelector('dl').innerHTML = c.lines.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   box.querySelector('.tones').innerHTML = c.colors.map(([n, h]) => `<li style="--c:${h};color:${lum(h) > .22 ? '#14110d' : '#fff'}">${n}</li>`).join('');
-  box.querySelector('.after p').innerHTML = `这一套，建议约 <b>${plan.hours} 小时 · ${yuan(plan.hours)} 元</b>。衣服另外花钱，买不买随你。`; box.querySelector('canvas').setAttribute('role', 'img'); box.querySelector('canvas').setAttribute('aria-label', '搭配示意图：' + c.items.map(i => i.color[0] + i.name).join('、'));
+  box.querySelector('.after p').innerHTML = `这一套，建议约 <b>${plan.hours} 小时 · ${yuan(plan.hours)} 元</b>。衣服另外花钱，买不买随你。`; box.querySelector('canvas').setAttribute('role', 'img'); box.querySelector('canvas').setAttribute('aria-label', '搭配示意图：' + c.items.map(i => (i.id === 'necklace' ? '金色' : i.color[0]) + i.name).join('、'));
   if (scroll) (innerWidth >= 1000 ? $('.play') : box).scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
   // 衣服用中性白光，看得出本色；窗的彩光只淡淡落在墙上
   const pic = box.querySelector('canvas'), light = { map: lightMap(palette()), x: -.20, y: -.02, s: 1.62, k: .30 };
