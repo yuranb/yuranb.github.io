@@ -2668,7 +2668,7 @@ footer .quiet {
     grid-template-columns: 1fr;
     gap: 28px;
   }
-  .look-frame {
+  .look-visual {
     max-width: 460px;
   }
   .trust {
@@ -2970,7 +2970,7 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
   .look-tab-num {
     display: none;
   }
-  .look-frame {
+  .look-visual {
     max-width: none;
   }
   .look-filter-btn {
