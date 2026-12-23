@@ -199,7 +199,7 @@ export function detail(ctx, id) {
       const note = brief.note;
       const data = Object.fromEntries(new FormData(form));
       const order = book({
-        ...data, brief, note, city: CONFIG.city, stylistId: id,
+        date: data.date, mall: data.mall, brief, note, city: CONFIG.city, stylistId: id,
         start: Number(data.start), hours: Number(data.hours), adult: data.adult === 'on',
       }, person, ctx.state.orders, ctx.state.config, dateString(ctx.now()), ctx.now());
       order.id = crypto.randomUUID();

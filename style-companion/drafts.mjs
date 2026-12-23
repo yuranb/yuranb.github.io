@@ -28,7 +28,7 @@ export function captureDrafts(root) {
       })),
     })),
     focus: active?.form?.id ? {
-      form: active.form.id, name: active.name,
+      form: active.form.id, name: active.name, index: [...active.form.elements].filter(el=>el.name===active.name).indexOf(active),
       start: active.selectionStart, end: active.selectionEnd,
     } : null,
   };
@@ -61,7 +61,8 @@ export function restoreDrafts(root, snapshot) {
   }
   restoring = false;
   const focus = snapshot.focus;
-  const input = focus && document.getElementById(focus.form)?.elements.namedItem(focus.name);
+  const focusForm=focus && document.getElementById(focus.form);
+  const input = focusForm && [...focusForm.elements].filter(el=>el.name===focus.name)[focus.index || 0];
   if (input) {
     input.focus({ preventScroll: true });
     if (typeof focus.start === 'number' && typeof input.setSelectionRange === 'function') {
