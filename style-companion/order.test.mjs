@@ -7,7 +7,7 @@ import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } fro
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
 import { book, transition } from './rules.mjs';
-import { coveredBy, hiddenBy, notifyDone, orderCard } from './orders.mjs';
+import { bindCardDetails, coveredBy, hiddenBy, notifyDone, orderCard } from './orders.mjs';
 import { notify } from './ui.mjs';
 import { isBlank } from './moderation.mjs';
 import { renderInvitationCard } from './looks.mjs';
@@ -78,16 +78,46 @@ test('the 3 hour card gives both conclusions first and two switchable, labelled 
   const order = { ...transition(filled(), 'end', 'stylist', 3) };
   const html = renderSheet(order, 'customer');
   assert.ok(html.indexOf('适合的版型') < html.indexOf('outfit-tabs'));
-  assert.ok(html.includes(order.imagePlan.colors) && html.includes(order.imagePlan.cut));
+  assert.ok(html.includes(order.imagePlan.colors) && html.includes(order.imagePlan.cut.replace('；', '\n')));
   assert.equal(html.match(/class="outfit-look"/g).length, 2);
+  assert.equal(html.match(/type="radio"/g).length, 2);
+  assert.equal(html.match(/class="outfit-look-title"/g).length, 2);
+  assert.match(html, /outfit-look-extras.*鞋包配饰.*鞋/);
   assert.equal(html.match(/AI 示意图/g).length, 2);
   const drawn = structuredClone(order);
   drawn.imagePlan.secondLook.shoes[1] = 'red';
+  drawn.sheet.extras = '自带的手提包';
   drawn.imagePlan.cut = '<b>直筒</b>';
   const changed = renderSheet(drawn, 'customer');
   assert.equal(changed.match(/AI 示意图/g).length, 1);
   assert.equal(changed.match(/近似款式/g).length, 1);
+  const [first, second] = changed.match(/<section class="outfit-look"[^>]*>[\s\S]*?<\/section>/g);
+  for (const look of [first, second]) assert.match(look, /这套的颜色.*鞋包配饰/);
+  assert.match(first, /自带的手提包/);
+  assert.doesNotMatch(second, /自带的手提包/);
+  assert.match(second, /正红板鞋/);
   assert.doesNotMatch(changed, /<b>直筒/);
+});
+
+test('wide cards open the single-look notes without losing mobile choices', () => {
+  const wide = Object.assign(new EventTarget(), { matches: false });
+  const resize = matches => {
+    wide.matches = matches;
+    wide.dispatchEvent(new Event('change'));
+  };
+  const a = { open: false }, b = { open: false };
+  const cleanup = bindCardDetails([a, b], wide);
+  a.open = true;
+  resize(true);
+  assert.deepEqual([a.open, b.open], [true, true]);
+  a.open = false;
+  resize(false);
+  assert.deepEqual([a.open, b.open], [true, false]);
+  cleanup();
+  resize(true);
+  assert.equal(b.open, false);
+  bindCardDetails([b], wide)();
+  assert.equal(b.open, true);
 });
 
 test('new 3 hour data sits outside sheet, survives storage, and an old-tab ending is reported honestly', () => {

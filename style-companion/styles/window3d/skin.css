@@ -150,6 +150,9 @@ html[data-skin="window3d"] #total::before {
   background:#292c30;border-radius:50%;box-shadow:inset 0 2px 3px #0008,0 0 0 2px #bcc0c4;
 }
 html[data-skin="window3d"] #total-amount {font-size:30px;margin-bottom:8px}
+@media screen and (min-width: 1024px) {
+  html[data-skin="window3d"] #total {width:100%;max-width:420px}
+}
 html[data-skin="window3d"] #pay {font-size:18px}
 html[data-skin="window3d"] #pay + small {text-align:center}
 html[data-skin="window3d"] .sticky-booking-bar {
