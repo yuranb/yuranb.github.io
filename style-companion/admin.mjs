@@ -1,0 +1,96 @@
+import { price, parseYuan, recognized, HOUR } from './rules.mjs';
+import { $, esc, yuan, decimal, checkedText, handleForm, liveModeration } from './ui.mjs';
+import { orderCard, bindOrders } from './orders.mjs';
+
+export function admin(ctx) {
+  const settled = ctx.state.orders.filter(recognized);
+  const income = settled.reduce((sum, order) => sum + order.settlement.platform, 0);
+  $('#main').innerHTML = [
+    '<p class="eyebrow">平台运行概览</p><h1>平台管理</h1>',
+    '<section class="panel"><div class="money"><span>已结算订单<b>' + settled.length + '</b></span>',
+    '<span>平台收入<b>' + yuan(income) + '</b></span>',
+    '<span>投诉处理中<b>' + ctx.state.orders.filter(order => order.status === '投诉处理中').length + '</b></span></div>',
+    '<p class="subtle">只统计已完成及已裁决订单的最终平台所得；投诉处理中暂不计入。</p></section>',
+    '<section class="panel"><h2>快进演示时间</h2><p>已快进 ' + ctx.state.clockOffset / HOUR + ' 小时。当前演示时间：' + esc(new Date(ctx.now()).toLocaleString('zh-CN')) + '</p>',
+    '<p>待接单满 2 小时自动取消并全额退款；待确认满 24 小时自动完成。投诉中的订单不变。</p>',
+    '<div class="actions"><button data-fast="2">+2 小时</button><button data-fast="24">+24 小时</button></div></section>',
+    '<section class="panel"><h2>价格与分成</h2><form id="pricing" class="form-grid">',
+    '<label>客户每小时价格（元）<input name="hourly" inputmode="decimal" value="' + decimal(ctx.state.config.hourlyCents) + '" required></label>',
+    '<label>搭配师每小时所得（元）<input name="stylist" inputmode="decimal" value="' + decimal(ctx.state.config.stylistCents) + '" required></label>',
+    '<p class="full subtle">最多两位小数。平台每小时所得 ' + yuan(ctx.state.config.hourlyCents - ctx.state.config.stylistCents) + '。只影响新订单，旧订单保留快照。</p>',
+    '<button>保存价格配置</button></form></section>',
+    '<h2>入驻审核与账号</h2><div class="grid">',
+    ctx.state.stylists.map(person => [
+      '<article class="panel"><h3>' + esc(person.name) + '</h3>',
+      '<p>' + esc(person.city) + ' · ' + esc(person.area) + ' · ' + esc(person.styles) + '</p>',
+      '<p>' + esc(person.bio) + '</p><p>' + person.available[0] + ':00–' + person.available[1] + ':00 · ' + esc(person.languages) + '</p>',
+      '<p class="subtle">实名状态：演示，未核验<br>学生认证状态：演示，未核验</p>',
+      '<p>状态：' + ({ approved: '已审核', pending: '待审核', suspended: '已暂停' })[person.status] + '</p>',
+      person.suspensionReason ? '<p class="warning">暂停理由：' + esc(person.suspensionReason) + '</p>' : '',
+      person.status !== 'approved' ? '<button data-approve="' + esc(person.id) + '">' + (person.status === 'pending' ? '通过演示入驻审核' : '恢复账号') + '</button>' : '',
+      person.status !== 'suspended' ? '<details><summary>暂停账号</summary><form id="suspend-' + esc(person.id) + '" class="suspend" data-person="' + esc(person.id) + '"><label>暂停理由<textarea name="reason" required maxlength="500"></textarea></label><button>写明理由并暂停</button></form></details>' : '',
+      '</article>',
+    ].join('')).join(''),
+    '</div><h2>全部订单与投诉裁决</h2>',
+    ctx.state.orders.length ? ctx.state.orders.map(order => orderCard(ctx, order)).join('') : '<p class="empty">暂无订单或投诉。</p>',
+  ].join('');
+  $('#pricing').onsubmit = event => {
+    event.preventDefault();
+    const form = event.target;
+    handleForm(form, () => {
+      const config = {};
+      for (const [field, key] of [['hourly', 'hourlyCents'], ['stylist', 'stylistCents']]) {
+        try {
+          config[key] = parseYuan(form.elements[field].value);
+        } catch (error) {
+          error.field = field;
+          throw error;
+        }
+      }
+      price(1, config);
+      ctx.state.config = config;
+      ctx.save();
+      admin(ctx);
+      ctx.notify('价格已保存，仅新订单使用新价格。');
+    }, 'stylist');
+  };
+  document.querySelectorAll('[data-fast]').forEach(button => {
+    button.onclick = () => ctx.run(() => {
+      ctx.state.clockOffset += Number(button.dataset.fast) * HOUR;
+      if (ctx.state.clockOffset > 365 * 24 * HOUR) {
+        ctx.state.clockOffset -= Number(button.dataset.fast) * HOUR;
+        throw new Error('演示最多快进一年，请重置数据后继续。');
+      }
+      ctx.save();
+      ctx.render();
+      ctx.notify('演示时间已快进，超时订单已更新。');
+    });
+  });
+  document.querySelectorAll('[data-approve]').forEach(button => {
+    button.onclick = () => {
+      const person = ctx.state.stylists.find(entry => entry.id === button.dataset.approve);
+      person.status = 'approved';
+      person.suspensionReason = '';
+      ctx.save();
+      admin(ctx);
+      ctx.notify('演示入驻状态已更新；实名及学生认证仍未核验。');
+    };
+  });
+  document.querySelectorAll('.suspend').forEach(form => {
+    liveModeration(form, ['reason']);
+    form.onsubmit = event => {
+      event.preventDefault();
+      handleForm(form, () => {
+        const reason = checkedText(form, 'reason');
+        if (!reason) throw new Error('暂停账号必须填写理由。');
+        const person = ctx.state.stylists.find(entry => entry.id === form.dataset.person);
+        person.status = 'suspended';
+        person.suspensionReason = reason;
+        ctx.save();
+        admin(ctx);
+        ctx.notify('账号已暂停。');
+      }, 'reason');
+    };
+  });
+  bindOrders(ctx);
+}
