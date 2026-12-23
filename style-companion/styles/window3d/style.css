@@ -262,7 +262,7 @@ aside small {display:block;color:#4b5054;letter-spacing:.06em}
 .set .p-solo {top:0;width:min(96%,290px)}
 .set .p-bag {width:31%;right:0;bottom:-1%}
 .set .p-shoe {width:36%;left:8%;bottom:-2%}
-.ticket {display:inline-flex;align-items:baseline;gap:14px;margin:26px 0 16px;padding:10px 22px 10px 40px;background:#fff;position:relative;
+.ticket {display:inline-flex;flex-wrap:wrap;align-items:baseline;max-width:100%;white-space:nowrap;column-gap:14px;margin:26px 0 16px;padding:10px 22px 10px 40px;background:#fff;position:relative;
   clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 50%)}
 .ticket::before {content:"";position:absolute;left:15px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#7f8485}
 .ticket strong {font-size:clamp(30px,2.75vw,38px);line-height:1.2;letter-spacing:-.045em}
@@ -309,7 +309,7 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .stylist h3 {font-size:16px}
   .stylist b {display:block}
   #options {column-gap:4%}
-  .ticket {padding:8px 14px 8px 32px;gap:9px}
+  .ticket {padding:8px 12px 8px 30px;column-gap:7px}
   .ticket strong {font-size:29px}
   #steps {grid-template-columns:repeat(2,1fr);gap:28px 5%}
 }
@@ -369,7 +369,7 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .choose-plan {grid-column:1/-1;margin-top:12px}
   #options {display:block}
   #options::before {display:none}
-  #options article {display:grid;grid-template:"hang ticket" auto "hang title" auto "hang text" 1fr / 44% 1fr;column-gap:18px}
+  #options article {display:grid;grid-template:"hang ticket" auto "hang title" auto "hang text" 1fr / 44% minmax(0,1fr);column-gap:18px}
   #options article + article {margin-top:34px}
   .hang {grid-area:hang;position:relative;height:166px;margin-left:-6%}
   .hang::before {content:"";position:absolute;top:0;left:0;right:0;height:7px;border-radius:7px;
@@ -377,7 +377,7 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .plan-image {grid-template:"hang hang" auto "ticket ticket" auto "title title" auto "text text" auto / 1fr 1fr!important}
   .plan-image .hang {margin:0 -2%;height:176px}
   .plan-image .ticket {margin-top:18px}
-  .ticket {grid-area:ticket;justify-self:start;margin:4px 0 8px;padding:6px 12px 6px 32px;gap:8px}
+  .ticket {grid-area:ticket;justify-self:start;margin:4px 0 8px;padding:6px 12px 6px 32px;column-gap:8px}
   .ticket strong {font-size:28px}
   #options h3 {grid-area:title}
   #options p {grid-area:text;font-size:14px}
@@ -394,7 +394,7 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .action .cta {padding:0 10px;gap:4px;font-size:15px}
   .price {font-size:13px}
   .fabric-tabs span {font-size:12px}
-  .ticket {font-size:14px;gap:4px;padding-inline:26px 8px}
+  .ticket {font-size:14px;column-gap:4px;padding-inline:26px 8px}
   .ticket strong {font-size:24px}
   .ticket::before {left:14px}
   #fields {grid-template-columns:1fr}
