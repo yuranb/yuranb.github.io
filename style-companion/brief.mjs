@@ -2,7 +2,7 @@ import {
   OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS,
   CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, IMAGE_FIELDS, SECOND_SUMMARY, givesTwoLooks,
 } from './service-content.mjs';
-import { pickPhoto, OUTFIT_PHOTOS } from './outfit-photos.mjs';
+import { pickPhoto, OUTFIT_PHOTOS, WARM_TRAVEL } from './outfit-photos.mjs';
 import { renderCard, renderOutfit } from './outfit-art.mjs';
 import { exampleConclusions, photoPurpose, whyForYou } from './card-example.mjs';
 import { lookItems, lookProblem, SLOTS } from './outfit-library.mjs';
@@ -165,6 +165,8 @@ export function validateDelivery(order) {
 
 // 照片用于原样展示。下拉菜单用单品库里最接近的款式和颜色作为修改起点。
 const photoLooks = {
+  'travel-f-warm': { top: ['shirt', 'sky'], bottom: ['wide', 'cream'], shoes: ['sneaker', 'cream'], bag: ['crossbody', 'brown'] },
+  'travel-m-warm': { top: ['tee', 'olive'], bottom: ['shorts', 'navy'], shoes: ['sneaker', 'white'], bag: ['crossbody', 'black'] },
   'daily-f': { outer: ['cardigan', 'olive'], top: ['tee', 'cream'], bottom: ['jeans', 'sky'], shoes: ['sneaker', 'cream'], bag: ['tote', 'oat'] },
   'daily-m': { top: ['polo', 'navy'], bottom: ['straight', 'camel'], shoes: ['sneaker', 'white'], bag: ['crossbody', 'olive'] },
   'commute-f': { top: ['shirt', 'sky'], bottom: ['aline', 'charcoal'], shoes: ['loafer', 'black'], bag: ['tote', 'black'] },
@@ -177,9 +179,12 @@ const photoLooks = {
   'date-m': { outer: ['jacket', 'oat'], top: ['tee', 'white'], bottom: ['straight', 'navy'], shoes: ['sneaker', 'navy'], bag: ['crossbody', 'black'] },
 };
 
-export function samplePhotos({ occasion, gender }) {
+const cardPhotos = [...OUTFIT_PHOTOS, ...WARM_TRAVEL];
+
+export function samplePhotos({ occasion, gender, note }) {
   const source = ['wedding', 'interview'].includes(occasion) ? 'commute' : occasion;
-  const photos = pickPhoto(source, gender);
+  // 只认问答页放在开头的选项，避免把自由备注里的转述当成客户选择。
+  const photos = pickPhoto(source, gender, /^热天旅行(?:。|$)/.test(note));
   return Array.isArray(photos) ? photos : [photos];
 }
 
@@ -302,7 +307,7 @@ function photoFallback(target, photo) {
 }
 
 export function bindPhoto(target) {
-  const photo = OUTFIT_PHOTOS.find(entry => entry.id === target.dataset.photo);
+  const photo = cardPhotos.find(entry => entry.id === target.dataset.photo);
   target.querySelector('.outfit-card-head').insertAdjacentHTML('afterend', photoMarkup(photo));
   photoFallback(target, photo);
 }
@@ -343,7 +348,7 @@ export function renderImageCard({ title, facts = [], conclusions, looks, rows = 
 export function bindImageCard(target) {
   bindSaveCard(target);
   for (const panel of target.querySelectorAll('[data-look-photo]')) {
-    photoFallback(panel, OUTFIT_PHOTOS.find(photo => photo.id === panel.dataset.lookPhoto));
+    photoFallback(panel, cardPhotos.find(photo => photo.id === panel.dataset.lookPhoto));
   }
 }
 

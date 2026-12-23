@@ -4,7 +4,7 @@ import { textOnColor } from './color-contrast.mjs';
 import { bindPhoto, renderImageCard } from './brief.mjs';
 import { renderCard } from './outfit-art.mjs';
 import { COLORS } from './outfit-library.mjs';
-import { OUTFIT_PHOTOS } from './outfit-photos.mjs';
+import { OUTFIT_PHOTOS, WARM_TRAVEL } from './outfit-photos.mjs';
 
 // 按 WCAG 的相对亮度独立检查实际 HTML 中指定的前景色和背景色。
 function luminance(hex) {
@@ -27,9 +27,9 @@ function check(markup, label, expected) {
   }
 }
 
-test('all ten photos have readable colour labels in both one-look and two-look webpage cards', () => {
-  assert.equal(OUTFIT_PHOTOS.length, 10);
-  for (const photo of OUTFIT_PHOTOS) {
+test('all photos have readable colour labels in both one-look and two-look webpage cards', () => {
+  assert.equal(OUTFIT_PHOTOS.length + WARM_TRAVEL.length, 12);
+  for (const photo of [...OUTFIT_PHOTOS, ...WARM_TRAVEL]) {
     let single = '';
     bindPhoto({
       dataset: { photo: photo.id },
