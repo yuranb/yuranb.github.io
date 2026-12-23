@@ -1,8 +1,9 @@
 export const SCENES = [
   { id: 'commute', label: '通勤' },
-  { id: 'weekend', label: '周末' },
+  { id: 'weekend', label: '日常' },
   { id: 'date', label: '约会' },
   { id: 'travel', label: '旅行' },
+  { id: 'newyear', label: '过年' },
 ];
 
 export const CONFIG = {
@@ -32,20 +33,32 @@ const profiles = [
   ['阿朴', '上下九', '休闲运动', '粤语 / 普通话', '周末休闲 · 舒适穿搭', '200–800 元', [12, 20], '4.8'],
 ];
 
+// 各写一句“适合谁”，遮住名字也能分清。
 const biographies = [
-  '从通勤场景出发，帮你梳理可重复组合的基础单品。',
-  '把舒适度和活动需求放在前面，交流周末及旅行的轻便搭配。',
-  '用配色和层次尝试复古组合，也说明日常重复穿搭的思路。',
-  '围绕换季通勤，逐件讨论现有衣服与新单品怎样组合。',
-  '从走路和出行的舒适度出发，挑选日常休闲单品。',
-  '陪你比较颜色、面料和层次，让复古单品能融入平日衣橱。',
-  '按日常场景整理基础单品，优先讨论容易互搭的组合。',
-  '关注周末活动和穿着便利，把休闲运动单品搭成日常组合。',
+  '刚上班，不知道通勤装先买哪几件？可以找我。',
+  '要出门玩几天，想带得少又不重样，我来帮你配。',
+  '喜欢有点年代感的衣服，又怕穿得像戏服，我帮你把握分寸。',
+  '换季不知道添什么？先看你已经有的，再决定买不买。',
+  '行足一日都舒服，先至系好搭配。鞋同裤，我会陪你慢慢试。',
+  '有件衣服买了一直没穿？给我看看，我帮你想几种穿法。',
+  '预算不多，想先把基本款买对，我陪你一件件挑。',
+  '不爱逛街、怕麻烦的人找我。说清楚去哪、要多舒服，剩下我来找。',
+];
+
+const sampleReviews = [
+  '没催我买，先问我衣柜里已经有什么。',
+  '三件上衣配了五天，行李箱轻了不少。',
+  '颜色比我平时敢穿的亮，走在街上又不夸张。',
+  '',
+  '鞋要行几个圈先决定买唔买，好细心。',
+  '压箱底的马甲终于穿出门了。',
+  '',
+  '说了要好走路，拿来的几双鞋都很舒服。',
 ];
 
 const sceneIds = [
-  ['commute'], ['weekend', 'travel'], ['date'], ['commute'],
-  ['weekend', 'travel'], ['date'], ['commute'], ['weekend', 'travel'],
+  ['commute'], ['weekend', 'travel'], ['date', 'newyear'], ['commute', 'newyear'],
+  ['weekend', 'travel'], ['date', 'newyear'], ['commute'], ['weekend', 'travel'],
 ];
 
 export const seedStylists = profiles.map((profile, index) => {
@@ -62,7 +75,7 @@ export const seedStylists = profiles.map((profile, index) => {
     budget,
     available,
     rating,
-    sampleReview: rating ? '会先听预算和需求，建议讲解清楚。' : '',
+    sampleReview: sampleReviews[index],
     bio: biographies[index],
     status: 'approved',
     adult: true,
