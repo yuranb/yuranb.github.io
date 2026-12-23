@@ -9,7 +9,7 @@ import { $, esc, yuan, option, options, times, verification, boundary, mallDiscl
 import { getStylistGallery, coverMarkup } from './looks.mjs';
 import { STYLIST_COPY } from './stylist-copy.mjs';
 import { planChoice } from './plan-choice.mjs';
-import { readHandoff, rememberEdit, clearHandoff } from './handoff.mjs';
+import { readHandoff, rememberEdit, clearHandoff, importedFields, clearImported } from './handoff.mjs?v=5';
 import { isRestoring } from './drafts.mjs';
 
 const PAY = '模拟支付并预约';
@@ -69,7 +69,8 @@ export function detail(ctx, id) {
   // 商场没有默认值，只带客户自己选过的。上次选的这位不去，就空着写明原因。
   const lostMall = carried?.mall && !malls.includes(carried.mall) ? carried.mall : '';
   const handoff = ctx.skin && readHandoff();
-  const imported = handoff && (Object.keys(handoff.data).length || handoff.plan);
+  const untouched = new Set(handoff ? importedFields(handoff) : []);
+  const imported = untouched.size > 0;
 
   $('#main').innerHTML = [
     '<a class="back-link" href="#home">← 返回全部搭配师</a>',
@@ -197,7 +198,9 @@ export function detail(ctx, id) {
   // 没填齐就不出现“支付”两个字，点了带去缺的那一项。
   const gap = () => bookingGaps(form, hasValidSlot)[0] || '';
   const syncButtons = () => {
-    mainPay.textContent = payLabel(bookingGaps(form, hasValidSlot));
+    const missing = bookingGaps(form, hasValidSlot);
+    mainPay.textContent = payLabel(missing);
+    mainPay.type = missing.length ? 'button' : 'submit';
     mainPay.disabled = submitting;
     syncSticky();
   };
@@ -299,8 +302,9 @@ export function detail(ctx, id) {
     if (event.type === 'click' && name !== 'start') return;
     carry(form, name, choices);
     if (ctx.skin && !isRestoring()) {
-      if (['hours', 'services', 'plan'].includes(name)) rememberEdit('plan');
-      else rememberEdit(name, carried?.[name]);
+      const field = ['hours', 'services'].includes(name) ? 'plan' : name;
+      rememberEdit(field, carried?.[field]);
+      if (untouched.delete(field) && !untouched.size) $('#clear-handoff').parentNode.remove();
     }
   };
   for (const type of ['input', 'change', 'click']) form.addEventListener(type, remember);
@@ -308,16 +312,16 @@ export function detail(ctx, id) {
   bindBookingValidation(form, ctx, person);
   if (imported) $('#clear-handoff').onclick = () => {
     // 只撤掉带入的值。用户改过的格子、日期和商场不跟着清空。
-    const clearPlan = handoff.plan && !readHandoff().edited.includes('plan');
-    clearHandoff(clearPlan);
-    for (const name of Object.keys(handoff.data)) {
-      if (Object.hasOwn(carried || {}, name)) continue;
+    const names = clearImported();
+    untouched.clear();
+    for (const name of names) {
+      if (name === 'plan' || Object.hasOwn(carried || {}, name)) continue;
       for (const input of controls(form, name)) {
         if (input.type === 'checkbox') input.checked = false;
         else input.value = '';
       }
     }
-    if (clearPlan) {
+    if (names.includes('plan')) {
       delete form.dataset.extras;
       delete form.dataset.dropped;
       delete form.dataset.trimmed;
@@ -555,7 +559,8 @@ export function bindStickyBar(ctx, form, stickyPay, mainPay, gap) {
     const echo = step === 'pay';
     const label = echo ? mainPay.textContent : { plan: '选方案和时间', time: '选时间' }[step];
     if (stickyPay.textContent !== label) stickyPay.textContent = label;
-    stickyPay.type = echo && !gap() ? 'submit' : 'button';
+    stickyPay.type = echo ? mainPay.type : 'button';
+    stickyPay.setAttribute('data-step', step);
     stickyPay.disabled = mainPay.disabled;
     if ((hide || echo) && bar.contains(document.activeElement) && mobile && !mainPay.disabled) mainPay.focus({ preventScroll: true });
     bar.classList.toggle('is-hidden', hide);
