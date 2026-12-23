@@ -2,8 +2,9 @@
 import { OCCASIONS } from '../../service-content.mjs';
 import { clearHandoff, readHandoff, saveHandoff } from '../../handoff.mjs?v=5';
 
-// 预约表单没有“冷不冷”这一格，写进补充说明，搭配师也看得到。
-const CLIMATE_NOTE = { 冷: '去的地方冷。', 不冷: '去的地方不冷。' };
+// 预约表单没有“冷还是热”这一格，写进补充说明，搭配师也看得到。
+// “热天旅行。”这句 brief.mjs 认得，订单里的示例会换成夏装，别改字。
+const CLIMATE_NOTE = { 冷: '去的地方冷。', 热: '热天旅行。' };
 // 本页的哪个空，对应预约表单的哪一格。
 const NAMES = { style: 'styles', goal: 'goals', climate: 'note' };
 

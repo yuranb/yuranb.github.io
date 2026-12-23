@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { OCCASIONS } from '../../service-content.mjs';
 import { planChoice } from '../../plan-choice.mjs';
 import { bookingUrl, readHandoff, rememberEdit, saveHandoff } from '../../handoff.mjs?v=5';
+import { samplePhotos } from '../../brief.mjs';
 import { carry, forget, restore, toHandoff } from './carry.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -29,6 +30,14 @@ test('没填的不带，清空的会删掉', () => {
   carry({}, null, new Set(['gender']));
   assert.deepEqual(readHandoff().data, {});
   assert.deepEqual(restore({}), {});
+});
+
+test('说了那边热，订单里的示例就是夏装', () => {
+  for (const [climate, warm] of [['热', true], ['冷', false]]) {
+    const { occasion, gender, note } = toHandoff({ ...travel, climate });
+    assert.equal(samplePhotos({ occasion, gender, note })[0].id.endsWith('-warm'), warm, climate);
+    assert.equal(restore({ occasion, note }).climate, climate);
+  }
 });
 
 test('不是旅行就不提冷热', () => {
@@ -64,7 +73,7 @@ test('首页显示预约页最后的选择，再改回和当初一样的值也�
 
 test('客户自己写的补充说明不会被冷热那句盖掉', () => {
   fresh(); carry(travel, null, all); rememberEdit('note', '膝盖不好，少走路');
-  carry({ ...travel, climate: '不冷' }, null, new Set(['climate']));
+  carry({ ...travel, climate: '热' }, null, new Set(['climate']));
   assert.equal(readHandoff().data.note, '膝盖不好，少走路');
 });
 

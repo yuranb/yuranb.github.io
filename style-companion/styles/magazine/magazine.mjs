@@ -77,7 +77,7 @@ let plan = null;
 function keep() { if (touched.size) carry(answers, plan, touched); }
 const FIELDS = [
   { id: 'occasion', ask: '去哪里穿？', blank: '什么场合', options: OCCASIONS, must: 1, use: '决定整套搭配。' },
-  { id: 'climate', ask: '那边冷吗？', blank: '冷不冷', options: CLIMATES, use: '冷和不冷，配两套不同的衣服。', when: () => answers.occasion?.id === 'travel' },
+  { id: 'climate', ask: '那边冷还是热？', blank: '冷还是热', options: CLIMATES, use: '冷天和热天，配两套不同的衣服。', when: () => answers.occasion?.id === 'travel' },
   { id: 'gender', ask: '你是？', blank: '性别', options: GENDERS, must: 1, use: '决定配男装还是女装。' },
   { id: 'age', ask: '哪个年龄段？', blank: '年龄段', options: AGE_RANGES, use: '可以跳过，不影响卡片；接单后搭配师才看得到。' },
   { id: 'height', ask: '身高多少？', blank: '多少', min: 140, max: 200, start: 168, unit: '厘米', use: '会改卡片“版型”那行。' },
@@ -89,7 +89,7 @@ const FIELDS = [
 const SENTENCE = [['', 'occasion', '穿什么，我没主意。'], ['那边', 'climate', '。'], ['我是', 'gender', '，'], ['', 'age', '，'], ['高', 'height', '，'], ['重', 'weight', '。'], ['风格上，', 'style', '；'], ['想要', 'goal', '。'], ['买衣服的预算，', 'budget', '。']];
 const row = i => () => { if (!answers.occasion || !answers.gender) return '记下了。'; const [label, line] = buildLook(answers).lines[i]; return `${label}：${line}。`; };
 const NOTE = {
-  occasion: () => answers.occasion.hint.replace('例如：', '见面时可以聊：'), climate: () => answers.climate === '冷' ? '按冷的地方配。' : '按不冷的地方配，行李也轻。',
+  occasion: () => answers.occasion.hint.replace('例如：', '见面时可以聊：'), climate: () => answers.climate === '冷' ? '按冷的地方配。' : '按热的地方配，行李也轻。',
   gender: () => answers.gender === '其他' ? '不替你决定，两套都给你看。' : '搭配图已经换好。',
   age: () => '记下了。卡片不会因为年龄变。', height: row(3), weight: () => '记下了。卡片不会因为体重变，也不会写上去。',
   style: row(1), goal: row(3), budget: row(4),

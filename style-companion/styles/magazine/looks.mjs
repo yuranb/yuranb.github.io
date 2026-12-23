@@ -2,7 +2,7 @@
 // 规矩：每一句都对得上当前那张照片。照片里没有的，只能说“换成”“加一件”，不能说成已经有了。每行不超过 24 字。
 import { OUTFIT_PHOTOS } from '../../outfit-photos.mjs';
 
-export const CLIMATES = ['冷', '不冷'];
+export const CLIMATES = ['冷', '热'];
 const byId = id => OUTFIT_PHOTOS.find(photo => photo.id === id);
 
 // 场合 → 照片。没有专门照片的场合借用最合适的一张，并自己写穿法。
@@ -10,7 +10,7 @@ const PLAN = {
   daily: { title: '出门不用想', f: ['daily-f'], m: ['daily-m'] },
   commute: { title: '见客户也不慌', f: ['commute-f'], m: ['commute-m'] },
   cold: { title: '去冷的地方', f: ['travel-f'], m: ['travel-m'] },
-  warm: { title: '不冷，轻装就好',
+  warm: { title: '天热，轻装就好',
     f: ['daily-f', '开衫随身带，空调冷就披上', '帆布包够大，脱下的开衫放得进'],
     m: ['daily-m', '翻领短袖配工装裤，一身轻便', '胸包斜挎，手空出来拍照'] },
   newyear: { title: '有年味，不扎眼', f: ['newyear-f'], m: ['newyear-m'] },
@@ -71,7 +71,7 @@ const budgetLine = (budget, lead) => ({
 
 // 选“其他”性别时不替人决定，两套都给看，用 second 切换。
 export function buildLook({ occasion, gender, climate, style, goal, budget, height, second }) {
-  const key = occasion.id === 'travel' ? (climate === '不冷' ? 'warm' : 'cold') : occasion.id;
+  const key = occasion.id === 'travel' ? (climate === '热' ? 'warm' : 'cold') : occasion.id;
   const plan = PLAN[key], [id, wear, carry] = plan[gender === '女' || (gender === '其他' && !second) ? 'f' : 'm'];
   const photo = byId(id), fit = FIT[id], tall = height && heightLine(height, fit.skirt);
   return {
