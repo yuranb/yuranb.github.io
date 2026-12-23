@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import {
-  SLUGS, SILK, STORAGE_KEY, safeColor, previewInk, normalizeStyle,
+  SLUGS, COMPLETE_SLUGS, SILK, STORAGE_KEY, safeColor, previewInk, normalizeStyle,
   loadStyles, parseFavorites, selectedStyles, selectionText, createCard, init,
 } from './index.mjs';
 
-const names = ['静奢杂志', '岭南满洲窗', '街头潮流', '3D 橱窗', '温柔生活手账', '礼宾酒店', '极简问答', '港风画报'];
+const names = ['静奢杂志', '岭南满洲窗', '街头潮流', '光影橱窗', '温柔生活手账', '礼宾酒店', '极简问答', '港风画报'];
 const data = (slug, extra = {}) => ({ slug, name: names[SLUGS.indexOf(slug)], tagline: '给日常一点新感觉。', mood: '自在', color: '#eadac4', ink: '#333333', ...extra });
 const all = SLUGS.map(slug => normalizeStyle(data(slug), slug));
 
@@ -164,15 +164,15 @@ test('init loads eight cards, restores favorites and stores only its own key', a
   const env = environment({ stored: '["journal"]' });
   env.store.set('style-companion-v3', 'booking data');
   await init(env.doc, env.win);
-  assert.equal(env.get('style-grid').children.length, 8);
+  assert.equal(env.get('style-grid').children.length, 3);
   assert.equal(env.get('selection-summary').textContent, '已选：5 号');
   assert.equal(env.get('copy-selection').disabled, false);
   assert.equal(env.get('load-status').hidden, true);
-  await favorite(env.get('style-grid').children[2]).fire('click');
+  await favorite(env.get('other-grid').children[1]).fire('click');
   assert.equal(env.get('selection-summary').textContent, '已选：3 号、5 号');
   assert.deepEqual(JSON.parse(env.store.get(STORAGE_KEY)), ['journal', 'street']);
   assert.equal(env.store.get('style-companion-v3'), 'booking data');
-  await favorite(env.get('style-grid').children[4]).fire('click');
+  await favorite(env.get('other-grid').children[2]).fire('click');
   assert.equal(env.get('selection-summary').textContent, '已选：3 号');
   const reloaded = environment({ stored: env.store.get(STORAGE_KEY) });
   await init(reloaded.doc, reloaded.win);
@@ -195,7 +195,7 @@ test('blocked local storage keeps liking usable and explains its lifetime', asyn
   const env = environment();
   Object.defineProperty(env.win, 'localStorage', { get() { throw new Error('blocked'); } });
   await init(env.doc, env.win);
-  await favorite(env.get('style-grid').children[2]).fire('click');
+  await favorite(env.get('other-grid').children[1]).fire('click');
   assert.equal(env.get('selection-summary').textContent, '已选：3 号');
   assert.match(env.get('local-note').textContent, /仅在本次浏览/);
 });
@@ -219,7 +219,7 @@ for (const missing of [false, true]) test(`clipboard ${missing ? 'unavailable' :
   assert.equal(env.get('copy-text').value, '我喜欢：3 号 街头潮流');
   assert.equal(env.get('copy-text').focused, true);
   assert.equal(env.get('copy-text').selected, true);
-  await favorite(env.get('style-grid').children[2]).fire('click');
+  await favorite(env.get('other-grid').children[1]).fire('click');
   assert.equal(env.get('manual-copy').hidden, true);
   assert.equal(env.get('copy-text').value, '');
   assert.equal(env.get('copy-selection').disabled, true);
@@ -230,7 +230,7 @@ test('a delayed clipboard failure cannot restore stale selection text', async ()
   const env = environment({ stored: '["street"]', writeText: () => new Promise((_, failure) => { reject = failure; }) });
   await init(env.doc, env.win);
   const pending = env.get('copy-selection').fire('click');
-  await favorite(env.get('style-grid').children[2]).fire('click');
+  await favorite(env.get('other-grid').children[1]).fire('click');
   reject(new Error('denied'));
   await pending;
   assert.equal(env.get('manual-copy').hidden, true);
@@ -257,4 +257,24 @@ test('港风画报的小海报图片都在主站素材库里', () => {
   const names = [...source.matchAll(/'((?:swatch|look)-[a-z]+)'/g)].map(match => match[1]);
   assert.ok(names.length >= 8);
   for (const name of names) assert.ok(existsSync(new URL(`../assets/${name}.webp`, import.meta.url)), name);
+});
+
+test('complete journeys lead with stable numbers, actual captures and a local favicon', async () => {
+  const env = environment();
+  await init(env.doc, env.win);
+  assert.deepEqual(env.get('style-grid').children.map(card => card.dataset.slug), [...COMPLETE_SLUGS]);
+  assert.deepEqual(env.get('other-grid').children.map(card => card.dataset.slug), ['lingnan', 'street', 'journal', 'concierge', 'hkposter']);
+  for (const card of env.get('style-grid').children) {
+    const img = find(card, node => node.tagName === 'img');
+    assert.match(img.src, /-complete\.webp$/);
+    assert.equal(img.loading, 'eager');
+    assert.ok(existsSync(new URL(img.src, import.meta.url)));
+    assert.match(card.textContent, /完整版/);
+  }
+  for (const card of env.get('other-grid').children) assert.match(card.textContent, /只做了首页/);
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  assert.match(html, /<title>搭伴 · 广州陪逛搭配师 · 风格总览<\/title>/);
+  assert.match(html, /完整版：从首页一直走到预约、订单和形象卡片/);
+  assert.match(html, /rel="icon"[^>]+href=".\/favicon.svg"/);
+  assert.ok(existsSync(new URL('./favicon.svg', import.meta.url)));
 });
