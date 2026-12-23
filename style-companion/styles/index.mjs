@@ -2,6 +2,7 @@ export const SLUGS = Object.freeze([
   'magazine', 'lingnan', 'street', 'window3d',
   'journal', 'concierge', 'minimal', 'hkposter',
 ]);
+export const COMPLETE_SLUGS = Object.freeze(['magazine', 'window3d', 'minimal']);
 export const STORAGE_KEY = 'style-companion-style-favorites-v1';
 const ALLOWED = new Set(['silk', ...SLUGS]);
 export const SILK = Object.freeze({
@@ -74,9 +75,11 @@ function element(doc, tag, className, text) {
 export function createCard(doc, style, favorites, onToggle) {
   const card = element(doc, 'article', 'style-card');
   card.dataset.slug = style.slug;
+  const complete = COMPLETE_SLUGS.includes(style.slug);
+  if (complete) card.className += ' complete-card';
   const preview = element(doc, 'div', 'preview');
   preview.setAttribute('role', 'img');
-  preview.setAttribute('aria-label', `${style.name}风格预览`);
+  preview.setAttribute('aria-label', complete ? `${style.name}：390 像素手机首屏和形象卡片实拍` : `${style.name}风格预览`);
   preview.style.setProperty('--preview-color', safeColor(style.color));
   preview.style.setProperty('--preview-ink', previewInk(style.color, style.ink));
   const fallback = element(doc, 'div', 'preview-fallback');
@@ -87,13 +90,13 @@ export function createCard(doc, style, favorites, onToggle) {
   const image = element(doc, 'img');
   image.alt = '';
   image.width = 960;
-  image.height = 600;
-  image.loading = 'lazy';
+  image.height = complete ? 1120 : 600;
+  image.loading = complete ? 'eager' : 'lazy';
   image.decoding = 'async';
   image.style.opacity = '0';
   image.addEventListener('load', () => { image.hidden = false; image.style.opacity = '1'; });
   image.addEventListener('error', () => { image.hidden = true; });
-  image.src = `./previews/${style.slug}.webp`;
+  image.src = `./previews/${style.slug}${complete ? '-complete' : ''}.webp`;
   preview.append(image);
   const body = element(doc, 'div', 'card-body');
   const heading = element(doc, 'div', 'card-heading');
@@ -107,7 +110,7 @@ export function createCard(doc, style, favorites, onToggle) {
   if (style.mood) titleGroup.append(element(doc, 'p', 'card-mood', style.mood));
   heading.append(number, titleGroup);
   const actions = element(doc, 'div', 'card-actions');
-  const open = element(doc, 'a', 'button', '打开风格 ↗');
+  const open = element(doc, 'a', 'button', complete ? '打开完整版 ↗' : '打开首页 ↗');
   open.href = style.href;
   open.target = '_blank';
   open.rel = 'noopener';
@@ -123,6 +126,7 @@ export function createCard(doc, style, favorites, onToggle) {
   updateFavorite();
   favorite.addEventListener('click', () => { onToggle(style.slug); updateFavorite(); });
   actions.append(open, favorite);
+  if (style.number !== 0) body.append(element(doc, 'p', 'card-status', complete ? '完整版' : '只做了首页'));
   body.append(heading, element(doc, 'p', 'card-tagline', style.tagline), actions);
   card.append(preview, body);
   return card;
@@ -182,7 +186,8 @@ export async function init(doc = document, win = window) {
   });
   const loaded = await loadStyles(win.fetch.bind(win));
   styles = [...loaded, SILK];
-  doc.getElementById('style-grid').replaceChildren(...loaded.map(style => createCard(doc, style, favorites, toggle)));
+  doc.getElementById('style-grid').replaceChildren(...loaded.filter(style => COMPLETE_SLUGS.includes(style.slug)).map(style => createCard(doc, style, favorites, toggle)));
+  doc.getElementById('other-grid').replaceChildren(...loaded.filter(style => !COMPLETE_SLUGS.includes(style.slug)).map(style => createCard(doc, style, favorites, toggle)));
   const loadStatus = doc.getElementById('load-status');
   loadStatus.hidden = loaded.length > 0;
   loadStatus.textContent = loaded.length ? '' : '风格提案陆续准备中，先看看下方的 0 号丝绸版。';
