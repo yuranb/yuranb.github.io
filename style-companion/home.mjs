@@ -1,23 +1,16 @@
 import { CONFIG, SCENES } from './config.mjs';
-import { REFUND_COPY } from './rules.mjs';
+import { REFUND_COPY, price } from './rules.mjs';
+import { PLAN_STORAGE_KEY, readSavedPlan, writeSavedPlan, rememberPlanEdit, sessionStore as safeSessionStorage } from './plan-choice.mjs';
 import { $, esc, yuan, option, options, boundary, mallDisclaimer } from './ui.mjs';
 import { renderHeroMarkup, mountHero, updateHeroPrice } from './hero.mjs';
 import { renderLookbookMarkup, mountLookbook, getStylistVisual, LOOK_GENDERS } from './looks.mjs';
-import { renderServiceOverviewMarkup, mountServiceOverview, updateServicePlanPrices, renderSampleCardsMarkup } from './service-showcase.mjs';
+import { renderServiceOverviewMarkup, mountServiceOverview, updateServicePlanPrices, renderSampleCardsMarkup, mountSampleCards, markPickedPlan } from './service-showcase.mjs';
 
 export const SCENE_STORAGE_KEY = 'style-companion-scene';
 export const FILTERS_STORAGE_KEY = 'style-companion-filters';
 export const LOOK_STORAGE_KEY = 'style-companion-look';
 
-const FILTER_KEYS = ['query', 'area', 'scene', 'style', 'language', 'budget', 'time'];
-
-function safeSessionStorage() {
-  try {
-    return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
-  } catch {
-    return null;
-  }
-}
+const FILTER_KEYS = ['query', 'area', 'scene', 'style', 'language', 'time'];
 
 export function syncSceneStorage(storage, sceneId) {
   if (!storage) return;
@@ -31,7 +24,7 @@ export function syncSceneStorage(storage, sceneId) {
 }
 
 export function readSavedFilters(storage) {
-  const empty = { query: '', area: '', scene: '', style: '', language: '', budget: '', time: '' };
+  const empty = { query: '', area: '', scene: '', style: '', language: '', time: '' };
   if (!storage) return empty;
   try {
     const raw = storage.getItem(FILTERS_STORAGE_KEY);
@@ -93,6 +86,7 @@ export function clearHomeSessionState(storage = safeSessionStorage()) {
     storage.removeItem(SCENE_STORAGE_KEY);
     storage.removeItem(FILTERS_STORAGE_KEY);
     storage.removeItem(LOOK_STORAGE_KEY);
+    storage.removeItem(PLAN_STORAGE_KEY);
   } catch {
     // 忽略不可用存储
   }
@@ -131,6 +125,7 @@ export function bindHomeSession(doc, win, storage = safeSessionStorage()) {
     clearHomeSessionState(storage);
     detailReturn.reset();
   }, true);
+  doc.addEventListener('change', event => rememberPlanEdit(event, storage));
   // app.mjs 引入本模块后才注册自己的 hashchange，所以这里先记下来源，再轮到它渲染首页。
   win.addEventListener('hashchange', event => {
     detailReturn.navigate(new URL(event.oldURL).hash, new URL(event.newURL).hash);
@@ -154,12 +149,19 @@ function summarizeFilters(filters) {
   }
   if (filters.style) parts.push(filters.style);
   if (filters.language) parts.push(filters.language);
-  if (filters.budget) parts.push((Number(filters.budget) / 100) + '元以内');
   if (filters.time) parts.push(filters.time + ':00起');
   return parts;
 }
 
-function card(person, index, config) {
+// 已选方案的提示：选了什么、多少钱，进详情后还能改。
+export function planBarMarkup(saved, config) {
+  if (!saved) return '';
+  return '<span>已选「<strong>' + esc(saved.plan.title) + '</strong>」，' + saved.hours + ' 小时 ' + yuan(price(saved.hours, config).paid)
+    + '。选好人就按这个约，也可以再改。</span>'
+    + '<button type="button" class="active-scene-clear" id="clear-plan">不选了</button>';
+}
+
+export function stylistCard(person, index, config, saved = null) {
   const visual = getStylistVisual(person, index);
   const ratingMarkup = person.rating === null
     ? '<span class="stylist-rating is-new">新入驻</span>'
@@ -168,7 +170,6 @@ function card(person, index, config) {
     '<article class="stylist-card" data-stylist-id="' + esc(person.id) + '" style="--stylist-accent:' + esc(visual.accentColor) + '">',
     '<figure class="look-plate">',
     '<img src="' + esc(visual.src) + '" width="' + visual.width + '" height="' + visual.height + '" alt="' + esc(visual.alt) + '" loading="lazy" decoding="async">',
-    '<span class="look-plate-monogram" aria-hidden="true">' + esc(visual.initial) + '</span>',
     '<figcaption class="look-plate-caption">' + esc(visual.caption) + '</figcaption>',
     '</figure>',
     '<div class="stylist-card-body">',
@@ -177,11 +178,11 @@ function card(person, index, config) {
     '<p class="stylist-signature"><span class="stylist-swatch-dot" aria-hidden="true"></span><span class="stylist-motif" aria-hidden="true">' + visual.motifSvg + '</span><span>' + esc(visual.materialLabel) + '</span></p>',
     '<p class="stylist-bio">' + esc(person.bio) + '</p>',
     '<div class="pills"><span class="tag">' + esc(person.styles) + '</span><span class="tag">' + esc(person.languages) + '</span></div>',
-    '<p class="stylist-meta">擅长：' + esc(person.scene) + '<br>商品预算参考：' + esc(person.budget) + '</p>',
+    '<p class="stylist-meta">擅长：' + esc(person.scene) + '<br>买衣服的预算：' + esc(person.budget) + '</p>',
     '</div>',
     '<div class="stylist-foot">',
-    '<div class="price">' + yuan(config.hourlyCents) + '<small> / 小时</small></div>',
-    '<a class="button stylist-link" data-stylist-link="' + esc(person.id) + '" href="#detail/' + esc(person.id) + '">了解并预约 →</a>',
+    '<div class="price">' + yuan(price(saved?.hours || 1, config).paid) + '<small> / ' + (saved ? saved.hours + ' ' : '') + '小时</small></div>',
+    '<a class="button stylist-link" data-stylist-link="' + esc(person.id) + '" href="#detail/' + esc(person.id) + '" aria-label="查看并预约' + esc(person.name) + '">查看并预约 <span aria-hidden="true">→</span></a>',
     '</div>',
     '</article>',
   ].join('');
@@ -200,7 +201,9 @@ export function home(ctx) {
     renderSampleCardsMarkup(),
     renderLookbookMarkup(ctx.state.stylists, initialLookScene, initialLook),
     '<section id="discover" class="discover-section" aria-label="寻找搭配师">',
-    '<p class="section-eyebrow">搭配师名录 · 广州开放商圈</p>',
+    '<p class="section-eyebrow">搭配师 · 广州</p>',
+    '<div class="section-head"><h2 id="results-heading" tabindex="-1">挑一个合适的人</h2><small id="count" role="status"></small></div>',
+    '<div id="active-plan-bar" class="active-scene-bar" aria-live="polite"></div>',
     '<div class="filters-bar" id="filters-bar">',
     '<span class="filters-summary" id="filters-summary">全部搭配师</span>',
     '<div class="filters-bar-actions">',
@@ -214,23 +217,20 @@ export function home(ctx) {
     '<label>穿搭场景<select name="scene">' + option('', '全部场景') + SCENES.map(scene => option(scene.id, scene.label)).join('') + '</select></label>',
     '<label>风格<select name="style">' + option('', '全部风格') + options(['简约通勤', '休闲运动', '复古层次']) + '</select></label>',
     '<label>语言<select name="language">' + option('', '不限语言') + options(['粤语', '普通话']) + '</select></label>',
-    '<label>服务费 / 小时<select name="budget">' + option('', '不限') + option('20000', '200 元以内') + option('30000', '300 元以内') + '</select></label>',
     '<label>可约时间<select name="time">' + option('', '不限时段') + option('10', '10:00 开始') + option('14', '14:00 开始') + option('19', '19:00 开始') + '</select></label>',
     '</form>',
-    '<div class="section-head"><h2 id="results-heading" tabindex="-1">了解不同风格的搭配师</h2><small id="count"></small></div>',
-    '<p class="directory-verify-note">所有人物、评价与示意配图均为虚构示例；实名状态与学生认证均为「演示，未核验」，不收集真实身份信息。</p>',
     '<div id="active-scene-bar" class="active-scene-bar" aria-live="polite"></div>',
+    '<p class="directory-verify-note">人物和评价都是虚构示例，配图不是本人照片。实名和学生认证只是「演示，未核验」，也不收集真实身份信息。</p>',
     '<div id="results" class="grid"></div>',
-    '<p class="subtle directory-foot-note">目前仅开放广州公共商场；卡片配图仅作风格示意，非搭配师本人照片。</p>',
     '</section>',
     '<section class="trust">',
-    '<div class="trust-item"><b>01 / 了解服务内容</b><p>' + boundary + '。</p></div>',
-    '<div class="trust-item"><b>02 / 公共区域见面</b><p>双方须年满 18 岁。' + mallDisclaimer + '</p></div>',
-    '<div class="trust-item"><b>03 / 取消与投诉</b><p>' + REFUND_COPY + '。签到后只能通过投诉处理。</p></div>',
+    '<div class="trust-item"><b>01 / 只陪逛，给建议</b><p>' + boundary + '。</p></div>',
+    '<div class="trust-item"><b>02 / 在公共区域见面</b><p>双方须年满 18 岁。' + mallDisclaimer + '</p></div>',
+    '<div class="trust-item"><b>03 / 取消与投诉</b><p>' + REFUND_COPY + '。签到后想退款，要走投诉。</p></div>',
     '</section>',
     '<section class="recruit"><div><h2>会搭衣服，也愿意陪人逛？</h2>',
-    '<p data-recruit-copy>欢迎在广州公共商场分享你的搭配经验，不保证单量。具体入驻条件与收入规则请在入驻页查看。</p></div>',
-    '<button id="join" class="quiet">了解演示入驻申请</button></section>',
+    '<p data-recruit-copy>在广州的公共商场陪客户逛，给搭配建议。不保证有单，条件和收入规则都写在入驻页。</p></div>',
+    '<button id="join" class="quiet">看看怎么入驻（演示）</button></section>',
     '</div>',
   ].join('');
 
@@ -248,7 +248,6 @@ export function home(ctx) {
     && (!filters.scene || person.sceneIds.includes(filters.scene))
     && (!filters.style || person.styles === filters.style)
     && (!filters.language || person.languages.includes(filters.language))
-    && (!filters.budget || currentCtx.state.config.hourlyCents <= Number(filters.budget))
     && (!filters.time || (person.available[0] <= Number(filters.time) && person.available[1] > Number(filters.time))));
 
   const toggleBtn = $('#filter-toggle');
@@ -275,8 +274,8 @@ export function home(ctx) {
       bar.innerHTML = '';
       return;
     }
-    bar.innerHTML = '<span>当前按「<strong>' + esc(scene.label) + '</strong>」场景筛选搭配师</span>'
-      + '<button type="button" class="active-scene-clear" id="clear-scene-filter">查看全部搭配师</button>';
+    bar.innerHTML = '<span>正在看擅长「<strong>' + esc(scene.label) + '</strong>」的搭配师</span>'
+      + '<button type="button" class="active-scene-clear" id="clear-scene-filter">看全部</button>';
     $('#clear-scene-filter').onclick = () => {
       const sceneSelect = $('#filters')?.elements?.scene;
       if (sceneSelect) sceneSelect.value = '';
@@ -294,11 +293,45 @@ export function home(ctx) {
     updateFiltersBar(filters);
     renderSceneBar(filters.scene);
     const found = matchStylists(filters);
-    $('#count').textContent = found.length + ' 位可了解';
+    $('#count').textContent = found.length + ' 位可约';
     $('#results').innerHTML = found.length
-      ? found.map((person, index) => card(person, index, currentCtx.state.config)).join('')
-      : '<p class="empty">暂无符合条件的搭配师，试试调整筛选。</p>';
+      ? found.map((person, index) => stylistCard(person, index, currentCtx.state.config, readSavedPlan(storage))).join('')
+      : '<p class="empty">没有合适的人，放宽一点筛选试试。</p>';
   };
+
+  const goToDirectory = () => {
+    const target = $('#results-heading');
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    target?.focus?.({ preventScroll: true });
+  };
+
+  // 方案提示、三张价格卡的选中状态和名录里的价格一起更新。
+  const renderPlan = () => {
+    const saved = readSavedPlan(storage);
+    const bar = $('#active-plan-bar');
+    const markup = planBarMarkup(saved, currentCtx.state.config);
+    markPickedPlan($('#service-overview'), saved?.plan.id);
+    // 后台同步也会走到这里，内容没变就不重画，免得抢走按钮上的焦点。
+    if (bar.dataset.markup === markup) return;
+    bar.dataset.markup = markup;
+    bar.innerHTML = markup;
+    const clear = $('#clear-plan');
+    if (clear) clear.onclick = () => {
+      writeSavedPlan(storage, '');
+      renderPlan();
+      filter();
+      $('#results-heading')?.focus({ preventScroll: true });
+    };
+  };
+  $('#service-overview').addEventListener('click', event => {
+    const button = event.target.closest('[data-plan-pick]');
+    if (!button) return;
+    writeSavedPlan(storage, button.dataset.planPick);
+    renderPlan();
+    filter();
+    goToDirectory();
+  });
 
   const setFiltersExpanded = expanded => {
     form?.classList.toggle('is-mobile-collapsed', !expanded);
@@ -317,6 +350,7 @@ export function home(ctx) {
 
   const destroyHero = mountHero($('#hero-stage'));
   const destroyServiceOverview = mountServiceOverview($('#service-overview'));
+  const destroySampleCards = mountSampleCards($('#sample-cards-grid'));
   const lookbook = mountLookbook($('#lookbook'), {
     stylists: currentCtx.state.stylists,
     initialScene: initialLookScene,
@@ -333,16 +367,14 @@ export function home(ctx) {
       }
       syncSceneStorage(storage, scene.id);
       filter();
-      const target = $('#results-heading');
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-      target?.focus?.({ preventScroll: true });
+      goToDirectory();
     },
   });
 
   ctx.onCleanup?.(() => {
     destroyHero();
     destroyServiceOverview();
+    destroySampleCards();
     lookbook.destroy();
   });
 
@@ -352,6 +384,7 @@ export function home(ctx) {
     updateHeroPrice($('#hero-stage'), currentCtx.state.config);
     updateServicePlanPrices($('#service-overview'), currentCtx.state.config);
     lookbook.refresh();
+    renderPlan();
     filter();
   });
 
@@ -359,6 +392,7 @@ export function home(ctx) {
   form.onchange = filter;
   form.onsubmit = event => event.preventDefault();
   $('#join').onclick = () => currentCtx.setRole('stylist', 'apply');
+  renderPlan();
   filter();
 
   // 从详情页返回时恢复停在原来的卡片（晚于 app.mjs 的 scrollToTopAndFocus）。

@@ -5,6 +5,7 @@ import { bindBookingValidation } from './booking-validation.mjs';
 import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, handleForm, liveModeration } from './ui.mjs';
 import { getStylistGallery } from './looks.mjs';
+import { readSavedPlan } from './plan-choice.mjs';
 
 export function detail(ctx, id) {
   const index = ctx.state.stylists.findIndex(entry => entry.id === id);
@@ -34,7 +35,6 @@ export function detail(ctx, id) {
     '<div class="detail-gallery" aria-label="风格示意图画廊">',
     '<figure class="detail-gallery-main">',
     '<img src="' + esc(mainImg.src) + '" width="' + mainImg.width + '" height="' + mainImg.height + '" alt="' + esc(mainImg.alt) + '" decoding="async">',
-    '<span class="look-plate-monogram" aria-hidden="true">' + esc(mainImg.initial || person.name.slice(-1)) + '</span>',
     '<figcaption class="look-badge">造型示意图 · 非本人照片或真实作品</figcaption>',
     '</figure>',
     '<div class="detail-gallery-side">',
@@ -112,6 +112,15 @@ export function detail(ctx, id) {
     const found = scene && OCCASIONS.find(entry => entry.scene === scene);
     if (found) occasion.value = found.id;
   } catch { /* 隐私模式下仍可手动选择场合。 */ }
+  const saved = readSavedPlan();
+  if (saved) {
+    form.elements.plan.value = saved.plan.id;
+    applyPlan(form, saved.plan);
+    hours.value = saved.hours;
+    if (person.available[1] - person.available[0] >= saved.hours) {
+      dateInput.value = firstBookableDate(person, ctx.state.orders, ctx.now(), saved.hours);
+    }
+  }
   occasion.onchange = hint;
   hint();
 

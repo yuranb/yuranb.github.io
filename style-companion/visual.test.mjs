@@ -423,7 +423,7 @@ test('coming back to home keeps the look being viewed, in markup and after mount
   assert.deepEqual([...map], [[LOOK_STORAGE_KEY, 'm']], '只记款式，不混进筛选');
 
   writeSavedFilters(storage, { scene: 'travel' });
-  assert.deepEqual(Object.keys(JSON.parse(map.get(FILTERS_STORAGE_KEY))).sort(), ['area', 'budget', 'language', 'query', 'scene', 'style', 'time']);
+  assert.deepEqual(Object.keys(JSON.parse(map.get(FILTERS_STORAGE_KEY))).sort(), ['area', 'language', 'query', 'scene', 'style', 'time']);
   const look = readSavedLook(storage);
   assert.ok(renderLookbookMarkup(seedStylists, 'travel', look).includes(pickPhoto('travel', 'm').src));
   const second = fakeLookbook();
@@ -535,7 +535,8 @@ test('head-to-toe photo only gets its address once it scrolls near', () => {
 test('sample cards are one photo, three named colors and at most three short lines', () => {
   const html = renderSampleCardsMarkup();
   assert.doesNotMatch(html, /待接入|预留|\.mjs|<details/);
-  const cards = html.split('<article').slice(1);
+  // 第一张是 3 小时的示例，结构不同，在 home.test.mjs 里单独测。
+  const cards = html.split('<article').slice(2);
   assert.equal(cards.length, SAMPLE_CARDS.length);
   cards.forEach((card, index) => {
     const sample = SAMPLE_CARDS[index];

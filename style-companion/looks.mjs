@@ -1,4 +1,4 @@
-// 选场景看造型模块、搭配师风格示意映射与预约邀约函组件。
+// 按场合看搭配模块、搭配师风格示意映射与预约邀约函组件。
 import { SCENES } from './config.mjs';
 import { REFUND_COPY, RESOLVED } from './rules.mjs';
 import { esc, yuan, mallDisclaimer } from './ui.mjs';
@@ -55,12 +55,6 @@ const FAMILY_POOLS = {
   retro: ['retro', 'earth'],
 };
 
-const FAMILY_SCENE_DEFAULT = {
-  commute: 'commute',
-  casual: 'weekend',
-  retro: 'date',
-};
-
 const MOTIFS = {
   tailor: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3 15 L15 3 M3 9 L9 3 M9 15 L15 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
   casual: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><circle cx="6" cy="6" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="6" r="1.4" fill="currentColor" opacity="0.55"/><circle cx="6" cy="12" r="1.4" fill="currentColor" opacity="0.55"/></svg>',
@@ -72,16 +66,28 @@ const MOTIFS = {
   denim: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M2 12 L12 2 M6 16 L16 6 M2 6 L6 2 M12 16 L16 12" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
 };
 
-// 8 位示例搭配师专属视觉档案：主色、材质、抽象织纹标识与同风格画廊配图一一绑定，杜绝串台。
+// 详情页副图都从本人封面里取局部，不借别人的封面，也不借首页的搭配照片。
+const SWATCH_DETAILS = {
+  tailor: ['领口和前襟', '口袋和面料纹理'],
+  casual: ['连帽和抓绒面料', '黄色系卫衣'],
+  retro: ['斜纹布和水洗牛仔', '灯芯绒外套'],
+  atelier: ['米白和砖红上衣', '高腰阔腿裤'],
+  knit: ['麻花和蜂巢针法', '灰绿罗纹'],
+  earth: ['姜黄毛衣袖口', '驼色毛衣袖口'],
+  shirt: ['衬衫领口', '亚麻面料'],
+  denim: ['羊羔绒领口', '口袋和下摆'],
+};
+
+// 8 位示例搭配师专属视觉档案：主色、材质、抽象织纹标识与配图一一绑定，杜绝串台。
 const STYLIST_VISUAL_PROFILES = {
-  s1: { swatchKey: 'tailor', styleFamily: 'commute', accentColor: '#1B352D', materialLabel: '墨绿 · 精纺毛料', gallerySceneId: 'commute', galleryAltSwatch: 'atelier' },
-  s2: { swatchKey: 'casual', styleFamily: 'casual', accentColor: '#4A6B82', materialLabel: '雾蓝 · 轻磅棉', gallerySceneId: 'travel', galleryGender: 'm', galleryAltSwatch: 'denim' },
-  s3: { swatchKey: 'retro', styleFamily: 'retro', accentColor: '#6B4226', materialLabel: '焦糖棕 · 灯芯绒', gallerySceneId: 'date', galleryAltSwatch: 'earth' },
-  s4: { swatchKey: 'atelier', styleFamily: 'commute', accentColor: '#8F6A4A', materialLabel: '暖驼 · 垂感衣橱', gallerySceneId: 'newyear', galleryAltSwatch: 'shirt' },
-  s5: { swatchKey: 'knit', styleFamily: 'casual', accentColor: '#5C7263', materialLabel: '灰松绿 · 麻花针织', gallerySceneId: 'weekend', galleryAltSwatch: 'casual' },
-  s6: { swatchKey: 'earth', styleFamily: 'retro', accentColor: '#B07D2B', materialLabel: '姜黄 · 坑条羊毛', gallerySceneId: 'newyear', galleryGender: 'm', galleryAltSwatch: 'retro' },
-  s7: { swatchKey: 'shirt', styleFamily: 'commute', accentColor: '#7A7366', materialLabel: '亚麻米 · 府绸衬衫', gallerySceneId: 'commute', galleryGender: 'm', galleryAltSwatch: 'atelier' },
-  s8: { swatchKey: 'denim', styleFamily: 'casual', accentColor: '#3F5D75', materialLabel: '丹宁蓝 · 水洗斜纹', gallerySceneId: 'weekend', galleryGender: 'm', galleryAltSwatch: 'knit' },
+  s1: { swatchKey: 'tailor', styleFamily: 'commute', accentColor: '#1B352D', materialLabel: '墨绿 · 精纺毛料' },
+  s2: { swatchKey: 'casual', styleFamily: 'casual', accentColor: '#4A6B82', materialLabel: '雾蓝 · 轻磅棉' },
+  s3: { swatchKey: 'retro', styleFamily: 'retro', accentColor: '#6B4226', materialLabel: '焦糖棕 · 灯芯绒' },
+  s4: { swatchKey: 'atelier', styleFamily: 'commute', accentColor: '#8F6A4A', materialLabel: '暖驼 · 垂感衣橱' },
+  s5: { swatchKey: 'knit', styleFamily: 'casual', accentColor: '#5C7263', materialLabel: '灰松绿 · 麻花针织' },
+  s6: { swatchKey: 'earth', styleFamily: 'retro', accentColor: '#B07D2B', materialLabel: '姜黄 · 坑条羊毛' },
+  s7: { swatchKey: 'shirt', styleFamily: 'commute', accentColor: '#7A7366', materialLabel: '亚麻米 · 府绸衬衫' },
+  s8: { swatchKey: 'denim', styleFamily: 'casual', accentColor: '#3F5D75', materialLabel: '丹宁蓝 · 水洗斜纹' },
 };
 
 const FAMILY_ACCENT = {
@@ -117,15 +123,11 @@ function resolveProfile(person) {
   const pool = FAMILY_POOLS[family];
   const hash = stableHash(String(person?.id || person?.name || 'stylist'));
   const swatchKey = pool[hash % pool.length];
-  const galleryAltSwatch = pool.find(key => key !== swatchKey) || swatchKey;
-  const sceneId = person?.sceneIds?.[0] || FAMILY_SCENE_DEFAULT[family];
   return {
     swatchKey,
     styleFamily: family,
     accentColor: FAMILY_ACCENT[family].accentColor,
     materialLabel: FAMILY_ACCENT[family].materialLabel,
-    gallerySceneId: sceneId,
-    galleryAltSwatch,
   };
 }
 
@@ -149,20 +151,15 @@ export function getStylistVisual(person, _index = 0) {
 }
 
 export function getStylistGallery(person, index = 0) {
-  const profile = resolveProfile(person);
   const main = getStylistVisual(person, index);
-  const sceneLook = getLookScene(profile.gallerySceneId);
-  const photo = pickPhoto(sceneLook.occasion, profile.galleryGender || 'f');
-  const pool = FAMILY_POOLS[profile.styleFamily] || FAMILY_POOLS.commute;
-  const altKey = pool.includes(profile.galleryAltSwatch) && profile.galleryAltSwatch !== profile.swatchKey
-    ? profile.galleryAltSwatch
-    : (pool.find(key => key !== profile.swatchKey) || profile.swatchKey);
-  const altSwatch = SWATCH_POOL.find(item => item.key === altKey) || SWATCH_POOL.find(item => item.src !== main.src) || SWATCH_POOL[0];
-  return [
-    main,
-    { src: photo.src, width: 900, height: 1200, alt: photo.alt, caption: sceneLook.label + '造型参考 · AI 示意图' },
-    { src: altSwatch.src, width: 800, height: 1000, alt: altSwatch.alt, caption: '同风格面料参考' },
-  ];
+  const { swatchKey } = resolveProfile(person);
+  return [main, ...SWATCH_DETAILS[swatchKey].map((text, i) => ({
+    src: './assets/detail-' + swatchKey + '-' + (i + 1) + '.webp',
+    width: 400,
+    height: 500,
+    alt: text + '，封面图局部',
+    caption: text + ' · 风格示意',
+  }))];
 }
 
 function renderPanelInner(scene, gender, matchCount) {
@@ -180,7 +177,7 @@ function renderPanelInner(scene, gender, matchCount) {
     '<div class="look-frame">',
     '<img src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt) + '" loading="lazy" decoding="async">',
     '</div>',
-    '<figcaption class="look-visual-meta"><span>AI 示意图 · 仅作风格参考</span><span>服装费用另计</span></figcaption>',
+    '<figcaption class="look-visual-meta"><span>AI 示意图，只作参考</span><span>衣服另外花钱买</span></figcaption>',
     '</figure>',
     '<div class="look-editorial">',
     '<p class="look-index">' + esc(scene.code) + ' · ' + esc(scene.label) + ' · ' + genderLabel + '</p>',
@@ -190,9 +187,9 @@ function renderPanelInner(scene, gender, matchCount) {
     '<ol class="look-ledger" aria-label="图中单品">' + items + '</ol>',
     '<div class="look-cta-row">',
     '<button type="button" class="look-filter-btn" data-filter-scene="' + esc(scene.id) + '">',
-    '筛选擅长「' + esc(scene.label) + '」的 ' + matchCount + ' 位搭配师 <span aria-hidden="true">→</span>',
+    '看 ' + matchCount + ' 位擅长「' + esc(scene.label) + '」的搭配师 <span aria-hidden="true">→</span>',
     '</button>',
-    '<span class="look-disclaimer">非搭配师真实作品</span>',
+    '<span class="look-disclaimer">不是搭配师的真实作品</span>',
     '</div>',
     '</div>',
     '</div>',
@@ -225,8 +222,8 @@ export function renderLookbookMarkup(stylists = [], activeId = 'commute', active
     '<section id="lookbook" class="lookbook" aria-labelledby="lookbook-heading">',
     '<div class="lookbook-head">',
     '<div>',
-    '<p class="section-eyebrow">选场景看造型 · 风格参考志</p>',
-    '<h2 id="lookbook-heading" class="section-title">先定今天去哪，再找合拍的人。</h2>',
+    '<p class="section-eyebrow">按场合看搭配</p>',
+    '<h2 id="lookbook-heading" class="section-title">今天要去哪？先看看怎么穿。</h2>',
     '</div>',
     '<div class="look-controls">',
     '<div class="look-tabs" role="tablist" aria-label="穿搭场景切换">' + tabs + '</div>',
@@ -262,7 +259,7 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
     if (!button) return;
     const count = countStylistsForScene(readStylists(), scene.id);
     button.dataset.filterScene = scene.id;
-    button.innerHTML = '筛选擅长「' + esc(scene.label) + '」的 ' + count + ' 位搭配师 <span aria-hidden="true">→</span>';
+    button.innerHTML = '看 ' + count + ' 位擅长「' + esc(scene.label) + '」的搭配师 <span aria-hidden="true">→</span>';
   };
 
   const applyScene = (sceneId, { focusTab = false } = {}) => {

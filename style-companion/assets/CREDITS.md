@@ -4,7 +4,7 @@
 
 页面中所有服装、配饰与陈列图均标注为“AI 示意图”“造型示意图”或“风格示意 · 非本人照片”，仅作风格方向沟通参考，不构成任何搭配师的真实作品或本人照片，且未出现可辨认的品牌标志、人物正脸或贴身衣物。
 
-## 图像素材（`style-companion/assets/`，9 张摄影 WebP，另有 `outfits/` 11 张 AI 示意图）
+## 图像素材（`style-companion/assets/`，9 张摄影 WebP 和从中裁出的 16 张局部图，另有 `outfits/` 11 张 AI 示意图）
 
 | 文件名 | 像素 / 体积 | 用途 | 原页链接 / 来源 | 作者 | 核对后许可证 | 画面与处理说明 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,11 +18,13 @@
 | `swatch-shirt.webp` | 800×1000 / 29.0 KB | 搭配师 s7 小榆（简约通勤） | [Unsplash](https://unsplash.com/photos/a-row-of-white-shirts-hanging-on-wooden-hangers-qX_i3s5QsXQ) | [Pew Nguyen](https://unsplash.com/@nguyentrungnguyen) | Free to use under the [Unsplash License](https://unsplash.com/license) | 米白色亚麻衬衫整齐悬挂于木质衣架静物 |
 | `swatch-denim.webp` | 800×1000 / 31.7 KB | 搭配师 s8 阿朴（休闲运动） | [Unsplash](https://unsplash.com/photos/blue-washed-jacket-hanging-on-white-door-_BDBEP0ePQc) | [kemal alkan](https://unsplash.com/@kemalalkan) | Free to use under the [Unsplash License](https://unsplash.com/license) | 浅蓝水洗羊羔绒领牛仔外套悬挂静物 |
 
+`detail-<名称>-1.webp`、`detail-<名称>-2.webp`（400×500，单张 5–44 KB，共 16 张）是从同名 `swatch-<名称>.webp` 裁出的局部，用作该搭配师详情页的第二、三张图，来源、作者和许可证与原图相同。
+
 ## 字体素材（`style-companion/fonts/`）
 
 | 文件名 | 大小 | 来源 | 许可证 | 说明 |
 | --- | --- | --- | --- | --- |
-| `editorial-serif.woff` | 91.3 KB | [Google Fonts · Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) | [SIL Open Font License 1.1](../fonts/OFL.txt) | 由官方可变字体 `NotoSerifSC[wght].ttf` 实例化字重 600 后子集化生成；仅用于字库完整覆盖的标题，新增标题采用系统宋体栈防混排 |
+| `editorial-serif.woff` | 91.3 KB | [Google Fonts · Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) | [SIL Open Font License 1.1](../fonts/OFL.txt) | 由官方可变字体 `NotoSerifSC[wght].ttf` 实例化字重 600 后子集化生成；**目前没有页面引用**：字库缺新文案用到的字，会让同一行半粗半细，标题已统一改用系统宋体；文件暂留，可删 |
 | `OFL.txt` | 4.2 KB | [Google Fonts · Noto Serif SC OFL.txt](https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/OFL.txt) | SIL Open Font License 1.1 | 随字体附带的完整许可证全文 |
 
 ## 已替换/移除素材说明
@@ -35,5 +37,5 @@
 ## 体积校验说明
 
 - 单张摄影图最大为 `swatch-knit.webp`（105.5 KB）。首页滚完整页的图片量见 PR 说明。
-- 8 位搭配师卡片配图互不重复，且详情画廊第 3 张参考图严格限定在本人所属风格池内，不再串用其他风格西装图。
+- 8 位搭配师卡片配图互不重复；详情页三张图都出自本人封面，不借用别人的封面，也不用首页的搭配照片。首屏的两张平铺照片来自 `outfits/`。
 - 首屏以外的搭配师卡片图均配置 `loading="lazy"`，静态降级图 `hero-silk-fallback.webp` 仅在 WebGL 不可用或上下文丢失时加载。

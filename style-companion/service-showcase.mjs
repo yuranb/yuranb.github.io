@@ -4,7 +4,15 @@ import { HEAD_TO_TOE_SRC, pickPhoto } from './outfit-photos.mjs';
 import { price } from './rules.mjs';
 import { esc, yuan } from './ui.mjs';
 
-const SERVICE_LABEL_BY_ID = Object.fromEntries(SERVICES.map(item => [item.id, item.label]));
+// 每一档比前一档多带走什么，一眼能比。完整服务范围在上面的六项清单里。
+const PLAN_TAKE = {
+  focus: ['逛完带走', ['1 套搭配', '1 张形象卡片']],
+  full: ['比 1 小时多带走', ['发型建议', '鞋、包和配饰怎么配']],
+  image: ['比 2 小时多带走', ['适合你的颜色', '适合你的版型', '第二套搭配']],
+};
+
+// 首页只留一句，完整说明在搭配师详情页。
+const STEP_LINES = ['选好场合，其余可不填', '先聊平时怎么穿', '进店试，买不买由你', '颜色和搭配都在上面'];
 
 const SERVICE_ZONE_LABEL = {
   analysis: '整体',
@@ -67,20 +75,17 @@ export function renderServiceOverviewMarkup(config) {
   }).join('');
 
   const plans = PLANS.map(plan => {
-    const included = plan.services
-      .map(id => SERVICE_LABEL_BY_ID[id])
-      .filter(Boolean)
-      .map(label => '<li>' + esc(label) + '</li>')
-      .join('');
+    const [takeLabel, takeItems] = PLAN_TAKE[plan.id];
     return [
-      '<article class="plan-card' + (plan.id === 'full' ? ' is-recommended' : '') + '">',
+      '<article class="plan-card" data-plan-card="' + esc(plan.id) + '">',
       '<div class="plan-card-head">',
-      '<span class="plan-card-hours">' + esc(plan.hours) + ' 小时建议</span>',
+      '<span class="plan-card-hours">' + esc(plan.hours) + ' 小时</span>',
       '<strong class="plan-card-price" data-plan-price="' + esc(plan.hours) + '">' + esc(renderPlanPriceText(plan.hours, config)) + '</strong>',
       '</div>',
-      '<h3 class="plan-title">' + esc(plan.title) + '</h3>',
+      '<h3 class="plan-title" id="plan-title-' + esc(plan.id) + '">' + esc(plan.title) + '</h3>',
       '<p class="plan-text">' + esc(plan.text) + '</p>',
-      '<ul class="plan-tags" aria-label="包含服务">' + included + '</ul>',
+      '<div class="plan-take"><p>' + takeLabel + '</p><ul>' + takeItems.map(item => '<li>' + item + '</li>').join('') + '</ul></div>',
+      '<button type="button" class="quiet plan-pick" data-plan-pick="' + esc(plan.id) + '" aria-describedby="plan-title-' + esc(plan.id) + '">按这个方案选人</button>',
       '</article>',
     ].join('');
   }).join('');
@@ -88,8 +93,8 @@ export function renderServiceOverviewMarkup(config) {
   const steps = SERVICE_STEPS.map((step, idx) => [
     '<li class="service-step">',
     '<span class="service-step-num">0' + (idx + 1) + '</span>',
-    '<h3>' + esc(step.title) + '</h3>',
-    '<p>' + esc(step.text) + '</p>',
+    '<h4>' + esc(step.title) + '</h4>',
+    '<p>' + STEP_LINES[idx] + '</p>',
     '</li>',
   ].join('')).join('');
 
@@ -98,19 +103,19 @@ export function renderServiceOverviewMarkup(config) {
     '<div class="service-spread">',
     '<figure class="service-figure-plate">',
     renderHeadToToePhoto(),
-    '<figcaption class="service-figure-caption">AI 示意图，编号对应<span class="service-figure-side">右侧</span><span class="service-figure-below">上方</span>清单，01 看的是整体。不含剪发染色，买不买完全由你决定。</figcaption>',
+    '<figcaption class="service-figure-caption">AI 示意图，编号对应<span class="service-figure-side">右侧</span><span class="service-figure-below">上方</span>清单，01 看的是整体。</figcaption>',
     '</figure>',
     '<div class="service-ledger-wrap">',
     '<p class="section-eyebrow">服务内容 · 从头到脚</p>',
-    '<h2 id="service-overview-heading" class="service-title">从头到脚，帮你搭好。</h2>',
-    '<p class="service-lead">不止陪你在店里走一圈。先看懂你适合什么，再把发型建议、衣服、鞋、包帽与配饰一起搭好。</p>',
+    '<h2 id="service-overview-heading" class="service-title" tabindex="-1">从头到脚，帮你搭好。</h2>',
+    '<p class="service-lead">先看你适合什么，再把衣服、鞋、包、帽子和配饰搭成一套。发型只给建议，不剪不染。</p>',
     '<ol class="service-ledger" aria-label="六项服务内容">' + rows + '</ol>',
     '</div>',
     '</div>',
     '<div class="service-plans-band">',
     '<div class="service-subhead">',
-    '<p class="section-eyebrow">参考时长与费用</p>',
-    '<h3 class="service-subtitle">按想解决的事，选合适的时长</h3>',
+    '<p class="section-eyebrow">时长和价格</p>',
+    '<h3 class="service-subtitle">看你想解决什么，再定约多久</h3>',
     '</div>',
     '<div class="plan-options">' + plans + '</div>',
     '<p class="service-plan-note">' + esc(PLAN_NOTE) + '</p>',
@@ -118,7 +123,7 @@ export function renderServiceOverviewMarkup(config) {
     '<div class="service-steps-band">',
     '<div class="service-subhead">',
     '<p class="section-eyebrow">服务流程</p>',
-    '<h3 class="service-subtitle">四步完成一次陪逛</h3>',
+    '<h3 class="service-subtitle">一次陪逛，就这四步</h3>',
     '</div>',
     '<ol class="service-steps" aria-label="服务流程">' + steps + '</ol>',
     '</div>',
@@ -184,6 +189,49 @@ export function mountServiceOverview(container) {
 
 const shortLine = text => String(text).replace(/。$/, '');
 
+// 3 小时方案的示例：两套搭配加两条结论。颜色和单品都取自这两张照片。
+export const FULL_SAMPLE = {
+  photos: [pickPhoto('commute', 'm'), pickPhoto('date', 'm')],
+  badge: '3 小时示例 · 人物虚构',
+  title: '上班一套，约会一套',
+  facts: ['通勤和约会', '男', '178 cm'],
+  colors: [['藏蓝', '#23232c'], ['沙色', '#c9b096'], ['白色', '#ece9ea']],
+  fit: '上衣合肩，裤子选直筒',
+};
+
+function renderPhoto(photo) {
+  return '<div class="sample-card-photo"><img src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt) + '" loading="lazy" decoding="async"><span>AI 示意图</span></div>';
+}
+
+function renderSwatches(colors, label) {
+  return '<ul class="sample-card-swatches" aria-label="' + label + '">'
+    + colors.map(color => '<li class="sample-card-swatch"><span style="background:' + esc(color.hex) + '" aria-hidden="true"></span>' + esc(color.label) + '</li>').join('')
+    + '</ul>';
+}
+
+function renderCardHead(sample, badge) {
+  return '<p class="sample-card-badge">' + esc(badge) + '</p>'
+    + '<h3 class="sample-card-title">' + esc(sample.title) + '</h3>'
+    + '<p class="sample-card-facts">' + sample.facts.map(esc).join(' · ') + '</p>';
+}
+
+function renderFullSample(sample) {
+  const colors = sample.colors.map(([label, hex]) => ({ label, hex }));
+  return [
+    '<article class="sample-card is-full" aria-label="' + esc(sample.title) + '">',
+    '<div class="sample-card-photos">' + sample.photos.map(renderPhoto).join('') + '</div>',
+    '<div class="sample-card-body">',
+    renderCardHead(sample, sample.badge),
+    '<dl class="sample-card-verdicts">',
+    '<div><dt>适合的颜色</dt><dd>' + renderSwatches(colors, '适合的颜色') + '</dd></div>',
+    '<div><dt>适合的版型</dt><dd>' + esc(sample.fit) + '</dd></div>',
+    '</dl>',
+    '<ul class="sample-card-lines">' + sample.photos.map((photo, i) => '<li class="sample-card-line">第' + '一二'[i] + '套：' + esc(photo.title) + '</li>').join('') + '</ul>',
+    '</div>',
+    '</article>',
+  ].join('');
+}
+
 // 一张图、三个颜色、最多三行。穿法取自照片，第三行留给照片里看不出来的发型建议。
 function renderSampleCard(sample) {
   const [occasion, gender] = sample.id.split('-');
@@ -191,32 +239,47 @@ function renderSampleCard(sample) {
   const lines = [...photo.lines, '头发：' + sample.card.hairNow].map(shortLine).slice(0, 3);
   return [
     '<article class="sample-card" aria-label="' + esc(sample.title) + '">',
-    '<img class="sample-card-photo" src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt) + '" loading="lazy" decoding="async">',
+    renderPhoto(photo),
     '<div class="sample-card-body">',
-    '<p class="sample-card-badge">' + esc(sample.badge) + '</p>',
-    '<h3 class="sample-card-title">' + esc(sample.title) + '</h3>',
-    '<p class="sample-card-facts">' + sample.facts.map(esc).join(' · ') + '</p>',
-    '<ul class="sample-card-swatches" aria-label="主要配色">',
-    photo.colors.map(color => '<li class="sample-card-swatch"><span style="background:' + esc(color.hex) + '" aria-hidden="true"></span>' + esc(color.label) + '</li>').join(''),
-    '</ul>',
+    renderCardHead(sample, '2 小时' + sample.badge),
+    renderSwatches(photo.colors, '主要配色'),
     '<ul class="sample-card-lines">' + lines.map(line => '<li class="sample-card-line">' + esc(line) + '</li>').join('') + '</ul>',
     '</div>',
     '</article>',
   ].join('');
 }
 
-// 2b：首页两张示例形象卡片（小传单形式）。
+// 首页示例卡片：3 小时的一张放最前，后面是 2 小时的。
 export function renderSampleCardsMarkup(cards = SAMPLE_CARDS) {
   return [
     '<section id="sample-cards" class="sample-cards-section" aria-labelledby="sample-cards-heading">',
     '<div class="sample-cards-head">',
     '<div>',
-    '<p class="section-eyebrow">陪逛后会带走什么 · 示例形象卡片</p>',
-    '<h2 id="sample-cards-heading" class="service-title">一张小传单，10 秒看完怎么穿。</h2>',
+    '<p class="section-eyebrow">形象卡片 · 示例</p>',
+    '<h2 id="sample-cards-heading" class="service-title">逛完给你一张卡片，10 秒看懂怎么穿。</h2>',
     '</div>',
-    '<p class="sample-cards-lead">搭配完给你一张简短的形象卡片：一张搭配图、3 个颜色和几句短话，以后自己买也不迷路。图为 AI 示意图。</p>',
+    '<p class="sample-cards-lead">3 小时的卡片多两条结论和第二套搭配。以后自己买衣服，照着看就行。</p>',
     '</div>',
-    '<div class="sample-cards-grid">' + cards.map(renderSampleCard).join('') + '</div>',
+    '<div class="sample-cards-grid" id="sample-cards-grid" role="group" aria-label="示例卡片，可左右滑动">' + renderFullSample(FULL_SAMPLE) + cards.map(renderSampleCard).join('') + '</div>',
     '</section>',
   ].join('');
+}
+
+// 卡片横排放不下时，键盘也要能停在上面用方向键滑；放得下就不多占一次 Tab。
+export function mountSampleCards(grid) {
+  if (!grid || typeof ResizeObserver !== 'function') return () => {};
+  const observer = new ResizeObserver(() => {
+    if (grid.scrollWidth > grid.clientWidth + 1) grid.tabIndex = 0;
+    else grid.removeAttribute('tabindex');
+  });
+  observer.observe(grid);
+  return () => observer.disconnect();
+}
+
+export function markPickedPlan(container, planId) {
+  container?.querySelectorAll('[data-plan-card]').forEach(card => {
+    const picked = card.dataset.planCard === planId;
+    card.classList.toggle('is-selected', picked);
+    card.querySelector('[data-plan-pick]').textContent = picked ? '已选，去选人' : '按这个方案选人';
+  });
 }
