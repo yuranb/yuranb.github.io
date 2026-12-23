@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMeasurement, validateBrief, validateSheet, visibleBrief, exampleSheet, renderSheet } from './brief.mjs';
-import { CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, SERVICES, PLANS } from './service-content.mjs';
+import { parseMeasurement, validateBrief, validateSheet, visibleBrief, exampleSheet, renderSheet,
+  matchingPhoto, samplePhotos, outfitCopy, bindPhoto } from './brief.mjs';
+import { CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, SERVICES, PLANS, OCCASIONS, GENDERS } from './service-content.mjs';
 import { freshState, loadStateInfo, STORAGE_KEY, validState } from './store.mjs';
 import { mergeStates, writeSingleTab } from './sync.mjs';
 import { book, transition, complain, adjudicate, REPORT_REASONS, RESOLVED } from './rules.mjs';
+import { OUTFIT_PHOTOS } from './outfit-photos.mjs';
 import { orderCard } from './orders.mjs';
 
 const brief = (patch = {}) => ({
@@ -114,15 +116,52 @@ test('card rejects oversized, unmoderated and malformed values including optiona
   }
 });
 
-test('sample card is a copy of the shared male or travel example', () => {
-  for (const gender of ['', '女', '男', '其他']) {
-    const b = brief({ gender, services: PLANS[2].services });
-    const sheet = exampleSheet(b);
-    const sample = SAMPLE_CARDS.find(x => x.id === (gender === '男' ? 'daily-m' : 'travel-f'));
-    assert.deepEqual(sheet, { ...sample.card, look: sample.look });
-    assert.notEqual(sheet.look, sample.look);
-    validateSheet(sheet, b, true);
+test('all occasions and genders use the shared photo, its copy and colors, including both unspecified choices', () => {
+  const seen = new Set();
+  for (const { id } of OCCASIONS) for (const gender of ['', ...GENDERS]) {
+    const b = brief({ occasion: id, gender, services: PLANS[2].services, note: '逛街' });
+    const source = ({ wedding: 'commute', interview: 'commute', other: 'daily' })[id] || id;
+    const photos = samplePhotos(b);
+    assert.deepEqual(photos.map(p => p.gender), gender === '男' ? ['m'] : gender === '女' ? ['f'] : ['f', 'm']);
+    for (const photo of photos) {
+      assert.equal(photo.occasion, source);
+      seen.add(photo.id);
+      const sheet = exampleSheet(b, photo.id);
+      validateSheet(sheet, b, true);
+      assert.equal(matchingPhoto(b, sheet.look), photo);
+      assert.equal(sheet.summary, photo.lines[0]);
+      assert.equal(sheet.extras, photo.lines[1]);
+      const order = transition({ ...start(booking({ brief: b })), sheet }, 'end', 'stylist', 3);
+      const html = renderSheet(load(order).state.orders[0], 'customer');
+      assert.ok(html.includes('data-photo="' + photo.id + '"'));
+      assert.ok(html.includes(photo.title) && html.includes(photo.items.join('、')));
+      assert.match(html, /AI 示意图/);
+      let art;
+      bindPhoto({
+        dataset: { photo: photo.id },
+        querySelector: key => key === 'img' ? { addEventListener() {} }
+          : { insertAdjacentHTML: (_, markup) => { art = markup; } },
+      });
+      assert.ok(art.includes(photo.src));
+      assert.equal(art.match(/<li /g).length, 3);
+      for (const color of photo.colors) {
+        assert.ok(art.includes('background:' + color.hex));
+        assert.ok(art.includes('>' + color.label + '</li>'));
+      }
+      assert.equal(html.includes('借用'), id !== source);
+      if (id === 'wedding') assert.doesNotMatch(html, /吊带长裙/);
+      sheet.look.shoes[1] = 'red';
+      assert.ok(!matchingPhoto(b, sheet.look));
+      assert.equal(matchingPhoto(b, exampleSheet(b, photo.id).look), photo);
+      const copy = outfitCopy(b, sheet.look);
+      assert.match(copy.extras, /正红/);
+      validateSheet({ ...sheet, ...copy }, b, true);
+      const changed = renderSheet({ ...order, sheet: { ...sheet, ...copy } }, 'customer');
+      assert.match(changed, /<svg class="outfit-art"/);
+      assert.doesNotMatch(changed, /data-photo=|AI 示意图/);
+    }
   }
+  assert.equal(seen.size, OUTFIT_PHOTOS.length);
 });
 
 test('customer sees only released cards including complaints after delivery and completion', () => {
@@ -331,24 +370,18 @@ test('the no-lock app refuses stale saves both before work and immediately befor
   }
 });
 
-test('sample outfits use the occasion and gender photo, a custom color switches to illustration', async () => {
-  const { photoSource, isExampleLook } = await import('./brief.mjs');
-  const b = brief({ gender: '男', occasion: 'daily' });
-  const library = {
-    OUTFIT_PHOTOS: { daily: { src: './assets/sample.webp', alt: '日常' } },
-    pickPhoto(occasion, gender) {
-      assert.equal(occasion, 'daily');
-      assert.equal(gender, '男');
-      return 'daily';
-    },
-  };
-  assert.match(photoSource(library, b).src, /assets\/sample.webp$/);
-  assert.equal(photoSource({ pickPhoto: () => undefined }, b), null);
-  assert.equal(photoSource({ pickPhoto: () => ({ src: 'https://example.com/photo.webp' }) }, b), null);
-  const { look } = exampleSheet(b);
-  assert.equal(isExampleLook(b, look), true);
-  look.top[1] = 'red';
-  assert.equal(isExampleLook(b, look), false);
+test('daily cardigan and jeans remain when changing one shoe color, and manual text is escaped', () => {
+  const b = brief({ occasion: 'daily' });
+  const sheet = exampleSheet(b);
+  assert.deepEqual(sheet.look.outer, ['cardigan', 'olive']);
+  assert.deepEqual(sheet.look.bottom, ['jeans', 'sky']);
+  assert.doesNotMatch(JSON.stringify(sheet), /帽子|羽绒服/);
+  sheet.look.shoes[1] = 'red';
+  sheet.summary = '<script>';
+  const html = renderSheet({ brief: b, sheet, endedAt: 3 }, 'customer');
+  assert.match(html, /开衫.*牛仔裤.*正红板鞋/);
+  assert.doesNotMatch(html, /<script>|羽绒服/);
+  assert.match(renderSheet({ brief: brief({ services: ['analysis'] }), sheet: { summary: '一句话' }, endedAt: 1 }, 'customer'), /一句话/);
 });
 
 test('legacy end without a delivered card keeps both orders, including after confirmation and adjudication', () => {

@@ -1,4 +1,7 @@
-import { renderBrief, renderSheet, validateSheet, exampleSheet, sheetFields, sheetRequired, showOutfit } from './brief.mjs';
+import {
+  renderBrief, renderSheet, validateSheet, exampleSheet, sheetFields, sheetRequired,
+  showOutfit, samplePhotos, matchingPhoto, bindPhoto, outfitCopy,
+} from './brief.mjs';
 import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX } from './service-content.mjs';
 import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
 import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
@@ -100,11 +103,8 @@ export function orderCard(ctx, order) {
 export function bindOrders(ctx) {
   document.querySelectorAll('[data-order]').forEach(element => {
     const index = () => ctx.state.orders.findIndex(order => order.id === element.dataset.order);
-    const target = element.querySelector('[data-outfit]');
-    if (target) {
-      const order = ctx.state.orders[index()];
-      showOutfit(target, order.brief, order.sheet.look, order.sheet);
-    }
+    const target = element.querySelector('[data-photo]');
+    if (target) bindPhoto(target);
     const sheet = element.querySelector('.sheet-form');
     if (sheet) bindSheet(sheet, ctx, index);
     element.querySelectorAll('[data-action]').forEach(button => {
@@ -220,6 +220,11 @@ export function orders(ctx) {
 
 function sheetForm(order, person) {
   const saved = order.sheet || {};
+  const samples = samplePhotos(order.brief);
+  const current = matchingPhoto(order.brief, saved.look);
+  const picker = samples.length > 1 ? '<label>示例搭配<select name="sample">'
+    + samples.map(photo => '<option value="' + esc(photo.id) + '"' + (photo === current ? ' selected' : '') + '>'
+      + esc(photo.title) + '</option>').join('') + '</select></label>' : '';
   const fields = sheetFields.map(field => {
     const required = sheetRequired(field, order.brief);
     const attrs = ' name="' + field.id + '" placeholder="' + esc(field.placeholder) + '"';
@@ -245,7 +250,7 @@ function sheetForm(order, person) {
   return [
     '<form id="sheet-' + esc(order.id) + '" class="sheet-form"><h3>填写形象卡片</h3>',
     '<fieldset' + (person.status !== 'approved' ? ' disabled' : '') + '><legend>每行最多 ' + CARD_LINE_MAX + ' 字，带 * 的结束服务前必填</legend>',
-    '<button type="button" data-example>填入示例内容（演示）</button>', fields,
+    picker, '<button type="button" data-example>填入示例内容（演示）</button>', fields,
     '<h4>搭配图' + (order.brief.services.includes('outfit') ? ' *' : '（选填）') + '</h4>',
     '<p>选上衣和下装，或选连衣裙，再配一双鞋。</p>', pieces,
     '<div data-preview aria-label="搭配预览"></div><button type="submit">保存形象卡片</button></fieldset></form>',
@@ -282,17 +287,35 @@ function readSheet(form, order) {
 
 function bindSheet(form, ctx, index) {
   liveModeration(form, sheetFields.map(field => field.id));
-  const preview = () => {
+  const brief = ctx.state.orders[index()].brief;
+  let previous = selectedLook(form);
+  const preview = event => {
     const look = selectedLook(form);
     const problem = look && lookProblem(look);
     const target = form.querySelector('[data-preview]');
-    target.innerHTML = !look ? '' : problem ? esc(problem) : '<div class="oc-art"></div>';
-    if (look && !problem) showOutfit(target.firstElementChild, ctx.state.orders[index()].brief, look);
+    if (!look || problem) {
+      target.textContent = problem || '';
+      return;
+    }
+    if (event && previous) {
+      const before = outfitCopy(brief, previous);
+      const after = outfitCopy(brief, look);
+      for (const key of ['summary', 'extras', 'detail']) {
+        const input = form.elements[key];
+        if (!before[key] || input.value !== before[key] || before[key] === after[key]) continue;
+        input.value = after[key] || '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    previous = look;
+    showOutfit(target, brief, look);
   };
-  form.addEventListener('change', preview);
+  form.addEventListener('change', event => {
+    if (SLOTS.some(slot => [slot, slot + 'Color'].includes(event.target.name))) preview(event);
+  });
   preview();
   form.querySelector('[data-example]').onclick = () => {
-    const sample = exampleSheet(ctx.state.orders[index()].brief);
+    const sample = exampleSheet(brief, form.elements.sample?.value);
     for (const field of sheetFields) form.elements[field.id].value = sample[field.id] || '';
     for (const slot of SLOTS) {
       const [item, color] = sample.look[slot] || ['', Object.keys(COLORS)[0]];

@@ -2,6 +2,8 @@ import {
   OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS,
   CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS,
 } from './service-content.mjs';
+import { pickPhoto, OUTFIT_PHOTOS } from './outfit-photos.mjs';
+import { renderCard, renderOutfit } from './outfit-art.mjs';
 import { lookItems, lookProblem, SLOTS } from './outfit-library.mjs';
 import { moderate, checkContact } from './moderation.mjs';
 import { checkedText, esc } from './ui.mjs';
@@ -106,9 +108,58 @@ export function validateSheet(sheet, brief, complete = false) {
   return sheet;
 }
 
-export function exampleSheet(brief) {
-  const sample = SAMPLE_CARDS.find(x => x.id === (brief.gender === '男' ? 'daily-m' : 'travel-f'));
-  return structuredClone({ ...sample.card, look: sample.look });
+// 照片用于原样展示。下拉菜单用单品库里最接近的款式和颜色作为修改起点。
+const photoLooks = {
+  'daily-f': { outer: ['cardigan', 'olive'], top: ['tee', 'cream'], bottom: ['jeans', 'sky'], shoes: ['sneaker', 'cream'], bag: ['tote', 'oat'] },
+  'daily-m': { top: ['polo', 'navy'], bottom: ['straight', 'camel'], shoes: ['sneaker', 'white'], bag: ['crossbody', 'olive'] },
+  'commute-f': { top: ['shirt', 'sky'], bottom: ['aline', 'charcoal'], shoes: ['loafer', 'black'], bag: ['tote', 'black'] },
+  'commute-m': { outer: ['blazer', 'navy'], top: ['shirt', 'white'], bottom: ['trousers', 'grey'], shoes: ['derby', 'black'], bag: ['tote', 'black'] },
+  'travel-f': { outer: ['puffer', 'cream'], top: ['knit', 'oat'], bottom: ['straight', 'brown'], shoes: ['ankleboot', 'brown'], bag: ['crossbody', 'brown'], hat: ['beanie', 'sky'] },
+  'travel-m': { outer: ['puffer', 'forest'], top: ['knit', 'black'], bottom: ['straight', 'black'], shoes: ['ankleboot', 'brown'], bag: ['backpack', 'charcoal'], hat: ['beanie', 'grey'] },
+  'newyear-f': { outer: ['jacket', 'cream'], top: ['knit', 'wine'], bottom: ['aline', 'brown'], shoes: ['ankleboot', 'brown'], bag: ['tote', 'wine'] },
+  'newyear-m': { outer: ['cardigan', 'wine'], top: ['shirt', 'white'], bottom: ['straight', 'charcoal'], shoes: ['ankleboot', 'brown'], bag: ['crossbody', 'brown'] },
+  'date-f': { outer: ['cardigan', 'pink'], dress: ['slip', 'cream'], shoes: ['flats', 'brown'], bag: ['shoulder', 'brown'] },
+  'date-m': { outer: ['jacket', 'oat'], top: ['tee', 'white'], bottom: ['straight', 'navy'], shoes: ['sneaker', 'navy'], bag: ['crossbody', 'black'] },
+};
+
+export function samplePhotos({ occasion, gender }) {
+  const source = ['wedding', 'interview'].includes(occasion) ? 'commute' : occasion;
+  const photos = pickPhoto(source, gender);
+  return Array.isArray(photos) ? photos : [photos];
+}
+
+export function matchingPhoto(brief, look) {
+  if (!look) return;
+  return samplePhotos(brief).find(({ id }) => SLOTS.every(slot => {
+    const piece = photoLooks[id][slot];
+    return piece?.[0] === look[slot]?.[0] && piece?.[1] === look[slot]?.[1];
+  }));
+}
+
+export function exampleSheet(brief, photoId) {
+  const photos = samplePhotos(brief);
+  const photo = photos.find(entry => entry.id === photoId) || photos[0];
+  const [summary, extras, detail] = photo.lines;
+  const sheet = { summary, extras, look: structuredClone(photoLooks[photo.id]) };
+  if (detail) sheet.detail = detail;
+  if (brief.services.includes('hair')) {
+    const sample = SAMPLE_CARDS.find(x => x.id === (photo.gender === 'm' ? 'daily-m' : 'travel-f'));
+    sheet.hairNow = photo.gender === 'm' ? sample.card.hairNow : sample.card.hairNow.split('，')[0];
+  }
+  return sheet;
+}
+
+// 只更新示例自带的文字。搭配师自己写过的内容保留。
+export function outfitCopy(brief, look) {
+  const photo = matchingPhoto(brief, look);
+  if (photo) return exampleSheet(brief, photo.id);
+  const items = lookItems(look);
+  const line = slots => {
+    const names = items.filter(item => slots.includes(item.slot)).map(item => item.text);
+    while (names.join('、').length > CARD_LINE_MAX) names.pop();
+    return names.join('、');
+  };
+  return { summary: line(['outer', 'top', 'bottom', 'dress']), extras: line(['shoes', 'bag', 'hat', 'accessory']) };
 }
 
 export function visibleBrief(order, role) {
@@ -145,76 +196,59 @@ export function renderBrief(order, role) {
     + (role === 'admin' ? '<p>身材资料不向管理员显示</p>' : '');
 }
 
-// 样卡使用同场合的实物参考图。改过款式或颜色后，按实际选择绘图。
-export function isExampleLook(brief, look) {
-  if (!look) return false;
-  const sample = exampleSheet(brief).look;
-  return SLOTS.every(slot => sample[slot]?.[0] === look[slot]?.[0] && sample[slot]?.[1] === look[slot]?.[1]);
+function borrowingNote(brief, photo) {
+  return photo && photo.occasion !== brief.occasion ? '借用' + displayValue('occasion', photo.occasion) + '搭配' : '';
 }
 
-export function photoSource(library, brief) {
-  const chosen = library.pickPhoto(brief.occasion, brief.gender);
-  const photo = typeof chosen === 'string' ? library.OUTFIT_PHOTOS?.[chosen] ?? chosen : chosen;
-  const src = typeof photo === 'string' ? photo : photo?.src;
-  if (!src) return null;
-  const url = new URL(src, import.meta.url);
-  if (url.origin !== new URL(import.meta.url).origin || !['https:', 'http:', 'file:'].includes(url.protocol)) return null;
-  return { src: url.href, alt: photo.alt || displayValue('occasion', brief.occasion) + '穿搭示例' };
+function photoMarkup(photo) {
+  return '<div class="outfit-card-art"><img width="100%" src="' + esc(photo.src) + '" alt="' + esc(photo.alt) + '"></div>'
+    + '<ul class="outfit-card-colors" aria-label="这套的颜色">' + photo.colors.map(({ label, hex }) => {
+      const [r, g, b] = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+      const ink = .299 * r + .587 * g + .114 * b > 135 ? '#111' : '#fff';
+      return '<li style="background:' + hex + ';color:' + ink + '">' + esc(label) + '</li>';
+    }).join('') + '</ul>';
 }
 
-function placeholder(look) {
-  return '<p class="subtle">搭配参考 · ' + esc(lookItems(look).map(item => item.text).join('、')) + '</p>';
+function photoFallback(target, photo) {
+  const image = target.querySelector('img');
+  const fallback = () => image.replaceWith(photo.items.join('、'));
+  image.addEventListener('error', fallback, { once: true });
+  if (image.complete && !image.naturalWidth) fallback();
 }
 
-export async function showOutfit(target, brief, look, sheet) {
-  const sample = isExampleLook(brief, look);
-  const fallback = placeholder(look);
-  target.innerHTML = fallback;
-  try {
-    if (sample) {
-      const photo = photoSource(await import('./outfit-photos.mjs'), brief);
-      if (!photo || !target.isConnected) return;
-      const image = new Image();
-      image.setAttribute('width', '100%');
-      image.alt = photo.alt;
-      image.src = photo.src;
-      await image.decode();
-      if (target.isConnected) target.replaceChildren(image);
-    } else {
-      const { renderCard, renderOutfit } = await import('./outfit-art.mjs');
-      if (!target.isConnected) return;
-      if (sheet) {
-        const { look: outfit, ...card } = sheet;
-        target.closest('.image-sheet').innerHTML = renderCard({ ...cardHeading(brief), card, look: outfit });
-      } else {
-        target.innerHTML = renderOutfit(look) || fallback;
-      }
-    }
-  } catch {
-    // 独立演示分支可先于照片和绘图模块上线，资源缺失时保留单品清单。
+export function bindPhoto(target) {
+  const photo = OUTFIT_PHOTOS.find(entry => entry.id === target.dataset.photo);
+  target.querySelector('.outfit-card-head').insertAdjacentHTML('afterend', photoMarkup(photo));
+  photoFallback(target, photo);
+}
+
+export function showOutfit(target, brief, look) {
+  const photo = matchingPhoto(brief, look);
+  if (!photo) {
+    target.innerHTML = '<div class="outfit-card"><div class="outfit-card-art">' + renderOutfit(look) + '</div></div>';
+    return;
   }
-}
-
-function cardHeading({ occasion, styles, goals }) {
-  return { title: displayValue('occasion', occasion) + '穿搭', facts: [...styles, ...goals].slice(0, 3), badge: '形象卡片 · 演示' };
+  target.innerHTML = '<div class="outfit-card"><div class="outfit-card-head"><p>'
+    + esc([photo.title, borrowingNote(brief, photo), 'AI 示意图'].filter(Boolean).join(' · ')) + '</p></div>'
+    + photoMarkup(photo) + '</div>';
+  photoFallback(target, photo);
 }
 
 export function renderSheet(order, role) {
   if (!Number.isSafeInteger(order.endedAt) || !['customer', 'stylist'].includes(role)) return '';
-  if (!order.sheet || sheetFields.some(field => sheetRequired(field, order.brief) && !order.sheet[field.id])
-    || (order.brief.services.includes('outfit') && !order.sheet.look)) return '<p>未填写形象卡片</p>';
-  const { look, ...card } = order.sheet;
-  const { title, facts, badge } = cardHeading(order.brief);
-  const rows = CARD_FIELDS.filter(field => card[field.id]).map(field =>
-    '<div><dt>' + esc(field.label) + '</dt><dd><p>' + esc(card[field.id]) + '</p></dd></div>');
-  return [
-    '<section class="image-sheet"><article class="outfit-card"><div class="oc-heading">',
-    '<h3>' + esc(title) + '</h3><span class="oc-badge">' + esc(badge) + '</span>',
-    facts.length ? '<div class="oc-facts">' + esc(facts.join(' · ')) + '</div>' : '',
-    '</div>',
-    look ? '<div class="oc-art" data-outfit>' + placeholder(look) + '</div>' : '',
-    '<dl>' + rows.join('') + '</dl>',
-    card.detail ? '<details><summary>' + esc(CARD_DETAIL.label) + '</summary><p>' + esc(card.detail) + '</p></details>' : '',
-    '</article></section>',
-  ].join('');
+  const { brief, sheet } = order;
+  if (!sheet || sheetFields.some(field => sheetRequired(field, brief) && !sheet[field.id])
+    || (brief.services.includes('outfit') && !sheet.look)) return '<p>未填写形象卡片</p>';
+  const { look, ...card } = sheet;
+  const photo = matchingPhoto(brief, look);
+  const occasion = displayValue('occasion', brief.occasion);
+  const note = borrowingNote(brief, photo);
+  if (photo) card.detail = [card.detail, '这一套：' + photo.items.join('、') + '。'].filter(Boolean).join(' ');
+  const html = renderCard({
+    title: photo?.title || occasion + '穿搭',
+    facts: [occasion, note, ...brief.styles, ...brief.goals].filter(Boolean).slice(0, 3),
+    badge: photo ? 'AI 示意图' : '形象卡片 · 演示',
+    card, look: photo ? undefined : look,
+  });
+  return '<section class="image-sheet"' + (photo ? ' data-photo="' + esc(photo.id) + '"' : '') + '>' + html + '</section>';
 }
