@@ -6,12 +6,41 @@ export function isAnchorPath(path) {
   return IN_PAGE_ANCHORS.has(String(path || '').trim());
 }
 
+function fallbackPrefix() {
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+export function createNavIdAllocator({ existingId = null, sessionPrefix } = {}) {
+  const prefix = sessionPrefix || (typeof globalThis.crypto?.randomUUID === 'function'
+    ? globalThis.crypto.randomUUID()
+    : fallbackPrefix());
+  const issued = new Set();
+  let seq = 0;
+
+  const hasExisting = existingId !== null && existingId !== undefined && existingId !== '';
+  if (hasExisting) issued.add(existingId);
+
+  const allocate = () => {
+    let candidate = '';
+    do {
+      seq += 1;
+      candidate = prefix + ':' + seq;
+    } while (issued.has(candidate));
+    issued.add(candidate);
+    return candidate;
+  };
+
+  return {
+    currentInitialId: hasExisting ? existingId : allocate(),
+    allocate,
+  };
+}
+
 export function decideHashNavigation({
   path,
   currentView,
   isActiveTrigger,
   historyStateId,
-  knownHistoryIds,
 }) {
   const normalized = String(path || 'home').trim() || 'home';
   if (isAnchorPath(normalized)) {
@@ -21,11 +50,11 @@ export function decideHashNavigation({
     return { action: 'navigate-anchor', rerender: true, scroll: 'anchor', anchorId: normalized, focus: 'none' };
   }
 
-  const hasKnownHistory = historyStateId !== null
+  const hasStampedHistory = historyStateId !== null
     && historyStateId !== undefined
-    && Boolean(knownHistoryIds?.has?.(historyStateId));
+    && historyStateId !== '';
 
-  if (isActiveTrigger || !hasKnownHistory) {
+  if (isActiveTrigger || !hasStampedHistory) {
     return { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' };
   }
 

@@ -47,8 +47,8 @@ export function home(ctx) {
     '<label>服务费 / 小时<select name="budget">' + option('', '不限') + option('20000', '200 元以内') + option('30000', '300 元以内') + '</select></label>',
     '<label>可约时间<select name="time">' + option('', '不限时段') + option('10', '10:00 开始') + option('14', '14:00 开始') + option('19', '19:00 开始') + '</select></label>',
     '</form>',
-    '<div id="active-scene-bar" class="active-scene-bar" aria-live="polite"></div>',
     '<div class="section-head"><h2 id="results-heading" tabindex="-1">了解不同风格的搭配师</h2><small id="count"></small></div>',
+    '<div id="active-scene-bar" class="active-scene-bar" aria-live="polite"></div>',
     '<div id="results" class="grid"></div>',
     '<p class="subtle">目前仅开放广州，所有人物与评价均为虚构示例；卡片配图仅作风格示意，非搭配师本人照片。</p>',
     '</section>',
@@ -116,9 +116,10 @@ export function home(ctx) {
         form.elements.scene.value = scene.id;
       }
       filter();
-      const target = $('#discover');
+      const target = $('#results-heading');
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      target?.focus?.({ preventScroll: true });
     },
   });
 

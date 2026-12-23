@@ -18,8 +18,34 @@ export function dateString(now) {
   return shanghaiDate(now);
 }
 
+let noticeVersion = 0;
+
+export function getNoticeVersion() {
+  return noticeVersion;
+}
+
+export function clearNotice() {
+  noticeVersion += 1;
+  const el = $('#notice');
+  if (!el) return;
+  el.textContent = '';
+  el.style.removeProperty('top');
+}
+
 export function notify(message) {
-  $('#notice').textContent = message;
+  const el = $('#notice');
+  if (!el) return;
+  const text = String(message ?? '').trim();
+  noticeVersion += 1;
+  if (!text) {
+    el.textContent = '';
+    el.style.removeProperty('top');
+    return;
+  }
+  el.textContent = text;
+  const demo = document.querySelector('.demo');
+  const top = demo ? Math.ceil(demo.getBoundingClientRect().bottom + 8) : 40;
+  el.style.top = Math.max(8, top) + 'px';
 }
 
 export function clearErrors(form) {
