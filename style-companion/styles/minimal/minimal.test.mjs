@@ -7,6 +7,7 @@ import { ITEMS, LOOKS, PLACES, SLOTS, WOMENS_BAGS, MAX_CHARS, MAX_LINES, cardFor
 import { FACES } from './stylists.mjs';
 import { answersFrom, handoffFrom, hoursOf, summary, touchedFields } from './carry.mjs';
 import { hourlyCents, money } from './price.mjs';
+import { samplePhotos } from '../../brief.mjs';
 import { freshState, STORAGE_KEY } from '../../store.mjs';
 
 const image = id => new URL('./img/' + id + '.webp', import.meta.url);
@@ -147,6 +148,39 @@ test('极简版：换场合只换冷热那一句，客户自己写的备注留�
   assert.equal(handoffFrom({ occasion: 'date' }, '热天旅行。左肩容易滑').note, '左肩容易滑');
   assert.equal(handoffFrom({ occasion: 'date' }, '热天旅行。').note, undefined);
   assert.equal(handoffFrom({ occasion: 'travel' }, '长'.repeat(498)).note, '长'.repeat(498));
+  // 句号删掉了也认，不会写成两句
+  assert.equal(handoffFrom({ occasion: 'travel-warm' }, '热天旅行').note, '热天旅行');
+  assert.equal(handoffFrom({ occasion: 'travel' }, '热天旅行').note, '冷天旅行。');
+  assert.equal(handoffFrom({ occasion: 'date' }, '热天旅行\n左肩容易滑').note, '左肩容易滑');
+  // 不在开头，或者和后面连成一句，都是客户自己的话
+  for (const own of ['上次是热天旅行。这次买通勤装。', '热天旅行的时候容易出汗。']) {
+    assert.equal(handoffFrom({ occasion: 'commute' }, own).note, own);
+    assert.equal(handoffFrom({ occasion: 'travel' }, own).note, '冷天旅行。' + own);
+  }
+});
+
+test('极简版：备注开头看不出冷热，首页就当没答，让客户再选', () => {
+  for (const [note, occasion] of [['热天旅行。', 'travel-warm'], ['热天旅行', 'travel-warm'], ['冷天旅行', 'travel'], ['冷天旅行。上次是热天旅行。', 'travel']]) {
+    assert.equal(answersFrom({ occasion: 'travel', note }).occasion, occasion, note);
+  }
+  for (const note of [undefined, '左肩容易滑', '这次是热天旅行。希望凉快一点。']) {
+    const answers = answersFrom({ occasion: 'travel', note });
+    assert.ok(!Object.hasOwn(answers, 'occasion'), note);
+    assert.deepEqual(summary(answers), [['occasion', '旅行，冷天还是热天？']]);
+  }
+  // 首页认得出的冷热，搭配师填示例时也要一样
+  for (const note of ['热天旅行。', '热天旅行', '热天旅行的时候容易出汗。', '冷天旅行', '冷天旅行。上次是热天旅行。']) {
+    const warm = answersFrom({ occasion: 'travel', note }).occasion === 'travel-warm';
+    assert.equal(samplePhotos({ occasion: 'travel', gender: '女', note })[0].id === 'travel-f-warm', warm, note);
+  }
+});
+
+test('极简版：软尺和预约页同一个范围', () => {
+  const app = read('./app.mjs');
+  for (const [key, low, high] of [['height', 120, 220], ['weight', 30, 200]]) {
+    assert.match(app, new RegExp("key: '" + key + "'.*min: " + low + ', max: ' + high + ','));
+    assert.ok(read('../../brief.mjs').includes(`b.${key} >= ${low} && b.${key} <= ${high}`), '预约页的范围变了：' + key);
+  }
 });
 
 test('极简版：首页金额用平台现在的价，默认 200，读不到就用默认', () => {
