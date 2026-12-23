@@ -116,7 +116,7 @@ export function bindOrders(ctx) {
         if (action === 'cancel' && !window.confirm('确认取消订单？将全额模拟退款 ' + yuan(order.money.paid) + '。')) return;
         const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
         if (ctx.role === 'stylist' && person.status !== 'approved') throw new Error('账号待审核或已暂停。');
-        const current = action === 'end' && sheet ? { ...order, sheet: readSheet(sheet, order, true) } : order;
+        const current = action === 'end' && sheet ? { ...order, sheet: readSheet(sheet, order) } : order;
         ctx.state.orders[position] = transition(current, action, ctx.role, ctx.now());
         await ctx.save();
         ctx.render();
@@ -261,7 +261,7 @@ function selectedLook(form) {
   return Object.keys(look).length ? look : undefined;
 }
 
-function readSheet(form, order, complete) {
+function readSheet(form, order) {
   if (form.dataset.remoteConflict) throw new Error('另一页面已修改形象卡片，请刷新后核对。');
   clearErrors(form);
   try {
@@ -272,7 +272,7 @@ function readSheet(form, order, complete) {
     }
     const look = selectedLook(form);
     if (look) sheet.look = look;
-    return validateSheet(sheet, order.brief, complete);
+    return validateSheet(sheet, order.brief);
   } catch (error) {
     if (error.field === CARD_DETAIL.id) form.querySelector('details').open = true;
     if (error.field && error.field !== 'look') fieldError(form, error.field, error.message);
@@ -309,7 +309,7 @@ function bindSheet(form, ctx, index) {
       const order = ctx.state.orders[index()];
       const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
       if (order.status !== '服务中' || person.status !== 'approved') throw new Error('当前不能修改形象卡片。');
-      order.sheet = readSheet(form, order, false);
+      order.sheet = readSheet(form, order);
       await ctx.save();
       ctx.render();
       ctx.notify('形象卡片已保存，订单仍在服务中。');

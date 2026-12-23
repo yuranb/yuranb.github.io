@@ -26,6 +26,7 @@ export function captureDrafts(root) {
       id: form.id,
       conflict: form.dataset.remoteConflict,
       requested: form.dataset.requested,
+      slotDate: form.dataset.slotDate,
       extras: form.dataset.extras,
       reselect: form.dataset.reselect,
       detailOpen: form.querySelector?.('details')?.open,
@@ -48,6 +49,11 @@ export function restoreDrafts(root, snapshot) {
     const form = document.getElementById(draft.id);
     if (!form || !root.contains(form)) continue;
     if (draft.conflict) form.dataset.remoteConflict = draft.conflict;
+    if (draft.slotDate !== undefined) {
+      form.dataset.slotDate = draft.slotDate;
+      form.elements.date.value = draft.slotDate;
+      delete form.dataset.requested;
+    }
     if (draft.requested) form.dataset.requested = draft.requested;
     if (draft.extras) form.dataset.extras = draft.extras;
     if (draft.reselect) form.dataset.reselect = draft.reselect;

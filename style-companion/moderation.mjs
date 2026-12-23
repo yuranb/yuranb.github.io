@@ -1,8 +1,10 @@
 import { BLOCKED_WORDS } from './blocked-words.mjs';
 
+const normalize = value => value.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu, '');
+
 export function moderate(value = '') {
   const original = String(value).trim();
-  const text = original.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu, '');
+  const text = normalize(original);
   const compact = text.replace(/[\s\p{P}\p{S}]/gu, '');
   for (const word of BLOCKED_WORDS) {
     let index = compact.indexOf(word);
@@ -20,6 +22,13 @@ export function moderate(value = '') {
     }
   }
 
+  checkContact(original);
+  if (text.length > 500) throw new Error('文字最多 500 字。');
+  return original;
+}
+
+export function checkContact(value) {
+  const text = normalize(value);
   // 号码识别只跨常见电话分隔符，不删除顿号或逗号拼接预算数字。
   const numerals = '零一二三四五六七八九';
   const digits = text.replace(/[零〇一二两三四五六七八九o幺壹贰叁肆伍陆柒捌玖]/g, character =>
@@ -46,6 +55,4 @@ export function moderate(value = '') {
   if (localAddress.test(digits) || continuedAddress.test(digits)) {
     throw new Error('请勿填写私人住址；见面地点只能选择公共商场。');
   }
-  if (text.length > 500) throw new Error('文字最多 500 字。');
-  return original;
 }

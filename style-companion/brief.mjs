@@ -3,7 +3,7 @@ import {
   CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS,
 } from './service-content.mjs';
 import { lookItems, lookProblem, SLOTS } from './outfit-library.mjs';
-import { moderate } from './moderation.mjs';
+import { moderate, checkContact } from './moderation.mjs';
 import { checkedText, esc } from './ui.mjs';
 
 const labels = {
@@ -54,14 +54,12 @@ export function validateBrief(b) {
   requireValue(b.weight === null || (Number.isFinite(b.weight) && b.weight >= 30 && b.weight <= 200
     && Number.isInteger(b.weight * 10)), '体重请填 30–200 之间的数字，最多一位小数。', 'weight');
   for (const key of freeText) checkText(b[key], key, 500);
-  // 单字段已各自限长。合并检查跨字段的联系方式时，只忽略总长错误。
+  // 跨字段只查联系方式和地址，避免把两段正常文字拼成违禁词。
   try {
-    moderate(freeText.map(key => b[key]).join(' '));
+    checkContact(freeText.map(key => b[key]).join(' '));
   } catch (error) {
-    if (error.message !== '文字最多 500 字。') {
-      error.field = freeText.filter(key => b[key]).at(-1);
-      throw error;
-    }
+    error.field = freeText.filter(key => b[key]).at(-1);
+    throw error;
   }
   requireValue(b.occasion !== 'other' || b.note, '其他场合请填写补充说明。', 'note');
   return b;
@@ -202,7 +200,9 @@ function cardHeading({ occasion, styles, goals }) {
 }
 
 export function renderSheet(order, role) {
-  if (!order.sheet || !Number.isSafeInteger(order.endedAt) || !['customer', 'stylist'].includes(role)) return '';
+  if (!Number.isSafeInteger(order.endedAt) || !['customer', 'stylist'].includes(role)) return '';
+  if (!order.sheet || sheetFields.some(field => sheetRequired(field, order.brief) && !order.sheet[field.id])
+    || (order.brief.services.includes('outfit') && !order.sheet.look)) return '<p>未填写形象卡片</p>';
   const { look, ...card } = order.sheet;
   const { title, facts, badge } = cardHeading(order.brief);
   const rows = CARD_FIELDS.filter(field => card[field.id]).map(field =>

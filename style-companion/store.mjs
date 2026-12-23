@@ -48,8 +48,9 @@ export function validState(state, now = Number.MAX_SAFE_INTEGER) {
       }
       if (order.sheet !== undefined) {
         if (!order.brief || order.checkedInAt === null) return false;
-        validateSheet(order.sheet, order.brief, order.endedAt !== null);
-      } else if (order.brief && order.endedAt !== null) return false;
+        // 旧版也能结束服务，可能只留下草稿。完整性只在新版结束服务时强制检查。
+        validateSheet(order.sheet, order.brief);
+      }
       if (!statuses.includes(order.status) || !['date', 'mall', 'note', 'city'].every(key => isText(order[key]))) return false;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(order.date) || !Number.isInteger(order.start) || !Number.isInteger(order.hours)) return false;
       if (order.hours < 1 || order.hours > 8 || order.start < 10 || order.start + order.hours > 21) return false;

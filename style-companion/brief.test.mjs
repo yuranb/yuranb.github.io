@@ -95,9 +95,9 @@ test('every selected service imposes exactly the corresponding short card requir
   assert.throws(() => transition(order, 'end', 'stylist', 3), /一句话.*头发现在.*鞋包配饰.*搭配图/);
   assert.throws(() => validateSheet({ look: { top: ['tee', 'white'] } }, order.brief, true), /一句话.*搭配图.*下装/);
   assert.equal(load({ ...order, sheet: base }).recovered, false);
-  assert.equal(load({ ...finish(order), sheet: base }).recovered, true);
+  assert.equal(load({ ...finish(order), sheet: base }).recovered, false);
   assert.equal(load({ ...booking(), sheet: base }).recovered, true);
-  assert.equal(load({ ...finish(order), sheet: undefined }).recovered, true);
+  assert.equal(load({ ...finish(order), sheet: undefined }).recovered, false);
 });
 
 test('card rejects oversized, unmoderated and malformed values including optional rows and look', () => {
@@ -317,6 +317,12 @@ test('the no-lock app refuses stale saves both before work and immediately befor
       assert.equal(JSON.parse(raw).clockOffset, 123);
       assert.match(node('#notice').textContent, /刷新/);
     }
+    raw = null;
+    changeAt = Infinity;
+    await node('#reset').onclick();
+    assert.equal(writes, 1);
+    assert.ok(JSON.parse(raw).stylists.every(person => person.sceneIds.every(id =>
+      ['commute', 'travel', 'weekend', 'date'].includes(id))));
   } finally {
     for (const name of Object.keys(mocks)) {
       if (originals[name]) Object.defineProperty(globalThis, name, originals[name]);
@@ -343,4 +349,108 @@ test('sample outfits use the occasion and gender photo, a custom color switches 
   assert.equal(isExampleLook(b, look), true);
   look.top[1] = 'red';
   assert.equal(isExampleLook(b, look), false);
+});
+
+test('legacy end without a delivered card keeps both orders, including after confirmation and adjudication', () => {
+  const other = { ...booking({ start: 15 }), id: 'unrelated' };
+  const active = start(booking());
+  for (const sheet of [undefined, { summary: '未交付的草稿' }]) {
+    assert.throws(() => transition({ ...active, sheet }, 'end', 'stylist', 3), /请补全/);
+    const ended = { ...active, sheet, status: '待确认', endedAt: 3 };
+    const confirmed = transition(ended, 'confirm', 'customer', 4);
+    const disputed = complain(confirmed, 'customer', REPORT_REASONS[0], '待核实', 5);
+    for (const order of [ended, confirmed, disputed, adjudicate(disputed, 'partial', 500, '已核实', 'admin', 6)]) {
+      const result = loadStateInfo(JSON.stringify({ ...freshState(), orders: [order, other] }));
+      assert.equal(result.recovered, false);
+      assert.deepEqual(result.state.orders[1], other);
+      for (const role of ['customer', 'stylist']) {
+        const html = renderSheet(result.state.orders[0], role);
+        assert.match(html, /未填写形象卡片/);
+        assert.doesNotMatch(html, /未交付的草稿/);
+      }
+    }
+  }
+});
+
+test('cross-field checks detect contact and address only, without inventing blocked phrases', () => {
+  validateBrief(brief({ avoid: '不喜欢太大的包', note: '夜里去看演唱会' }));
+  validateBrief(brief({ avoid: '不要双肩包', note: '养了狗，要耐脏' }));
+  assert.throws(() => validateBrief(brief({ avoid: '包夜' })), /违禁/);
+  assert.throws(() => validateBrief(brief({ avoid: '我住天河路', note: '18号' })), /住址/);
+});
+
+test('booking click and default both survive a draft restore, report a taken slot and clear on a free date', async () => {
+  const { detail } = await import('./detail.mjs');
+  const { trackDrafts, captureDrafts, restoreDrafts } = await import('./drafts.mjs');
+  const state = freshState();
+  const date = '2099-01-01';
+  const ctx = { state, now: () => 0 };
+  const root = { querySelectorAll: () => [form], contains: node => node === form };
+  let form;
+  let nodes;
+  let scrollTarget;
+  const originalDocument = globalThis.document;
+  const originalWindow = globalThis.window;
+  function mount() {
+    const slots = ['10', '14'].map(value => ({ name: 'start', value, checked: false, focus() {} }));
+    const elements = [...slots];
+    for (const [name, value] of Object.entries({ hours: '1', date, occasion: '', note: '', plan: 'single', height: '', weight: '', mall: '' })) {
+      elements[name] = Object.assign(new EventTarget(), { name, value });
+      elements.push(elements[name]);
+    }
+    elements.namedItem = key => elements[key];
+    form = Object.assign(new EventTarget(), {
+      id: 'booking', elements, dataset: {}, closest: () => null, getBoundingClientRect: () => ({ bottom: 1500 }),
+      querySelectorAll: selector => selector === '[name=start]' ? slots : selector === '[name=services]' ? [{ setCustomValidity() {} }] : [],
+      querySelector: () => null,
+    });
+    const listeners = {};
+    nodes = {
+      '#booking': form,
+      '#slots': {
+        getBoundingClientRect: () => ({ top: scrollTarget ? 180 : 580 }),
+        addEventListener: (type, fn) => { listeners[type] = fn; },
+        scrollIntoView() { scrollTarget = this; }, querySelector: () => slots[0],
+      },
+      '#pay': { getBoundingClientRect: () => ({ top: 1510 }), textContent: '模拟支付并预约' },
+      '#sticky-pay': { type: 'button' },
+      '#sticky-booking-bar': { offsetHeight: 70, contains: () => false, classList: { toggle() {} }, setAttribute() {} },
+    };
+    detail(ctx, 's1');
+    trackDrafts(root);
+    return { slots, listeners };
+  }
+  try {
+    globalThis.document = { querySelector: key => nodes[key] ??= {}, getElementById: () => form };
+    globalThis.window = { innerWidth: 390, innerHeight: 664, scrollTo() {}, addEventListener(type, fn) { this[type] = fn; } };
+    for (const requested of ['10', '14']) {
+      state.orders = [];
+      scrollTarget = null;
+      const { slots, listeners } = mount();
+      if (requested === '14') {
+        slots[1].checked = true;
+        listeners.click({ target: slots[1] });
+      }
+      const draft = captureDrafts(root);
+      assert.equal(draft.forms[0].requested, requested);
+      state.orders = [booking({ start: Number(requested) })];
+      const restored = mount();
+      restoreDrafts(root, draft);
+      assert.equal(form.dataset.requested, requested);
+      assert.ok(restored.slots.every(slot => !slot.checked));
+      assert.match(nodes['#slot-problem'].textContent, new RegExp(requested + ':00.*重选'));
+      assert.equal(nodes['#pay'].disabled, true);
+      form.elements.date.value = '2099-01-02';
+      form.elements.date.onchange();
+      assert.equal(nodes['#slot-problem'].textContent, '');
+      assert.equal(nodes['#pay'].disabled, false);
+      nodes['#sticky-pay'].onclick({ preventDefault() {} });
+      assert.equal(scrollTarget, nodes['#slots']);
+      window.scroll();
+      assert.equal(nodes['#sticky-pay'].type, 'submit');
+    }
+  } finally {
+    globalThis.document = originalDocument;
+    globalThis.window = originalWindow;
+  }
 });

@@ -218,6 +218,8 @@ export function updateSlots(slots, selection, person, orders, date, hours, now) 
     slot.disabled = !slotAvailable(person, orders, date, Number(slot.value), hours, now);
     if (slot.disabled) slot.checked = false;
   }
+  if (selection.slotDate !== date) delete selection.reselect;
+  selection.slotDate = date;
   let selected;
   let reason = '';
   if (selection.requested) {
@@ -228,6 +230,7 @@ export function updateSlots(slots, selection, person, orders, date, hours, now) 
     } else selected = requested;
   } else {
     selected = slots.find(slot => slot.checked) || slots.find(slot => !slot.disabled);
+    if (selected) selection.requested = selected.value;
   }
   for (const slot of slots) slot.checked = slot === selected;
   return { selected, reason };
@@ -283,8 +286,9 @@ function bindStickyBar(ctx, form, stickyPay, mainPay, syncButtons) {
     if (stickyPay.type === 'submit' && readyToPay()) return;
     event.preventDefault();
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    form.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
-    form.querySelector('[name=plan]:checked').focus({ preventScroll: true });
+    slots.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'center' });
+    const target = slots.querySelector('input:checked') || slots.querySelector('input:enabled') || form.elements.date;
+    target.focus({ preventScroll: true });
   };
   window.addEventListener('scroll', sync, { passive: true });
   window.addEventListener('resize', sync);
