@@ -1,5 +1,5 @@
 import { OCCASIONS, SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, GENDERS, AGE_RANGES, STYLES, GOODS_BUDGETS } from '../../service-content.mjs';
-import { CONFIG, SCENES, seedStylists } from '../../config.mjs';
+import { CONFIG, SCENES, seedStylists } from '../config.mjs';
 import { GLASS, drawWindow, lightMap, cellRect, mix } from './glass.mjs';
 import { paint } from './shade.mjs';
 import { startHero } from './hero.mjs';
