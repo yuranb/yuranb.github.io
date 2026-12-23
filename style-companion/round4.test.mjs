@@ -68,6 +68,9 @@ test('drafts restore edited fields only and emit input for filters', async()=>{
   current=form({hourly:'280',stylist:'50'});trackDrafts(root);restoreDrafts(root,dirty);
   assert.equal(current.elements[0].value,'280');assert.equal(current.elements[1].value,'60');
   assert.equal(current.dataset.remoteConflict,'true');
+  const repeated=captureDrafts(root);
+  current=form({hourly:'280',stylist:'50'});trackDrafts(root);restoreDrafts(root,repeated);
+  assert.equal(current.dataset.remoteConflict,'true');
   current=form({area:''},'filters');trackDrafts(root);
   current.elements[0].value='北京路';current.elements[0].dispatchEvent(new Event('input'));
   const filters=captureDrafts(root);current=form({area:''},'filters');trackDrafts(root);events=[];

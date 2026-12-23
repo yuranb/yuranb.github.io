@@ -20,6 +20,7 @@ export function captureDrafts(root) {
     scrollY: window.scrollY,
     forms: [...root.querySelectorAll('form[id]')].map(form => ({
       id: form.id,
+      conflict: form.dataset.remoteConflict,
       open: form.closest('details')?.open,
       initial: tracked.get(form)?.initial || {},
       controls: [...form.elements].filter(input => input.name && tracked.get(form)?.dirty.has(input.name)).map(input => ({
@@ -38,6 +39,7 @@ export function restoreDrafts(root, snapshot) {
   for (const draft of snapshot.forms) {
     const form = document.getElementById(draft.id);
     if (!form || !root.contains(form)) continue;
+    if (draft.conflict) form.dataset.remoteConflict = draft.conflict;
     if (form.id === 'pricing' && draft.controls.length && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) form.dataset.remoteConflict = 'true';
     if (draft.open !== undefined && form.closest('details')) form.closest('details').open = draft.open;
     const changed = [];
