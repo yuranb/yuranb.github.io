@@ -160,6 +160,28 @@ test('booking edits, including deliberate blanks, win over a repeated handoff', 
   assert.equal(planChoice.get().hours, 2);
 });
 
+test('explicitly reselecting the original height and plan overrides only those booking edits', t => {
+  storage(t);
+  const first = { height: 165, hours: 1, gender: '女' };
+  saveHandoff(first);
+  rememberEdit('height', 170);
+  rememberEdit('gender', '');
+  planChoice.pick('full');
+  rememberEdit('plan');
+  planChoice.load();
+  assert.equal(readHandoff().data.height, 170);
+  assert.equal(planChoice.get().hours, 2);
+  saveHandoff(first, { touched: [] });
+  assert.equal(readHandoff().data.height, 170);
+  assert.equal(planChoice.get().hours, 2);
+  saveHandoff(first, { touched: ['height', 'plan'] });
+  planChoice.load();
+  assert.deepEqual(readHandoff().data, { height: 165 });
+  assert.deepEqual(readHandoff().edited, ['gender']);
+  assert.equal(planChoice.get().hours, 1);
+  assert.deepEqual(planChoice.get().services, PLANS[0].services);
+});
+
 test('only changed answers replace edits, including blanks and plan selections', t => {
   storage(t);
   saveHandoff({ gender: '女', height: 165, styles: ['简约', '复古'], hours: 1 });
