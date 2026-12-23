@@ -2,7 +2,7 @@ import { CONFIG } from './config.mjs';
 import { expireOrders } from './rules.mjs';
 import { freshState, loadStateInfo, STORAGE_KEY } from './store.mjs';
 import { mergeStates } from './sync.mjs';
-import { captureDrafts, restoreDrafts } from './drafts.mjs';
+import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify } from './ui.mjs';
 import { home } from './home.mjs';
 import { detail } from './detail.mjs';
@@ -75,6 +75,12 @@ const ctx = {
       });
     } catch (error) {
       adopt(readLatest().state);
+      if (!error.field) error.global = true;
+      if (error.name !== 'Error' || !/[\u4e00-\u9fff]/.test(error.message)) {
+        const message = new Error('本地保存失败，请检查浏览器存储权限或空间后重试；输入内容已保留。');
+        message.global = true;
+        throw message;
+      }
       throw error;
     } finally {
       saving--;
@@ -165,7 +171,10 @@ function render(preserve = false) {
     }
     notify('演示数据无法显示，已恢复初始演示数据。');
   }
-  if (snapshot && !refreshedInPlace) restoreDrafts($('#main'), snapshot);
+  if (!refreshedInPlace) {
+    trackDrafts($('#main'));
+    if (snapshot) restoreDrafts($('#main'), snapshot);
+  }
 }
 
 async function recoverIfNeeded() {

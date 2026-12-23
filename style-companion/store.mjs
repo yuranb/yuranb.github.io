@@ -67,7 +67,7 @@ export function validState(state, now = Number.MAX_SAFE_INTEGER) {
 function validTimeline(order, now) {
   const { createdAt, checkedInAt, endedAt, completedAt, status } = order;
   const stamps = [createdAt, checkedInAt, endedAt, completedAt].filter(value => value !== null);
-  if (stamps.some(value => value < createdAt || value > now)) return false;
+  if (stamps.some(value => value < createdAt)) return false;
   if (endedAt !== null && (checkedInAt === null || endedAt < checkedInAt)) return false;
   if (completedAt !== null && (endedAt === null || completedAt < endedAt)) return false;
   if (['待接单', '已接单', '已拒单', '已取消'].includes(status)
@@ -76,13 +76,13 @@ function validTimeline(order, now) {
   if (status === '待确认' && (checkedInAt === null || endedAt === null || completedAt !== null)) return false;
   if (status === '已完成' && [checkedInAt, endedAt, completedAt].some(value => value === null)) return false;
   if (!Array.isArray(order.complaints) || order.complaints.some(entry => !entry || !isTime(entry.at)
-    || entry.at < Math.max(...stamps) || entry.at > now)) return false;
+    || entry.at < Math.max(...stamps))) return false;
   if ((status === '投诉处理中' || RESOLVED.includes(status)) && !order.complaints.length) return false;
   if (status === '投诉处理中' && order.adjudication !== null) return false;
   if (RESOLVED.includes(status)) {
     const decision = order.adjudication;
     if (!decision || !['full', 'partial', 'none'].includes(decision.kind)
-      || decision.at < Math.max(...stamps, ...order.complaints.map(entry => entry.at)) || decision.at > now) return false;
+      || decision.at < Math.max(...stamps, ...order.complaints.map(entry => entry.at))) return false;
     if (status !== RESOLVED[{ full: 0, partial: 1, none: 2 }[decision.kind]]) return false;
     if (decision.kind === 'full' && order.refund !== order.money?.paid) return false;
     if (decision.kind === 'none' && order.refund !== 0) return false;

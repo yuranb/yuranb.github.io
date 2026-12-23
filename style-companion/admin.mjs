@@ -53,6 +53,11 @@ export function admin(ctx) {
     event.preventDefault();
     const form = event.target;
     handleForm(form, async () => {
+      if (form.dataset.remoteConflict) {
+        const error = new Error('价格配置已在另一标签页修改，请重新打开管理员页确认后再保存。');
+        error.global = true;
+        throw error;
+      }
       const config = {};
       for (const [field, key] of [['hourly', 'hourlyCents'], ['stylist', 'stylistCents']]) {
         try {
@@ -65,7 +70,7 @@ export function admin(ctx) {
       price(1, config);
       ctx.state.config = config;
       await ctx.save();
-      admin(ctx);
+      ctx.render();
       ctx.notify('价格已保存，仅新订单使用新价格。');
     }, 'stylist');
   };
@@ -87,7 +92,7 @@ export function admin(ctx) {
       person.status = 'approved';
       person.suspensionReason = '';
       await ctx.save();
-      admin(ctx);
+      ctx.render();
       ctx.notify('演示入驻状态已更新；实名及学生认证仍未核验。');
     });
   });
@@ -102,7 +107,7 @@ export function admin(ctx) {
         person.status = 'suspended';
         person.suspensionReason = reason;
         await ctx.save();
-        admin(ctx);
+        ctx.render();
         ctx.notify('账号已暂停。');
       }, 'reason');
     };

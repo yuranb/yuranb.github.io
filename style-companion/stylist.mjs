@@ -19,7 +19,7 @@ export function desk(ctx) {
   $('#active-stylist').onchange = event => ctx.run(async () => {
     ctx.state.activeStylist = event.target.value;
     await ctx.save();
-    desk(ctx);
+    ctx.render();
   });
   bindOrders(ctx);
   if (person.status !== 'approved') {
