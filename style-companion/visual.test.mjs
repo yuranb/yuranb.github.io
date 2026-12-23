@@ -17,7 +17,7 @@ import {
 } from './looks.mjs';
 import { renderHeroMarkup } from './hero.mjs';
 import { mountServiceOverview, renderServiceOverviewMarkup, renderSampleCardsMarkup } from './service-showcase.mjs';
-import { SCENE_STORAGE_KEY, FILTERS_STORAGE_KEY, syncSceneStorage, readSavedFilters, writeSavedFilters, clearHomeSessionState, createDetailReturn, bindHomeSession, filterToggleText } from './home.mjs';
+import { SCENE_STORAGE_KEY, FILTERS_STORAGE_KEY, LOOK_STORAGE_KEY, readSavedLook, writeSavedLook, syncSceneStorage, readSavedFilters, writeSavedFilters, clearHomeSessionState, createDetailReturn, bindHomeSession, filterToggleText } from './home.mjs';
 import { syncNoticeDock, mountNoticeDock } from './notice-ui.mjs';
 import { SAMPLE_CARDS, SERVICES } from './service-content.mjs';
 import { HEAD_TO_TOE_SRC, OUTFIT_PHOTOS, pickPhoto } from './outfit-photos.mjs';
@@ -386,7 +386,7 @@ test('every scene shows the shared photo with its own title, colors, pieces and 
   assert.equal(seen.size, OUTFIT_PHOTOS.length);
 });
 
-test('gender switch keeps its choice when the scene changes', () => {
+function fakeLookbook() {
   const make = dataset => Object.assign(new EventTarget(), { dataset, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, focus() {} });
   const tabs = ['commute', 'travel'].map(id => make({ sceneTab: id }));
   const genders = ['f', 'm'].map(id => make({ lookGender: id }));
@@ -395,6 +395,11 @@ test('gender switch keeps its choice when the scene changes', () => {
     querySelector: () => panel,
     querySelectorAll: selector => (selector === '[data-scene-tab]' ? tabs : genders),
   };
+  return { tabs, genders, panel, container };
+}
+
+test('gender switch keeps its choice when the scene changes', () => {
+  const { tabs, genders, panel, container } = fakeLookbook();
   const lookbook = mountLookbook(container, { stylists: seedStylists });
   genders[1].dispatchEvent(new Event('click'));
   assert.ok(panel.innerHTML.includes(pickPhoto('commute', 'm').src));
@@ -404,6 +409,36 @@ test('gender switch keeps its choice when the scene changes', () => {
   lookbook.destroy();
   genders[0].dispatchEvent(new Event('click'));
   assert.ok(panel.innerHTML.includes(pickPhoto('travel', 'm').src), '销毁后不再响应');
+});
+
+test('coming back to home keeps the look being viewed, in markup and after mounting', () => {
+  const map = new Map();
+  const storage = { getItem: key => map.get(key) ?? null, setItem: (key, val) => map.set(key, val), removeItem: key => map.delete(key) };
+  assert.equal(readSavedLook(storage), 'f');
+  assert.equal(readSavedLook(null), 'f');
+
+  const first = fakeLookbook();
+  mountLookbook(first.container, { stylists: seedStylists, initialScene: 'travel', onSelectGender: look => writeSavedLook(storage, look) });
+  first.genders[1].dispatchEvent(new Event('click'));
+  assert.deepEqual([...map], [[LOOK_STORAGE_KEY, 'm']], '只记款式，不混进筛选');
+
+  writeSavedFilters(storage, { scene: 'travel' });
+  assert.deepEqual(Object.keys(JSON.parse(map.get(FILTERS_STORAGE_KEY))).sort(), ['area', 'budget', 'language', 'query', 'scene', 'style', 'time']);
+  const look = readSavedLook(storage);
+  assert.ok(renderLookbookMarkup(seedStylists, 'travel', look).includes(pickPhoto('travel', 'm').src));
+  const second = fakeLookbook();
+  mountLookbook(second.container, { stylists: seedStylists, initialScene: 'travel', initialGender: look });
+  second.tabs[0].dispatchEvent(new Event('click'));
+  assert.ok(second.panel.innerHTML.includes(pickPhoto('commute', 'm').src), '挂载后换场景仍是男款');
+  second.genders[0].dispatchEvent(new Event('click'));
+  assert.ok(second.panel.innerHTML.includes(pickPhoto('commute', 'f').src), '返回后能切回女款');
+
+  writeSavedFilters(storage, {});
+  assert.equal(readSavedLook(storage), 'm', '清空筛选不改正在看的款式');
+  clearHomeSessionState(storage);
+  assert.equal(map.size, 0);
+  map.set(LOOK_STORAGE_KEY, 'x');
+  assert.equal(readSavedLook(storage), 'f', '无效值按默认');
 });
 
 test('replaced look plates are gone from disk and code', () => {
@@ -590,13 +625,13 @@ test('returning straight from a detail page restores that card, any other route 
 });
 
 test('reset clears saved filters even when home is not mounted', () => {
-  const map = new Map([[SCENE_STORAGE_KEY, 'date'], [FILTERS_STORAGE_KEY, '{"scene":"date"}']]);
+  const map = new Map([[SCENE_STORAGE_KEY, 'date'], [FILTERS_STORAGE_KEY, '{"scene":"date"}'], [LOOK_STORAGE_KEY, 'm']]);
   const storage = { getItem: key => map.get(key) ?? null, setItem: (key, val) => map.set(key, val), removeItem: key => map.delete(key) };
   const doc = new EventTarget();
   const click = closest => doc.dispatchEvent(Object.defineProperty(new Event('click'), 'target', { value: { closest } }));
   bindHomeSession(doc, new EventTarget(), storage);
   click(() => null);
-  assert.equal(map.size, 2);
+  assert.equal(map.size, 3);
   click(selector => (selector === '#reset' ? {} : null));
   assert.equal(map.size, 0);
 });
