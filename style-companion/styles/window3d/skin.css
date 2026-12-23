@@ -48,6 +48,11 @@ html[data-skin="window3d"] :is(#pay,#sticky-pay,.invitation-actions .button:not(
   background:var(--acid);border-color:var(--acid);color:#111214;font-weight:700;font-size:16px;min-height:52px;
 }
 html[data-skin="window3d"] :is(#pay,#sticky-pay,.invitation-actions .button:not(.quiet),.actions [data-action]:not(.quiet),#application button):hover {background:white;border-color:white}
+/* 缺项时按按钮去补资料，填齐后才点亮支付。 */
+html[data-skin="window3d"] #booking button#pay[type="button"],
+html[data-skin="window3d"] #sticky-booking-bar button#sticky-pay[type="button"][data-step] {
+  background:transparent;color:#f7f8f9;border:2px solid #e1e4e7;box-shadow:none;
+}
 html[data-skin="window3d"] button:disabled {opacity:.66;cursor:not-allowed}
 html[data-skin="window3d"] :focus-visible,
 html[data-skin="window3d"] :is(.plan-card,.choice-chip,.slot-option):has(input:focus-visible) {outline:3px solid #9bbfff;outline-offset:3px}
