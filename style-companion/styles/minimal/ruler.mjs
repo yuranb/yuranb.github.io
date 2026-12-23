@@ -1,5 +1,5 @@
 // 软尺：拖尺子选数。键盘方向键、加减按钮同样可用。
-export function ruler({ ask, min, max, value, unit, calm }) {
+export function ruler({ ask, min, max, value, unit, calm, change = () => {} }) {
   const GAP = 14;
   let now = value, offset = value, frame = 0, drag = null;
   const node = document.createElement('div');
@@ -47,7 +47,7 @@ export function ruler({ ask, min, max, value, unit, calm }) {
     };
     tick();
   }
-  function set(number) { now = clamp(Math.round(number)); say(); glide(); }
+  function set(number) { now = clamp(Math.round(number)); say(); glide(); change(now); }
 
   tape.addEventListener('pointerdown', event => {
     cancelAnimationFrame(frame);

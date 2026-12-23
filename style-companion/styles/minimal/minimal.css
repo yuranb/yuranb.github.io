@@ -11,8 +11,10 @@ ol, ul { list-style: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
 img { display: block; max-width: 100%; height: auto; }
-:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
-[tabindex="-1"]:focus { outline: none; }
+/* 焦点框黑白两色叠着画，压在哪种底色上都看得见；贴边的画在里面。 */
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #17150F; z-index: 5; }
+:is(.strip button, .occasion .word, .tape):focus-visible { outline: 3px solid #fff; outline-offset: -6px; box-shadow: inset 0 0 0 9px #17150F; }
+[tabindex="-1"]:focus { outline: none; box-shadow: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip { position: absolute; left: 12px; top: -80px; z-index: 9; background: #17150F; color: #fff; padding: 12px 18px; }
 .skip:focus { top: 12px; }
@@ -29,14 +31,15 @@ img { display: block; max-width: 100%; height: auto; }
 .pane { grid-row: 2; min-width: 0; }
 .table { grid-row: 1; position: relative; justify-self: center; align-self: center; width: min(100%, calc((100svh - 432px) * .96)); min-width: 250px; aspect-ratio: 100 / 104; }
 
-.ask { font-size: clamp(56px, 17.6vw, 92px); }
+.ask { font-size: clamp(48px, 15vw, 92px); }
 .swap { font: inherit; letter-spacing: inherit; display: inline-block; line-height: 1; text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .13em; }
 .lead { font-size: 18px; line-height: 1.55; margin: 14px 0 18px; }
 .lead b { font-weight: 700; }
+.lead b, .keep { white-space: nowrap; }
 .small { font-size: 15px; margin-top: 10px; }
 .both { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 4px; }
 .both .text-button { font-size: 15px; font-weight: 600; }
-.main-button { display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: 0 34px; font-size: 20px; line-height: 1.2; color: var(--ground, #fff); background: var(--ink); text-decoration: none; transition: transform .2s; }
+.main-button { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: 0 34px; font-size: 20px; line-height: 1.2; color: var(--ground, #fff); background: var(--ink); text-decoration: none; transition: transform .2s; }
 .stage[data-mode="ask"] .main-button, .stage[data-mode="card"] .main-button { color: var(--ground); }
 .main-button:active { transform: scale(.97); }
 .text-button { min-height: 48px; min-width: 48px; padding: 0 4px; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; font-size: 16px; }
@@ -84,7 +87,6 @@ img { display: block; max-width: 100%; height: auto; }
 .nudge { width: 56px; height: 56px; font: 400 34px/1 -apple-system, sans-serif; }
 .tape { position: relative; height: 76px; margin: 2px calc(var(--pad) * -1) 6px; background: #FFD83B; touch-action: pan-y; cursor: grab; box-shadow: 0 10px 22px -10px rgb(20 10 0 / .5); overflow: hidden; }
 .tape:active { cursor: grabbing; }
-.tape:focus-visible { outline-offset: -5px; outline-color: #17150F; }
 .tape canvas { width: 100%; height: 100%; display: block; }
 .tape i { position: absolute; left: 50%; top: 0; width: 4px; height: 54px; margin-left: -2px; background: #D6281E; }
 
@@ -134,7 +136,7 @@ img { display: block; max-width: 100%; height: auto; }
 .pick button { min-height: 48px; min-width: 44px; font-size: clamp(20px, 5.2vw, 24px); border-bottom: 4px solid transparent; }
 .pick button[aria-pressed="true"] { border-color: currentColor; }
 .switch-title { margin-top: 18px; }
-.guide { font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 14px; }
+.guide { font-size: 17px; margin-top: 14px; max-width: 26em; }
 .basis { margin-top: 18px; max-width: 26em; }
 
 /* ---------- 你问我们：你的话在右边，我们的话在左边 ---------- */
@@ -157,9 +159,13 @@ img { display: block; max-width: 100%; height: auto; }
 
 .money { background: #F6CE46; }
 .plan { padding-top: 40px; }
-.sum { white-space: nowrap; line-height: 1; }
-.sum b { font-size: clamp(92px, 27vw, 170px); letter-spacing: -.06em; font-weight: 800; }
-.sum span { font-size: 22px; }
+.shots { position: relative; }
+.shots small { position: absolute; left: 0; bottom: 0; padding: 3px 10px; background: #F6CE46; color: #17150F; font-size: 14px; line-height: 1.5; }
+.plan { container-type: inline-size; min-width: 0; }
+.sum { line-height: 1; }
+/* 金额长了（比如 ¥721.50）就按栏宽收小，不撑破。 */
+.sum b { font-size: min(clamp(92px, 25vw, 160px), 100cqi / (var(--n) * .58)); white-space: nowrap; letter-spacing: -.06em; font-weight: 800; }
+.sum span { font-size: 22px; white-space: nowrap; }
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 14px; }
 .shots span { display: block; overflow: hidden; background: #EFE8DF; aspect-ratio: 3 / 4; }
 .shots img { width: 100%; }
@@ -184,10 +190,19 @@ img { display: block; max-width: 100%; height: auto; }
 .who { padding-bottom: 0; }
 .who .pick { margin-top: 14px; gap: 0 clamp(8px, 3vw, 28px); }
 .count { margin-top: 6px; }
+.mine { margin-top: 18px; padding: 14px 0 4px; border-top: 2px solid; display: flex; flex-wrap: wrap; align-items: center; }
+.mine[hidden] { display: none; }
+/* 合计和重新来跟在后面 */
+.mine b { margin-right: 22px; }
+.mine p { flex: 1 0 100%; font-size: 15px; }
+.mine-list button, .mine b { font: 800 20px/1.2 MinimalSans, "PingFang SC", sans-serif; letter-spacing: -.02em; }
+.mine-list { display: flex; flex-wrap: wrap; margin-left: -12px; }
+.mine-list button { min-height: 48px; padding: 0 12px; min-width: 44px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.unsaved { margin-top: 16px; padding: 12px 16px; background: #CB2F25; color: #FFF6E4; font-weight: 600; }
+.unsaved[hidden] { display: none; }
 .people { margin: 16px calc(var(--pad) * -1) 0; }
 .people li { background: var(--ground); color: var(--ink); }
 .strip button { display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 82px; padding: 12px var(--pad); text-align: left; transition: padding .22s cubic-bezier(.2, 0, 0, 1); }
-.strip button:focus-visible { outline-offset: -6px; }
 .whom { font-size: clamp(23px, 6.5vw, 40px); line-height: 1.2; letter-spacing: -.03em; }
 .by { font: 400 15px/1.4 -apple-system, "PingFang SC", "Noto Sans SC", sans-serif; letter-spacing: 0; margin-top: 3px; }
 .about { display: grid; grid-template-columns: 42% 1fr; gap: 18px; align-items: center; padding: 4px var(--pad) 26px; }
@@ -199,6 +214,9 @@ img { display: block; max-width: 100%; height: auto; }
 .about dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; line-height: 1.5; margin-top: 10px; }
 .about dt { white-space: nowrap; }
 .about dd { font-weight: 600; }
+.book { grid-column: 1 / -1; }
+.book .main-button { width: 100%; }
+.book b { font-weight: 700; }
 
 .promises { margin-top: 18px; }
 .promises li { font-size: clamp(22px, 6vw, 40px); line-height: 1.25; letter-spacing: -.02em; padding: 10px 0; border-top: 2px solid; }
@@ -212,7 +230,7 @@ footer a { display: inline-flex; min-height: 48px; align-items: center; font-siz
 @media (max-width: 899px) and (max-height: 760px) {
   .table { width: calc((100svh - 500px) * .96); min-width: 150px; }
   .stage[data-mode="hello"] .table { width: calc((100svh - 400px) * .96); }
-  .stage[data-mode="hello"] .ask { font-size: 54px; }
+  .stage[data-mode="hello"] .ask { font-size: min(54px, 15vw); }
   .lead { margin: 10px 0 14px; }
 }
 @media (min-width: 600px) and (max-width: 899px) { .table { width: calc((100svh - 560px) * .96); } }
@@ -230,7 +248,7 @@ footer a { display: inline-flex; min-height: 48px; align-items: center; font-siz
   .talk { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.04fr); column-gap: 2vw; align-items: center; padding-bottom: 32px; }
   .pane { grid-row: 1; grid-column: 1; position: relative; }
   .table { grid-column: 2; width: min(100%, calc((100svh - 104px) * .96)); }
-  .ask { font-size: clamp(92px, 11.8vw, 210px); }
+  .ask { font-size: clamp(62px, 7vw, 128px); }
   .lead { font-size: 24px; margin: 34px 0 30px; }
   .main-button { min-height: 72px; padding: 0 48px; font-size: 24px; }
   .demo { text-align: center; }
@@ -282,6 +300,8 @@ footer a { display: inline-flex; min-height: 48px; align-items: center; font-siz
   .body-line .thing img { max-height: 220px; max-width: 100%; }
   .body-line h3 { margin-top: 22px; font-size: 27px; }
   .plans { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 36px; margin-top: 30px; }
+  .sum b { font-size: min(10vw, 144px, 100cqi / (var(--n) * .58)); }
+  .sum span { display: block; margin-top: 12px; font-size: 24px; }
   .shots { height: clamp(330px, 30.5vw, 500px); margin: 18px 0 20px; }
   .shots span, .full .shots span, .focus .shots span { aspect-ratio: auto; height: 100%; min-height: 0; }
   .shots img, .full .shots img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
@@ -299,14 +319,17 @@ footer a { display: inline-flex; min-height: 48px; align-items: center; font-siz
   .count { font-size: 19px; }
   .who .pick button { font-size: 30px; min-height: 60px; }
   /* 左边八句话，右边是点开的那位 */
-  .people { position: relative; display: grid; grid-auto-rows: 1fr; min-height: 720px; margin-top: 28px; }
+  .who { padding-top: 48px; }
+  .people { position: relative; display: grid; grid-auto-rows: 1fr; min-height: 640px; margin-top: 20px; }
   .strip, .strip button { height: 100%; }
   .people li { padding-right: 50%; }
   .whom { font-size: clamp(27px, 2.3vw, 38px); }
   .by { font-size: 16px; }
   .people:not(:has(li:nth-child(4))) .whom { font-size: clamp(34px, 3.3vw, 54px); }
-  .about { position: absolute; inset: 0 0 0 50%; background: var(--ground); padding: 5vw 4.4vw; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 24px; }
-  .about img { max-height: 380px; height: 100%; }
+  .about { position: absolute; inset: 0 0 0 50%; background: var(--ground); padding: 32px 4.4vw 36px; grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); gap: 20px; }
+  .about img { order: 3; }
+  .book .main-button { width: auto; min-width: 260px; }
+  .about img { max-height: 268px; height: 100%; align-self: start; }
   .nm { display: block; font: 800 40px/1.2 MinimalSans, "PingFang SC", sans-serif; }
   .bio { font-size: 21px; margin-top: 6px; }
   .about dl { grid-template-columns: auto 1fr auto 1fr; font-size: 17px; margin-top: 14px; gap: 4px 16px; }
