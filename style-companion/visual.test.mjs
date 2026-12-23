@@ -5,16 +5,26 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG, seedStylists } from './config.mjs';
 import {
+  LOOK_SCENES,
   describeInvitationOrder,
   renderInvitationCard,
+  renderLookbookMarkup,
   resolveStylistsList,
   getSceneStylistCount,
   getStylistVisual,
   getStylistGallery,
+  mountLookbook,
 } from './looks.mjs';
+import { renderHeroMarkup } from './hero.mjs';
+import { mountServiceOverview, renderServiceOverviewMarkup, renderSampleCardsMarkup } from './service-showcase.mjs';
+import { SCENE_STORAGE_KEY, FILTERS_STORAGE_KEY, syncSceneStorage, readSavedFilters, writeSavedFilters, clearHomeSessionState, createDetailReturn, bindHomeSession, filterToggleText } from './home.mjs';
+import { syncNoticeDock, mountNoticeDock } from './notice-ui.mjs';
+import { SAMPLE_CARDS, SERVICES } from './service-content.mjs';
+import { HEAD_TO_TOE_SRC, OUTFIT_PHOTOS, pickPhoto } from './outfit-photos.mjs';
 import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocator } from './navigation.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const assetFile = src => fileURLToPath(new URL(src, import.meta.url));
 
 function makeOrder(overrides = {}) {
   const money = overrides.money || { paid: 20000, stylist: 5000, platform: 15000 };
@@ -194,13 +204,15 @@ test('scene stylist count reads live list after s1 and s3 are suspended', () => 
   assert.equal(getSceneStylistCount(getter, 'date'), 2);
   assert.equal(getSceneStylistCount(getter, 'weekend'), 3);
   assert.equal(getSceneStylistCount(getter, 'travel'), 3);
+  assert.equal(getSceneStylistCount(getter, 'newyear'), 3);
 
-  // 模拟另一标签页暂停 s1（通勤）与 s3（约会）
+  // 模拟另一标签页暂停 s1（通勤）与 s3（约会/过年）
   current = current.map(entry => (entry.id === 's1' || entry.id === 's3'
     ? { ...entry, status: 'suspended' }
     : entry));
 
   assert.equal(getSceneStylistCount(getter, 'date'), 1);
+  assert.equal(getSceneStylistCount(getter, 'newyear'), 2);
   assert.equal(getSceneStylistCount(getter, 'commute'), 2);
   assert.equal(getSceneStylistCount(current, 'weekend'), 3);
   assert.equal(resolveStylistsList(null).length, 0);
@@ -227,13 +239,13 @@ test('stylist visual assets exist on disk, never reference removed linen, and st
     assert.deepEqual(v0, v7, `${person.id} visual must not change with filter index 7`);
     assert.ok(!v0.src.includes('linen'), `${person.id} must not use deleted linen swatch`);
 
-    const assetPath = path.join(HERE, v0.src.replace(/^\.\//, ''));
+    const assetPath = assetFile(v0.src);
     assert.ok(fs.existsSync(assetPath), `${person.id} asset missing: ${assetPath}`);
 
     const gallery = getStylistGallery(person, 0);
     assert.equal(gallery.length, 3);
     for (const item of gallery) {
-      const gPath = path.join(HERE, item.src.replace(/^\.\//, ''));
+      const gPath = assetFile(item.src);
       assert.ok(fs.existsSync(gPath), `${person.id} gallery asset missing: ${gPath}`);
       assert.ok(!item.src.includes('linen'), `${person.id} gallery must not use deleted linen swatch`);
     }
@@ -350,4 +362,294 @@ test('focusViewTarget focuses h1 with tabindex -1, falling back to main when abs
   const focused2 = focusViewTarget(mainNoH1);
   assert.equal(focused2, mainNoH1);
   assert.deepEqual(calls[1], ['main', { preventScroll: true }]);
+});
+
+test('every scene shows the shared photo with its own title, colors, pieces and lines, for both genders', () => {
+  assert.deepEqual(LOOK_SCENES.map(s => s.id), ['commute', 'weekend', 'date', 'travel', 'newyear']);
+  assert.equal(LOOK_SCENES.find(s => s.id === 'weekend').label, '日常');
+  const seen = new Set();
+  for (const scene of LOOK_SCENES) {
+    for (const gender of ['f', 'm']) {
+      const photo = pickPhoto(scene.occasion, gender);
+      assert.equal(photo.occasion, scene.occasion, '不能落到默认的日常照片');
+      const html = renderLookbookMarkup(seedStylists, scene.id, gender);
+      assert.deepEqual([...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map(m => m[1]), [photo.src], '只放当前这一张');
+      assert.match(html, /<img[^>]*loading="lazy"/);
+      for (const text of [photo.title, photo.alt, ...photo.items, ...photo.lines, ...photo.colors.map(c => c.label)]) {
+        assert.ok(html.includes(text), `${photo.id}: ${text}`);
+      }
+      assert.match(html, new RegExp(`aria-pressed="true"[^>]*data-look-gender="${gender}"`));
+      assert.match(html, /AI 示意图/);
+      seen.add(photo.id);
+    }
+  }
+  assert.equal(seen.size, OUTFIT_PHOTOS.length);
+});
+
+test('gender switch keeps its choice when the scene changes', () => {
+  const make = dataset => Object.assign(new EventTarget(), { dataset, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, focus() {} });
+  const tabs = ['commute', 'travel'].map(id => make({ sceneTab: id }));
+  const genders = ['f', 'm'].map(id => make({ lookGender: id }));
+  const panel = { innerHTML: '', setAttribute() {}, classList: { add() {}, remove() {} }, querySelector: () => null };
+  const container = {
+    querySelector: () => panel,
+    querySelectorAll: selector => (selector === '[data-scene-tab]' ? tabs : genders),
+  };
+  const lookbook = mountLookbook(container, { stylists: seedStylists });
+  genders[1].dispatchEvent(new Event('click'));
+  assert.ok(panel.innerHTML.includes(pickPhoto('commute', 'm').src));
+  assert.deepEqual(genders.map(b => b.attrs['aria-pressed']), ['false', 'true']);
+  tabs[1].dispatchEvent(new Event('click'));
+  assert.ok(panel.innerHTML.includes(pickPhoto('travel', 'm').src));
+  lookbook.destroy();
+  genders[0].dispatchEvent(new Event('click'));
+  assert.ok(panel.innerHTML.includes(pickPhoto('travel', 'm').src), '销毁后不再响应');
+});
+
+test('replaced look plates are gone from disk and code', () => {
+  const left = fs.readdirSync(path.join(HERE, 'assets')).filter(name => name.startsWith('look-'));
+  assert.deepEqual(left, []);
+  for (const name of fs.readdirSync(HERE).filter(n => /\.(mjs|css|html)$/.test(n) && !n.endsWith('.test.mjs'))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(HERE, name), 'utf8'), /assets\/look-/, name);
+  }
+});
+
+test('stylist visual profiles are distinct and s2-s8 galleries never reuse s1 tailor suit', () => {
+  const accents = new Set();
+  const materials = new Set();
+  for (const person of seedStylists) {
+    const visual = getStylistVisual(person, 0);
+    assert.ok(visual.accentColor, person.id);
+    assert.ok(visual.materialLabel, person.id);
+    assert.match(visual.motifSvg, /<svg/, person.id);
+    accents.add(visual.accentColor);
+    materials.add(visual.materialLabel);
+
+    const gallery = getStylistGallery(person, 0);
+    assert.equal(gallery.length, 3, person.id);
+    assert.notEqual(gallery[2].src, gallery[0].src, `${person.id} third image must not duplicate main`);
+    if (person.id !== 's1') {
+      assert.notEqual(gallery[2].src, './assets/swatch-tailor.webp', `${person.id} must not reuse s1 tailor suit`);
+    }
+  }
+  assert.equal(accents.size, 8);
+  assert.equal(materials.size, 8);
+});
+
+test('hero and service showcase compute prices dynamically and never leak stylist/platform splits', () => {
+  const defaultHero = renderHeroMarkup(CONFIG);
+  assert.match(defaultHero, /¥200/);
+  assert.match(defaultHero, /从头到脚帮你搭好/);
+  assert.doesNotMatch(defaultHero, /¥50|¥150|到手|分成/);
+
+  const customConfig = { ...CONFIG, hourlyCents: 30000, stylistCents: 9000 };
+  const html = renderServiceOverviewMarkup(customConfig);
+  assert.match(html, /¥300\.00/);
+  assert.match(html, /¥600\.00/);
+  assert.match(html, /¥900\.00/);
+  assert.match(html, /全面形象分析/);
+  assert.match(html, /发型建议/);
+  assert.match(html, /plan-options/);
+  assert.match(html, /plan-card/);
+  assert.match(html, /service-steps/);
+  assert.match(html, /service-step/);
+  assert.doesNotMatch(html, /¥90\.00|¥210\.00|¥50\.00|¥150\.00|到手|分成/);
+});
+
+test('head-to-toe photo is lazy and its numbers match the service list', () => {
+  const html = renderServiceOverviewMarkup(CONFIG);
+  assert.ok(html.includes(`data-src="${HEAD_TO_TOE_SRC}"`));
+  assert.doesNotMatch(html, /<img[^>]* src=/, '紧挨首屏，浏览器自带的懒加载会提前下载');
+  assert.doesNotMatch(html, /<svg/);
+  const pins = [...html.matchAll(/data-service-pin="(\w+)"[^>]*>(\d\d)</g)];
+  for (const [, id, number] of pins) {
+    assert.equal(number, `0${SERVICES.findIndex(item => item.id === id) + 1}`, id);
+  }
+  assert.deepEqual(new Set(pins.map(pin => pin[1])), new Set(SERVICES.map(item => item.id).filter(id => id !== 'analysis')));
+  assert.match(html, /AI 示意图/);
+});
+
+test('head-to-toe photo only gets its address once it scrolls near', () => {
+  const photo = { dataset: { src: HEAD_TO_TOE_SRC } };
+  const container = { querySelectorAll: () => [], querySelector: () => photo };
+  const before = globalThis.IntersectionObserver;
+  let notify;
+  let stopped = 0;
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { notify = callback; }
+    observe() {}
+    disconnect() { stopped += 1; }
+  };
+  try {
+    const destroy = mountServiceOverview(container);
+    notify([{ isIntersecting: false }]);
+    assert.equal(photo.src, undefined);
+    notify([{ isIntersecting: true }]);
+    assert.equal(photo.src, HEAD_TO_TOE_SRC);
+    assert.equal(stopped, 1);
+    destroy();
+    delete photo.src;
+    delete globalThis.IntersectionObserver;
+    mountServiceOverview(container)();
+    assert.equal(photo.src, HEAD_TO_TOE_SRC, '不支持时直接显示');
+  } finally {
+    globalThis.IntersectionObserver = before;
+  }
+});
+
+test('sample cards are one photo, three named colors and at most three short lines', () => {
+  const html = renderSampleCardsMarkup();
+  assert.doesNotMatch(html, /待接入|预留|\.mjs|<details/);
+  const cards = html.split('<article').slice(1);
+  assert.equal(cards.length, SAMPLE_CARDS.length);
+  cards.forEach((card, index) => {
+    const sample = SAMPLE_CARDS[index];
+    const [occasion, gender] = sample.id.split('-');
+    const photo = pickPhoto(occasion, gender);
+    assert.ok(card.includes(sample.title) && card.includes(sample.badge));
+    assert.deepEqual([...card.matchAll(/<img[^>]*src="([^"]+)"/g)].map(m => m[1]), [photo.src]);
+    assert.match(card, /<img[^>]*loading="lazy"/);
+    assert.equal(card.match(/class="sample-card-swatch"/g).length, 3);
+    photo.colors.forEach(color => assert.ok(card.includes(color.hex) && card.includes(color.label)));
+    const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
+    assert.ok(lines.length >= 2 && lines.length <= 3);
+    lines.forEach(line => assert.ok(line.length <= 24, line));
+    if (lines.length > photo.lines.length) assert.match(lines.at(-1), /^头发：/);
+    photo.lines.slice(0, 2).forEach(line => assert.ok(lines.includes(line)));
+  });
+});
+
+test('home sessionStorage helpers persist and clear filters and style-companion-scene', () => {
+  const map = new Map();
+  const storage = {
+    getItem: key => (map.has(key) ? map.get(key) : null),
+    setItem: (key, val) => map.set(key, String(val)),
+    removeItem: key => map.delete(key),
+  };
+
+  syncSceneStorage(storage, 'newyear');
+  assert.equal(storage.getItem(SCENE_STORAGE_KEY), 'newyear');
+  assert.equal(readSavedFilters(storage).scene, 'newyear');
+
+  writeSavedFilters(storage, { query: '小禾', area: '天河路商圈', scene: 'commute' });
+  assert.equal(storage.getItem(SCENE_STORAGE_KEY), 'commute');
+  assert.ok(storage.getItem(FILTERS_STORAGE_KEY));
+  assert.equal(readSavedFilters(storage).area, '天河路商圈');
+
+  writeSavedFilters(storage, { query: '', area: '', scene: '' });
+  assert.equal(storage.getItem(SCENE_STORAGE_KEY), null);
+  assert.equal(storage.getItem(FILTERS_STORAGE_KEY), null);
+
+  storage.setItem(SCENE_STORAGE_KEY, 'travel');
+  clearHomeSessionState(storage);
+  assert.equal(storage.getItem(SCENE_STORAGE_KEY), null);
+});
+
+test('notice dock sync toggles open state, clears inline top, and toggles close button', () => {
+  let removed = false;
+  const dock = { dataset: { open: 'false' } };
+  const notice = {
+    textContent: '模拟支付成功',
+    style: { removeProperty(prop) { if (prop === 'top') removed = true; } },
+  };
+  const closeBtn = { hidden: true };
+
+  assert.equal(syncNoticeDock(dock, notice, closeBtn), true);
+  assert.equal(dock.dataset.open, 'true');
+  assert.equal(closeBtn.hidden, false);
+  assert.equal(removed, true);
+
+  notice.textContent = '';
+  assert.equal(syncNoticeDock(dock, notice, closeBtn), false);
+  assert.equal(dock.dataset.open, 'false');
+  assert.equal(closeBtn.hidden, true);
+});
+
+test('returning straight from a detail page restores that card, any other route does not', () => {
+  const tracker = createDetailReturn();
+  tracker.navigate('#home', '#detail/s6');
+  assert.equal(tracker.take(), '');
+  tracker.navigate('#detail/s6', '#home');
+  assert.equal(tracker.take(), 's6');
+  assert.equal(tracker.take(), '', '只恢复一次');
+
+  tracker.navigate('#detail/s6', '');
+  assert.equal(tracker.take(), 's6', '无 hash 也是首页');
+  tracker.navigate('#detail/s6', '#orders');
+  tracker.navigate('#orders', '#home');
+  assert.equal(tracker.take(), '', '先去订单再回首页，停在顶部');
+
+  tracker.reset();
+  assert.equal(tracker.take(), '', '重置后立即渲染的那一次');
+  tracker.navigate('#detail/s6', '#home');
+  assert.equal(tracker.take(), '', '重置后停在顶部');
+  tracker.reset();
+  tracker.navigate('#home', '#detail/s2');
+  tracker.navigate('#detail/s2', '#home');
+  assert.equal(tracker.take(), 's2', '重置后重新打开的详情照常恢复');
+});
+
+test('reset clears saved filters even when home is not mounted', () => {
+  const map = new Map([[SCENE_STORAGE_KEY, 'date'], [FILTERS_STORAGE_KEY, '{"scene":"date"}']]);
+  const storage = { getItem: key => map.get(key) ?? null, setItem: (key, val) => map.set(key, val), removeItem: key => map.delete(key) };
+  const doc = new EventTarget();
+  const click = closest => doc.dispatchEvent(Object.defineProperty(new Event('click'), 'target', { value: { closest } }));
+  bindHomeSession(doc, new EventTarget(), storage);
+  click(() => null);
+  assert.equal(map.size, 2);
+  click(selector => (selector === '#reset' ? {} : null));
+  assert.equal(map.size, 0);
+});
+
+test('collapsed filter button shows how many filters are on', () => {
+  assert.equal(filterToggleText(false, 0), '筛选');
+  assert.equal(filterToggleText(false, 7), '筛选（7）');
+  assert.equal(filterToggleText(true, 7), '收起');
+});
+
+test('hero says image analysis needs its own hours, service list has no empty tab stops', () => {
+  assert.match(renderHeroMarkup(CONFIG), /全面形象分析建议 3 小时/);
+  const html = renderServiceOverviewMarkup(CONFIG);
+  assert.doesNotMatch(html, /一次配齐|悬停/);
+  assert.doesNotMatch(html, /service-row[^>]*tabindex/);
+});
+
+test('closing the notice returns focus to where it was, or to main', () => {
+  const doc = new EventTarget();
+  const make = extra => Object.assign(new EventTarget(), { isConnected: true, focus() { doc.activeElement = this; }, getClientRects: () => [1], ...extra });
+  const closeBtn = make({ hidden: true });
+  const input = make();
+  const main = make();
+  const notice = { textContent: '已保存', style: { removeProperty() {} } };
+  const dock = make({ dataset: {}, contains: el => el === closeBtn });
+  doc.getElementById = id => ({ 'notice-dock': dock, notice, 'notice-close': closeBtn, main })[id];
+  const unmount = mountNoticeDock(doc);
+  const enter = from => {
+    notice.textContent = '已保存';
+    doc.activeElement = closeBtn;
+    dock.dispatchEvent(Object.assign(new Event('focusin'), { relatedTarget: from }));
+  };
+
+  enter(input);
+  closeBtn.dispatchEvent(new Event('click'));
+  assert.equal(doc.activeElement, input);
+
+  enter(input);
+  input.isConnected = false;
+  closeBtn.dispatchEvent(new Event('click'));
+  assert.equal(doc.activeElement, main);
+
+  doc.activeElement = input;
+  notice.textContent = '已保存';
+  closeBtn.dispatchEvent(new Event('click'));
+  assert.equal(doc.activeElement, input, '焦点不在提示条里时不移动');
+  unmount();
+});
+
+test('theme keeps image card text full width and resets fieldset and dl defaults', () => {
+  const css = fs.readFileSync(path.join(HERE, 'theme.css'), 'utf8');
+  assert.doesNotMatch(css, /(^|\n)\.image-sheet-row \{[^}]*grid-template-columns: 92px/);
+  assert.match(css, /label\.image-sheet-row,\s*div\.image-sheet-row \{[^}]*grid-template-columns/);
+  assert.match(css, /\.sheet-form fieldset \{[^}]*border: 0/);
+  assert.match(css, /\.brief-summary dd \{[^}]*margin: 0/);
 });
