@@ -167,7 +167,18 @@ export function fitsHours(person, start, hours) {
   return from >= person.available[0] && from + hours <= person.available[1];
 }
 
+export function findStylists(stylists, filters, hours = 1) {
+  return stylists.filter(person => person.status === 'approved'
+    && (!filters.query || (person.name + person.styles + person.bio + person.scene).includes(filters.query))
+    && (!filters.area || person.area === filters.area)
+    && (!filters.scene || person.sceneIds.includes(filters.scene))
+    && (!filters.style || person.styles === filters.style)
+    && (!filters.language || person.languages.includes(filters.language))
+    && fitsHours(person, Number(filters.time) || 0, hours));
+}
+
 export function countText(count, filters, saved) {
+  if (!count) return '0 位符合';
   return count + (saved || summarizeFilters(filters).length ? ' 位符合，空档看详情' : ' 位搭配师');
 }
 
@@ -177,6 +188,23 @@ export function emptyText(filters, saved) {
     return start + ':00 开始逛 ' + saved.hours + ' 小时，就超过 21:00 了。换个早点的时间，或选短一点的方案。';
   }
   return '没有合适的人，放宽一点筛选试试。';
+}
+
+// 筛完没有人时说清楚是哪几个条件凑不到一起。选了商圈才给“放宽商圈”，点了才跨区。
+// elsewhere 是其他条件不变、不限商圈时有几位。
+export function emptyMarkup(filters, saved, elsewhere = 0) {
+  const start = Number(filters.time);
+  if (!filters.area || (start && saved && start + saved.hours > 21)) {
+    return '<div class="empty"><p>' + emptyText(filters, saved) + '</p></div>';
+  }
+  const others = summarizeFilters({ ...filters, area: '' });
+  if (saved) others.push(saved.hours + ' 小时');
+  return '<div class="empty"><p><strong>' + esc(filters.area) + '没有符合的搭配师（0 位）</strong></p>'
+    + (others.length ? '<p>其他条件：' + esc(others.join(' · ')) + '</p>' : '')
+    + (elsewhere
+      ? '<p>不限商圈的话有 ' + elsewhere + ' 位。</p><button type="button" class="quiet" id="widen-area">放宽商圈</button>'
+      : '<p>换到其他商圈也没有，去掉一两个条件再试。</p>')
+    + '</div>';
 }
 
 export function directoryPrice(config) {
@@ -268,13 +296,7 @@ export function home(ctx) {
   }
 
   let currentCtx = ctx;
-  const matchStylists = filters => currentCtx.state.stylists.filter(person => person.status === 'approved'
-    && (!filters.query || (person.name + person.styles + person.bio + person.scene).includes(filters.query))
-    && (!filters.area || person.area === filters.area)
-    && (!filters.scene || person.sceneIds.includes(filters.scene))
-    && (!filters.style || person.styles === filters.style)
-    && (!filters.language || person.languages.includes(filters.language))
-    && fitsHours(person, Number(filters.time) || 0, planChoice.get()?.hours || 1));
+  const matchStylists = filters => findStylists(currentCtx.state.stylists, filters, planChoice.get()?.hours);
 
   const toggleBtn = $('#filter-toggle');
   let activeFilterCount = 0;
@@ -323,7 +345,13 @@ export function home(ctx) {
     $('#count').textContent = countText(found.length, filters, saved);
     $('#results').innerHTML = found.length
       ? found.map((person, index) => stylistCard(person, index, filters.scene)).join('')
-      : '<p class="empty">' + emptyText(filters, saved) + '</p>';
+      : emptyMarkup(filters, saved, matchStylists({ ...filters, area: '' }).length);
+    const widen = $('#widen-area');
+    if (widen) widen.onclick = () => {
+      activeForm.elements.area.value = '';
+      filter();
+      $('#results-heading')?.focus({ preventScroll: true });
+    };
   };
 
   const goToDirectory = () => {
@@ -387,12 +415,7 @@ export function home(ctx) {
     onSelectScene(scene) {
       const activeForm = $('#filters');
       activeForm.elements.scene.value = scene.id;
-      const filters = Object.fromEntries(new FormData(activeForm));
-      if (matchStylists(filters).length === 0) {
-        activeForm.reset();
-        activeForm.elements.scene.value = scene.id;
-      }
-      syncSceneStorage(storage, scene.id);
+      // 只换场合，你已经选好的商圈和其他条件都留着；没人就在结果里说明。
       filter();
       goToDirectory();
     },

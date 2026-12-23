@@ -2541,6 +2541,19 @@ details summary {
   grid-column: 1 / -1;
 }
 
+.empty p {
+  margin: 0;
+}
+
+.empty p + p {
+  margin-top: 6px;
+}
+
+.empty button {
+  min-height: 44px;
+  margin-top: 16px;
+}
+
 /* 详情页大图画廊、吸顶预约面板与手机端底部固定预约条 */
 .back-link {
   display: inline-flex;

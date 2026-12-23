@@ -6,7 +6,7 @@ import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { PLANS, SAMPLE_CARDS, SERVICES } from './service-content.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
 import { PLAN_STORAGE_KEY, createPlanChoice, parseChoice, planChoice } from './plan-choice.mjs';
-import { FILTERS_STORAGE_KEY, bindHomeSession, countText, directoryPrice, emptyText, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
+import { FILTERS_STORAGE_KEY, bindHomeSession, countText, directoryPrice, emptyMarkup, emptyText, findStylists, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
 import { FULL_SAMPLE, renderSampleCardsMarkup, renderServiceOverviewMarkup } from './service-showcase.mjs';
 import { renderHeroMarkup } from './hero.mjs';
 import { STYLIST_COPY, sceneReason } from './stylist-copy.mjs';
@@ -311,6 +311,25 @@ test('time filter counts the picked hours and never promises a free slot', () =>
   assert.match(emptyText({ time: '14' }, image), /放宽/);
   assert.equal(countText(8, {}, null), '8 位搭配师');
   assert.match(countText(7, { time: '19' }, null), /符合.*看详情/);
+});
+
+test('picking an occasion keeps the chosen area, says nobody fits, and only widens on request', () => {
+  const picked = { query: '', area: '北京路', scene: 'commute', style: '', language: '', time: '' };
+  assert.ok(findStylists(seedStylists, { ...picked, scene: '' }).length > 0, '北京路本来有人');
+  assert.equal(findStylists(seedStylists, picked).length, 0);
+  const elsewhere = findStylists(seedStylists, { ...picked, area: '' }).length;
+  assert.ok(elsewhere > 0);
+  const html = emptyMarkup(picked, null, elsewhere);
+  assert.match(html, /北京路没有符合的搭配师（0 位）/);
+  assert.match(html, /其他条件：通勤/);
+  assert.match(html, new RegExp('不限商圈的话有 ' + elsewhere + ' 位'));
+  assert.match(html, /<button type="button"[^>]*id="widen-area">放宽商圈<\/button>/);
+  // 换商圈也没人，或者没选商圈，就不给一个点了没用的按钮。
+  assert.doesNotMatch(emptyMarkup(picked, null, 0), /widen-area/);
+  assert.doesNotMatch(emptyMarkup({ ...picked, area: '' }, null, 0), /widen-area/);
+  assert.equal(countText(0, picked, null), '0 位符合');
+  const onScene = read('home.mjs').split('onSelectScene(scene) {')[1].split('\n    },')[0];
+  assert.doesNotMatch(onScene, /reset\(|area/, '点示例场合不能动其他筛选');
 });
 
 test('the skip link sits above the sticky demo line', () => {
