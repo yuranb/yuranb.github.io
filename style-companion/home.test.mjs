@@ -225,7 +225,7 @@ test('static summary matches the live hero, price and services', () => {
 });
 
 // 把 index.html 里的启动脚本单独跑一遍，记下它加载了什么、动了哪些存储。
-function boot({ missing, storage = memoryStorage() } = {}) {
+function boot({ missing, storage = memoryStorage(), page: extra } = {}) {
   const status = { textContent: '', parentNode: { appendChild: node => buttons.push(node) } };
   const buttons = [];
   const scripts = [];
@@ -240,6 +240,7 @@ function boot({ missing, storage = memoryStorage() } = {}) {
     },
     location: { reload: () => { reloads++; } },
     structuredClone() {},
+    ...extra,
   };
   Object.defineProperty(page, 'sessionStorage', watched);
   Object.defineProperty(page, 'localStorage', watched);
@@ -291,6 +292,27 @@ test('a module that fails to download reloads the page once, then offers a butto
   const fourth = boot({ storage });
   fourth.scripts[0].onerror();
   assert.equal(fourth.reloads(), 1);
+});
+
+test('modules that load but do not fit together count as a failure, and are fetched past the cache before the reload', async () => {
+  const fetched = [];
+  const page = {
+    performance: { getEntriesByType: () => ['https://x/ui.mjs', 'https://x/app.mjs?v=3', 'https://x/theme.css'].map(name => ({ name })) },
+    fetch: (url, options) => { fetched.push([url, options.cache]); return url.includes('ui') ? Promise.reject(new Error('offline')) : Promise.resolve(); },
+    setTimeout() {},
+  };
+  const storage = memoryStorage();
+  const first = boot({ storage, page });
+  first.status.isConnected = true;
+  first.scripts[0].onload();
+  assert.equal(first.reloads(), 0, '重取完再刷新');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(first.reloads(), 1);
+  assert.deepEqual(fetched, [['https://x/ui.mjs', 'reload'], ['https://x/app.mjs?v=3', 'reload']]);
+  const second = boot({ storage, page });
+  second.status.isConnected = true;
+  second.scripts[0].onload();
+  assert.deepEqual([second.reloads(), second.buttons.length], [0, 1], '还是不行就给按钮，不反复刷新');
 });
 
 test('without session storage a failed download never reloads by itself', () => {
@@ -372,6 +394,9 @@ test('modules cached from the last release still work with the new page', () => 
   for (const name of modules) assert.doesNotMatch(read(name), /(?:from|import)\s*\(?\s*['"]\.\/app\.mjs/, name);
   // 旧 looks.mjs 的返回值没有 band。
   assert.match(read('home.mjs'), /visual\.band\?\.length/);
+  // 旧 home.mjs 会把这两项直接写进页面。
+  const visual = getStylistVisual(seedStylists[0]);
+  assert.deepEqual([typeof visual.motifSvg, typeof visual.materialLabel], ['string', 'string']);
 });
 
 test('the occasion button does not promise a number the kept filters would change', () => {

@@ -63,8 +63,25 @@
     // 只用老浏览器也认识的写法。接口齐全才加载应用；缺接口时只留摘要和升级提示，不碰已存的订单。
     var bootStatus = document.getElementById('boot-status');
     var bootRetryKey = 'style-companion-boot-retry';
+    // 发布后 10 分钟内，浏览器可能把缓存里的旧脚本和新脚本配在一起。先绕过缓存重取一遍，再刷新；最多等 8 秒。
     function bootReload() {
-      location.reload();
+      var gone = false;
+      function go() {
+        if (gone) return;
+        gone = true;
+        location.reload();
+      }
+      try {
+        var loaded = performance.getEntriesByType('resource').filter(function (entry) {
+          return entry.name.split('?')[0].slice(-4) === '.mjs';
+        });
+        setTimeout(go, 8000);
+        Promise.all(loaded.map(function (entry) {
+          return fetch(entry.name, { cache: 'reload' }).catch(function () {});
+        })).then(go);
+      } catch (error) {
+        go();
+      }
     }
     // 有模块没下载到：自动重来一次。标记写不进去就不自动重来，免得一直刷新。
     function bootLost() {
@@ -86,6 +103,11 @@
       bootStatus.parentNode.appendChild(button);
     }
     function bootReady() {
+      // 脚本都到了、版本却对不上时，浏览器照样算加载成功。摘要还在，就是没打开。
+      if (bootStatus.isConnected) {
+        bootLost();
+        return;
+      }
       try {
         sessionStorage.removeItem(bootRetryKey);
       } catch (error) { /* 没有标记可清。 */ }

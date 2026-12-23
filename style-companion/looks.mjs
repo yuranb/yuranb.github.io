@@ -104,6 +104,9 @@ export function getStylistVisual(person, _index = 0) {
     weave,
     band,
     styleFamily,
+    // 缓存里的旧 home.mjs 还会读这两项，缺了会显示 undefined。
+    motifSvg: '',
+    materialLabel: String(person?.styles || ''),
   };
 }
 
