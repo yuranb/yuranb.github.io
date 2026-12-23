@@ -4,15 +4,16 @@ import {
 } from './service-content.mjs';
 import { pickPhoto, OUTFIT_PHOTOS, WARM_TRAVEL } from './outfit-photos.mjs';
 import { renderCard, renderOutfit } from './outfit-art.mjs';
-import { exampleConclusions, whyForYou } from './card-example.mjs';
+import { exampleConclusions, photoPurpose, whyForYou } from './card-example.mjs';
 import { lookItems, lookProblem, SLOTS } from './outfit-library.mjs';
 import { moderate, checkContact, isBlank } from './moderation.mjs';
 import { checkedText, esc } from './ui.mjs';
 import { bindSaveCard, saveCardMarkup } from './card-image.mjs';
+import { textOnColor } from './color-contrast.mjs';
 
 const labels = {
   occasion: '场合', services: '服务', gender: '性别', age: '年龄段', height: '身高 cm',
-  weight: '体重 kg', size: '平时尺码', styles: '喜欢的风格', goals: '想要的效果',
+  weight: '体重 kg', size: '平时尺码', styles: '喜欢的风格', goals: '最想达到的效果',
   avoid: '不想要的', budget: '买衣服的预算', note: '补充说明',
 };
 const privateFields = ['height', 'weight', 'age', 'gender', 'size'];
@@ -237,7 +238,8 @@ export function conclusionsFor(brief, ...looks) {
 export function outfitCopy(brief, look, second = false) {
   const photo = matchingPhoto(brief, look);
   const summary = whyForYou(second ? { occasion: photo?.occasion || brief.occasion } : brief, look, photo);
-  if (photo) return second ? { summary } : exampleSheet(brief, photo.id);
+  if (photo) return second ? { summary: brief.occasion === 'travel' && photo.occasion === 'daily'
+    ? photoPurpose(photo).replace('平时出门穿', '回来后平时穿') : photoPurpose(photo) } : exampleSheet(brief, photo.id);
   const items = lookItems(look);
   const line = slots => {
     const names = items.filter(item => slots.includes(item.slot)).map(item => item.text);
@@ -293,9 +295,7 @@ function photoMarkup(photo) {
   return '<div class="outfit-card-art"><img src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt)
     + '" loading="lazy" decoding="async"></div>'
     + '<ul class="outfit-card-colors" aria-label="这套的颜色">' + photo.colors.map(({ label, hex }) => {
-      const [r, g, b] = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16));
-      const ink = .299 * r + .587 * g + .114 * b > 135 ? '#111' : '#fff';
-      return '<li style="background:' + hex + ';color:' + ink + '">' + esc(label) + '</li>';
+      return '<li style="background:' + hex + ';color:' + textOnColor(hex) + '">' + esc(label) + '</li>';
     }).join('') + '</ul>';
 }
 

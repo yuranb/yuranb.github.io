@@ -116,6 +116,23 @@ test('every reason fits one line, and the second look does not repeat what the c
   assert.doesNotMatch(outfitCopy(b, second, true).summary, /不穿高跟/);
 });
 
+test('every photo used as a second outfit names its purpose, including everyday clothes after travel', () => {
+  for (const photo of OUTFIT_PHOTOS) {
+    const first = OUTFIT_PHOTOS.find(entry => entry.gender === photo.gender && entry.id !== photo.id);
+    const b = brief({ occasion: first.occasion, gender: photo.gender === 'm' ? '男' : '女' });
+    const plan = exampleImagePlan(b, photoLook(first), photoLook(photo));
+    const purpose = plan.secondSummary;
+    assert.ok(purpose.length <= CARD_LINE_MAX, photo.id + ': fits the saved card field');
+    const use = { daily: /平时.*穿/, commute: /上班.*穿/, travel: /冷天.*穿/, newyear: /过年.*穿/, date: /约会.*穿/ }[photo.occasion];
+    assert.match(purpose, use, photo.id);
+    assert.equal(purpose, outfitCopy(b, photoLook(photo), true).summary);
+    assert.ok(!purpose.includes('客户备注'));
+  }
+  const b = brief({ occasion: 'travel', gender: '女' });
+  const daily = OUTFIT_PHOTOS.find(photo => photo.id === 'daily-f');
+  assert.equal(outfitCopy(b, photoLook(daily), true).summary, '回来后平时穿，热了可以脱开衫。');
+});
+
 test('the note sits next to the reason field, escaped and without body details', () => {
   const state = freshState();
   const order = {

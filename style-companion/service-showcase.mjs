@@ -3,6 +3,7 @@ import { SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, SAMPLE_CARDS } from './servi
 import { HEAD_TO_TOE_SRC, pickPhoto } from './outfit-photos.mjs';
 import { price } from './rules.mjs';
 import { esc, yuan } from './ui.mjs';
+import { photoPurpose } from './card-example.mjs';
 
 // 每一档比前一档多带走什么，一眼能比。完整服务范围在上面的六项清单里。
 const PLAN_TAKE = {
@@ -232,7 +233,7 @@ function renderFullSample(sample) {
     '<div><dt>适合的颜色</dt><dd>' + renderSwatches(colors, '适合的颜色') + '</dd></div>',
     '<div><dt>适合的版型</dt><dd>' + esc(sample.fit) + '</dd></div>',
     '</dl>',
-    '<ul class="sample-card-lines">' + renderWhy(sample.why) + sample.photos.map((photo, i) => '<li class="sample-card-line">第' + '一二'[i] + '套：' + esc(photo.title) + '</li>').join('') + '</ul>',
+    '<ul class="sample-card-lines">' + renderWhy(sample.why) + sample.photos.map((photo, i) => '<li class="sample-card-line">第' + '一二'[i] + '套：' + esc(photoPurpose(photo)) + '</li>').join('') + '</ul>',
     '</div>',
     '</article>',
   ].join('');
