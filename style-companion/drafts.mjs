@@ -1,6 +1,10 @@
 const tracked = new WeakMap();
 let restoring = false;
 
+function group(form, name) {
+  return [...form.elements].filter(el => el.name === name);
+}
+
 export function trackDrafts(root) {
   for (const form of root.querySelectorAll('form[id]')) {
     const initial = Object.fromEntries([...form.elements].filter(input => input.name).map(input => [input.name, { value: input.value, checked: input.checked }]));
@@ -21,14 +25,15 @@ export function captureDrafts(root) {
     forms: [...root.querySelectorAll('form[id]')].map(form => ({
       id: form.id,
       conflict: form.dataset.remoteConflict,
+      detailOpen: form.querySelector?.('details')?.open,
       open: form.closest('details')?.open,
       initial: tracked.get(form)?.initial || {},
       controls: [...form.elements].filter(input => input.name && tracked.get(form)?.dirty.has(input.name)).map(input => ({
-        name: input.name, value: input.value, checked: input.checked, index: [...form.elements].filter(el=>el.name===input.name).indexOf(input),
+        name: input.name, value: input.value, checked: input.checked, index: group(form, input.name).indexOf(input),
       })),
     })),
     focus: active?.form?.id ? {
-      form: active.form.id, name: active.name, index: [...active.form.elements].filter(el=>el.name===active.name).indexOf(active),
+      form: active.form.id, name: active.name, index: group(active.form, active.name).indexOf(active),
       start: active.selectionStart, end: active.selectionEnd,
     } : null,
   };
@@ -40,11 +45,15 @@ export function restoreDrafts(root, snapshot) {
     const form = document.getElementById(draft.id);
     if (!form || !root.contains(form)) continue;
     if (draft.conflict) form.dataset.remoteConflict = draft.conflict;
-    if (form.id === 'pricing' && draft.controls.length && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) form.dataset.remoteConflict = 'true';
+    if ((form.id === 'pricing' || form.id.startsWith('sheet-')) && draft.controls.length
+      && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) {
+      form.dataset.remoteConflict = 'true';
+    }
+    if (draft.detailOpen !== undefined && form.querySelector('details')) form.querySelector('details').open = draft.detailOpen;
     if (draft.open !== undefined && form.closest('details')) form.closest('details').open = draft.open;
     const changed = [];
     for (const entry of draft.controls) {
-      const input = [...form.elements].filter(el=>el.name===entry.name)[entry.index || 0];
+      const input = group(form, entry.name)[entry.index || 0];
       if (!input) continue;
       if (input.value !== entry.value || (typeof entry.checked === 'boolean' && input.checked !== entry.checked)) changed.push(entry);
       tracked.get(form)?.dirty.add(entry.name);
@@ -53,16 +62,16 @@ export function restoreDrafts(root, snapshot) {
     }
     // 先恢复全部数据，再由原有事件重新校验时段和表单关联。
     for (const entry of changed) {
-      const input = [...form.elements].filter(el=>el.name===entry.name)[entry.index || 0];
+      const input = group(form, entry.name)[entry.index || 0];
       if (!input) continue;
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      if (input.tagName === 'SELECT' || input.type === 'date') input.dispatchEvent(new Event('change', { bubbles: true }));
+      if (input.tagName === 'SELECT' || input.type === 'date' || (input.name === 'start' && input.checked)) input.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
   restoring = false;
   const focus = snapshot.focus;
-  const focusForm=focus && document.getElementById(focus.form);
-  const input = focusForm && [...focusForm.elements].filter(el=>el.name===focus.name)[focus.index || 0];
+  const focusForm = focus && document.getElementById(focus.form);
+  const input = focusForm && group(focusForm, focus.name)[focus.index || 0];
   if (input) {
     input.focus({ preventScroll: true });
     if (typeof focus.start === 'number' && typeof input.setSelectionRange === 'function') {

@@ -98,7 +98,8 @@ export function book(data, stylist, orders, config, _legacyToday, now = 0) {
   ensure(slotAvailable(stylist, orders, data.date, data.start, data.hours, now), '请选择尚未开始且在搭配师可约范围内的时段。', 'start');
   ensure(CONFIG.malls.some(mall => mall.name === data.mall && mall.area === stylist.area), '请选择服务商圈内的公共商场，不能填写私人住址。', 'mall');
   if (data.brief !== undefined) validateBrief(data.brief);
-  const note = data.brief ? moderate(data.note || '') : plainText(data.note, 'note', '请填写需求说明。');
+  ensure(!Object.hasOwn(data, 'sheet'), '预约时不能填写形象卡片。');
+  const note = data.brief ? data.brief.note : plainText(data.note, 'note', '请填写需求说明。');
   return {
     ...data, note, money, status: '待接单', refund: 0,
     settlement: allocation(money, 0), reviews: {}, complaints: [],
@@ -121,7 +122,7 @@ export function transition(order, action, role, now = 0) {
   ensure(!(order.status === '待接单' && ['accept', 'reject'].includes(action)
     && now - order.createdAt >= 2 * HOUR), '订单已超时，请刷新查看自动取消结果。', 'status');
   ensure(action !== 'cancel' || order.checkedInAt === null, '搭配师已签到，请通过投诉处理。', 'status');
-  if (action === 'end' && order.brief) validateSheet(order.sheet || {}, order.brief, true);
+  if (action === 'end' && order.brief) validateSheet(order.sheet === undefined ? {} : order.sheet, order.brief, true);
   const updated = { ...order, status: next[1] };
   if (['已拒单', '已取消'].includes(updated.status)) {
     updated.refund = order.money.paid;
