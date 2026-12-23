@@ -1,0 +1,19 @@
+name: Style companion tests
+on:
+  push:
+    paths:
+      - 'style-companion/**'
+  pull_request:
+    paths:
+      - 'style-companion/**'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test
