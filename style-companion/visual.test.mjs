@@ -445,11 +445,8 @@ test('stylist visual profiles are distinct and s2-s8 galleries never reuse s1 ta
   const materials = new Set();
   for (const person of seedStylists) {
     const visual = getStylistVisual(person, 0);
-    assert.ok(visual.accentColor, person.id);
-    assert.ok(visual.materialLabel, person.id);
-    assert.match(visual.motifSvg, /<svg/, person.id);
-    accents.add(visual.accentColor);
-    materials.add(visual.materialLabel);
+    accents.add(visual.fabric);
+    materials.add(visual.weave);
 
     const gallery = getStylistGallery(person, 0);
     assert.equal(gallery.length, 3, person.id);
@@ -488,9 +485,11 @@ test('head-to-toe photo is lazy and its numbers match the service list', () => {
   assert.doesNotMatch(html, /<img[^>]* src=/, '紧挨首屏，浏览器自带的懒加载会提前下载');
   assert.doesNotMatch(html, /<svg/);
   const pins = [...html.matchAll(/data-service-pin="(\w+)"[^>]*>(\d\d)</g)];
-  for (const [, id, number] of pins) {
-    assert.equal(number, `0${SERVICES.findIndex(item => item.id === id) + 1}`, id);
-  }
+  // 图上每个编号只出现一次，从 01 连到 05，和清单一一对应；整体分析没有单品，不编号。
+  const listed = [...html.matchAll(/data-service-row="(\w+)"><span class="service-row-idx">([^<]+)</g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(listed.map(row => row[1]), ['整体', '01', '02', '03', '04', '05']);
+  assert.deepEqual(pins.map(pin => pin[2]).sort(), ['01', '02', '03', '04', '05']);
+  for (const [, id, number] of pins) assert.equal(number, new Map(listed).get(id), id);
   assert.deepEqual(new Set(pins.map(pin => pin[1])), new Set(SERVICES.map(item => item.id).filter(id => id !== 'analysis')));
   assert.match(html, /AI 示意图/);
 });
@@ -541,8 +540,11 @@ test('sample cards are one photo, three named colors and at most three short lin
     const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
     assert.ok(lines.length >= 2 && lines.length <= 3);
     lines.forEach(line => assert.ok(line.length <= 24, line));
-    if (lines.length > photo.lines.length) assert.match(lines.at(-1), /^头发：/);
-    photo.lines.slice(0, 2).forEach(line => assert.ok(lines.includes(line)));
+    assert.deepEqual(lines[0], photo.lines[0]);
+    assert.match(lines.at(-1), /^头发：/);
+    const why = card.match(/<b>为什么适合你<\/b>([^<]+)</)[1];
+    assert.ok(why.length <= 24 && sample.card.summary.startsWith(why), why);
+    assert.equal(card.match(/class="sample-card-line"/g).length, 3);
   });
 });
 

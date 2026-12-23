@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { CONFIG, seedStylists } from './config.mjs';
+import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { PLANS, SAMPLE_CARDS, SERVICES } from './service-content.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
 import { PLAN_STORAGE_KEY, createPlanChoice, parseChoice, planChoice } from './plan-choice.mjs';
-import { FILTERS_STORAGE_KEY, bindHomeSession, countText, emptyText, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
+import { FILTERS_STORAGE_KEY, bindHomeSession, countText, directoryPrice, emptyText, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
 import { FULL_SAMPLE, renderSampleCardsMarkup, renderServiceOverviewMarkup } from './service-showcase.mjs';
 import { renderHeroMarkup } from './hero.mjs';
+import { STYLIST_COPY, sceneReason } from './stylist-copy.mjs';
 import { getStylistGallery, getStylistVisual, renderLookbookMarkup } from './looks.mjs';
 
 const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -105,10 +106,12 @@ test('directory shows the picked plan and its price, and each booking link names
   assert.match(plain(planBarMarkup(image, CONFIG)), /全面形象分析.*3 小时 ¥600\.00/);
   assert.match(planBarMarkup(image, CONFIG), /<button type="button"[^>]*id="clear-plan"/);
 
-  assert.match(plain(stylistCard(seedStylists[0], 0, CONFIG)), /¥200\.00 \/ 小时/);
-  assert.match(plain(stylistCard(seedStylists[0], 0, CONFIG, image)), /¥600\.00 \/ 3 小时/);
+  // 所有人同价，只在区头写一次，卡片上不再重复。
+  assert.equal(directoryPrice(CONFIG), '都是 ¥200.00 / 小时');
+  assert.equal(directoryPrice({ ...CONFIG, hourlyCents: 25000 }), '都是 ¥250.00 / 小时');
+  seedStylists.forEach((person, i) => assert.doesNotMatch(stylistCard(person, i), /¥/));
   const names = seedStylists.map((person, i) => {
-    const label = stylistCard(person, i, CONFIG).match(/<a class="button stylist-link"[^>]*aria-label="([^"]+)"/)[1];
+    const label = stylistCard(person, i).match(/<a class="button stylist-link"[^>]*aria-label="([^"]+)"/)[1];
     assert.equal(label, '查看并预约' + person.name);
     return label;
   });
@@ -133,7 +136,7 @@ test('price filter is gone and a saved one is ignored', () => {
 test('headings share one system serif and labels sit outside the photos', () => {
   const css = read('theme.css');
   assert.doesNotMatch(css, /@font-face|EditorialSerif/);
-  assert.match(stylistCard(seedStylists[0], 0, CONFIG), /<figure class="look-plate"><img[^>]*><figcaption/);
+  assert.match(stylistCard(seedStylists[0], 0), /<div class="look-fabric"[^>]*>.*<img[^>]*><\/div>.*<figcaption/);
   assert.doesNotMatch(css.match(/\.look-plate-caption \{[^}]*\}/)[0], /absolute/);
 });
 
@@ -161,6 +164,7 @@ test('3 hour sample shows colors, fit and two outfits, marked as fictional', () 
   assert.match(card, /适合的版型/);
   assert.equal(card.match(/class="sample-card-swatch"/g).length, 3);
   const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
+  assert.ok(card.includes('<b>为什么适合你</b>' + FULL_SAMPLE.why));
   assert.deepEqual(lines, FULL_SAMPLE.photos.map((photo, i) => '第' + '一二'[i] + '套：' + photo.title));
   const others = SAMPLE_CARDS.map(sample => pickPhoto(...sample.id.split('-')).src);
   FULL_SAMPLE.photos.forEach(photo => assert.ok(!others.includes(photo.src)));
@@ -286,7 +290,7 @@ test('without session storage a failed download never reloads by itself', () => 
 
 test('a newly approved stylist shows a placeholder instead of someone else\'s photos', () => {
   const person = { ...structuredClone(seedStylists[0]), id: 'new-1', name: '小夏', styles: '简约通勤', status: 'approved', rating: null };
-  const card = stylistCard(person, 8, CONFIG);
+  const card = stylistCard(person, 8);
   assert.deepEqual(imagesIn(card), []);
   const blank = card.match(/<div class="cover-blank"[\s\S]*?<\/div>/)[0];
   assert.match(blank, /小夏/);
@@ -320,4 +324,66 @@ test('home copy says what is required and does not push buying', () => {
   assert.match(html, /选场合和服务，身高体重可不填/);
   assert.match(html, /衣服另付，买不买由你/);
   assert.doesNotMatch(html, /10 秒|另外花钱|其余可不填/);
+});
+
+test('each stylist card has its own fabric, weave, mark and three colors, with area, budget and bio up front', () => {
+  const css = read('theme.css');
+  const visuals = seedStylists.map(person => getStylistVisual(person));
+  for (const key of ['fabric', 'weave', 'mark']) assert.equal(new Set(visuals.map(v => v[key])).size, 8, key);
+  assert.deepEqual([visuals[0].mark, visuals[7].mark], ['01 · 禾', '08 · 朴']);
+  seedStylists.forEach((person, i) => {
+    const card = stylistCard(person, i);
+    assert.equal(visuals[i].band.length, 3);
+    assert.ok(css.includes('.look-fabric[data-weave="' + visuals[i].weave + '"]'), visuals[i].weave);
+    for (const text of [person.bio, person.area, person.budget, 'AI 示意图 · 非本人照片']) assert.ok(card.includes(text), text);
+    assert.doesNotMatch(card, /stylist-reason/, '没按场合筛选时不写理由');
+  });
+  // 筛选后排第一位，小印记也还是自己的编号。
+  assert.match(stylistCard(seedStylists[4], 0, 'travel'), /05 · 岚/);
+});
+
+test('filtering by any occasion gives every match a reason of its own', () => {
+  assert.equal(SCENES.length, 5);
+  for (const scene of SCENES) {
+    const found = seedStylists.filter(person => person.sceneIds.includes(scene.id));
+    assert.ok(found.length, scene.id);
+    const reasons = found.map(person => {
+      const reason = STYLIST_COPY[person.id].reasons[scene.id];
+      assert.ok(reason, person.name + ' 缺 ' + scene.label);
+      assert.ok(plain(stylistCard(person, 0, scene.id)).includes(scene.label + '：' + reason));
+      return reason;
+    });
+    assert.equal(new Set(reasons).size, found.length, scene.label);
+  }
+  // 理由只写给真的会被筛出来的人。
+  seedStylists.forEach(person => assert.deepEqual(Object.keys(STYLIST_COPY[person.id].reasons).sort(), [...person.sceneIds].sort()));
+  assert.match(sceneReason({ id: 'new-1', styles: '简约通勤' }, 'date'), /简约通勤/);
+});
+
+test('each detail page has its own fictional example within 60 characters and no repeated four steps', () => {
+  const examples = seedStylists.map(person => STYLIST_COPY[person.id].example);
+  examples.forEach((example, i) => {
+    assert.equal(example.length, 3);
+    assert.ok([...example.join('')].length <= 60, seedStylists[i].name + ' ' + example.join('').length);
+    assert.match(example[1], /？$/);
+  });
+  for (const part of [0, 1, 2]) assert.equal(new Set(examples.map(example => example[part])).size, 8);
+  const source = read('detail.mjs');
+  assert.match(source, /比如你这样来找我<small>虚构示例<\/small>/);
+  assert.doesNotMatch(source, /SERVICE_STEPS|service-steps|这次会怎么进行/);
+});
+
+test('the 2 hour plan is the only featured one and does not claim to be popular', () => {
+  const html = renderServiceOverviewMarkup(CONFIG);
+  const cards = html.split('<article').slice(1);
+  assert.deepEqual(cards.map(card => card.includes('is-featured')), [false, true, false]);
+  assert.match(cards[1], /第一次来建议这个/);
+  assert.deepEqual(cards.map(card => /class="quiet plan-pick"/.test(card)), [true, false, true]);
+  assert.doesNotMatch(html, /最多人|最受欢迎|热门|热销/);
+});
+
+test('the unused font is gone and nothing points at it', () => {
+  assert.equal(fs.existsSync(new URL('fonts/editorial-serif.woff', import.meta.url)), false);
+  for (const file of ['theme.css', 'app.css', 'card.css', 'index.html']) assert.doesNotMatch(read(file), /editorial-serif/, file);
+  assert.equal(fs.readdirSync(new URL('assets/', import.meta.url)).filter(name => name.startsWith('swatch-')).length, 8);
 });

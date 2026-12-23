@@ -2,7 +2,7 @@ import { CONFIG, SCENES } from './config.mjs';
 import { REFUND_COPY, price } from './rules.mjs';
 import { planChoice, sessionStore as safeSessionStorage } from './plan-choice.mjs';
 import { sceneReason } from './stylist-copy.mjs';
-import { $, esc, yuan, option, options, boundary, mallDisclaimer } from './ui.mjs';
+import { $, esc, yuan, option, options, boundary } from './ui.mjs';
 import { renderHeroMarkup, mountHero, updateHeroPrice } from './hero.mjs';
 import { renderLookbookMarkup, mountLookbook, getStylistVisual, coverMarkup, LOOK_GENDERS } from './looks.mjs';
 import { renderServiceOverviewMarkup, mountServiceOverview, updateServicePlanPrices, renderSampleCardsMarkup, mountSampleCards, markPickedPlan } from './service-showcase.mjs';
@@ -251,7 +251,7 @@ export function home(ctx) {
     '</section>',
     '<section class="trust">',
     '<div class="trust-item"><b>01 / 只陪逛，给建议</b><p>' + boundary + '。</p></div>',
-    '<div class="trust-item"><b>02 / 在公共区域见面</b><p>双方须年满 18 岁。' + mallDisclaimer + '</p></div>',
+    '<div class="trust-item"><b>02 / 在公共区域见面</b><p>双方须年满 18 岁。见面地点只能从列出的公共商场里选。</p></div>',
     '<div class="trust-item"><b>03 / 取消与投诉</b><p>' + REFUND_COPY + '。签到后想退款，要走投诉。</p></div>',
     '</section>',
     '<section class="recruit"><div><h2>会搭衣服，也愿意陪人逛？</h2>',

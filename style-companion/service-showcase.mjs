@@ -197,6 +197,7 @@ export const FULL_SAMPLE = {
   facts: ['通勤和约会', '男', '178 cm'],
   colors: [['藏蓝', '#23232c'], ['沙色', '#c9b096'], ['白色', '#ece9ea']],
   fit: '上衣合肩，裤子选直筒',
+  why: '你说不想多买，灰西裤配夹克也能穿',
 };
 
 function renderPhoto(photo) {
@@ -215,6 +216,11 @@ function renderCardHead(sample, badge) {
     + '<p class="sample-card-facts">' + sample.facts.map(esc).join(' · ') + '</p>';
 }
 
+// 跟订单里的形象卡片用同一个说法。
+function renderWhy(text) {
+  return '<li class="sample-card-line"><b>为什么适合你</b>' + esc(shortLine(text)) + '</li>';
+}
+
 function renderFullSample(sample) {
   const colors = sample.colors.map(([label, hex]) => ({ label, hex }));
   return [
@@ -226,24 +232,24 @@ function renderFullSample(sample) {
     '<div><dt>适合的颜色</dt><dd>' + renderSwatches(colors, '适合的颜色') + '</dd></div>',
     '<div><dt>适合的版型</dt><dd>' + esc(sample.fit) + '</dd></div>',
     '</dl>',
-    '<ul class="sample-card-lines">' + sample.photos.map((photo, i) => '<li class="sample-card-line">第' + '一二'[i] + '套：' + esc(photo.title) + '</li>').join('') + '</ul>',
+    '<ul class="sample-card-lines">' + renderWhy(sample.why) + sample.photos.map((photo, i) => '<li class="sample-card-line">第' + '一二'[i] + '套：' + esc(photo.title) + '</li>').join('') + '</ul>',
     '</div>',
     '</article>',
   ].join('');
 }
 
-// 一张图、三个颜色、最多三行。穿法取自照片，第三行留给照片里看不出来的发型建议。
+// 一张图、三个颜色、三行：为什么适合、照片里的穿法、照片里看不出来的发型建议。
 function renderSampleCard(sample) {
   const [occasion, gender] = sample.id.split('-');
   const photo = pickPhoto(occasion, gender);
-  const lines = [...photo.lines, '头发：' + sample.card.hairNow].map(shortLine).slice(0, 3);
+  const lines = [photo.lines[0], '头发：' + sample.card.hairNow].map(shortLine);
   return [
     '<article class="sample-card" aria-label="' + esc(sample.title) + '">',
     renderPhoto(photo),
     '<div class="sample-card-body">',
     renderCardHead(sample, '2 小时' + sample.badge),
     renderSwatches(photo.colors, '主要配色'),
-    '<ul class="sample-card-lines">' + lines.map(line => '<li class="sample-card-line">' + esc(line) + '</li>').join('') + '</ul>',
+    '<ul class="sample-card-lines">' + renderWhy(sample.card.summary) + lines.map(line => '<li class="sample-card-line">' + esc(line) + '</li>').join('') + '</ul>',
     '</div>',
     '</article>',
   ].join('');

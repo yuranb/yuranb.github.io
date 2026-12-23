@@ -1,6 +1,6 @@
-# 素材与字体许可证清单
+# 素材许可证清单
 
-本页列出的摄影图片与字体均已逐页核对原始许可证页面（核对日期：2026-12-23），确认允许商用与再分发，无水印、无 Unsplash+ 付费图；`outfits/` 下的平铺搭配图是 AI 示意图，说明见 [outfits/CREDITS.md](outfits/CREDITS.md)。全部素材存放在本地目录，不依赖外部 CDN。
+本页列出的摄影图片均已逐页核对原始许可证页面（核对日期：2026-12-23），确认允许商用与再分发，无水印、无 Unsplash+ 付费图；`outfits/` 下的平铺搭配图是 AI 示意图，说明见 [outfits/CREDITS.md](outfits/CREDITS.md)。全部素材存放在本地目录，不依赖外部 CDN。
 
 页面中所有服装、配饰与陈列图均标注为“AI 示意图”，仅作风格方向沟通参考，不构成任何搭配师的真实作品或本人照片，且未出现可辨认的品牌标志、人物正脸或贴身衣物。
 
@@ -20,19 +20,14 @@
 
 `covers/s1.webp`–`s8.webp`（720×960，单张 14–54 KB）是 8 位示例搭配师的平铺封面，由 AI 图像工具生成，没有指定品牌或在售商品。`s1-1.webp`、`s1-2.webp` 这类带后缀的是同一张封面的局部（400×500，单张 9–53 KB），用作详情页副图。主站不再使用 `swatch-*.webp`，8 张都由 `styles/journal/` 引用（其中 7 张 `styles/hkposter/` 也用），保留。
 
-## 字体素材（`style-companion/fonts/`）
-
-| 文件名 | 大小 | 来源 | 许可证 | 说明 |
-| --- | --- | --- | --- | --- |
-| `editorial-serif.woff` | 91.3 KB | [Google Fonts · Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) | [SIL Open Font License 1.1](../fonts/OFL.txt) | 由官方可变字体 `NotoSerifSC[wght].ttf` 实例化字重 600 后子集化生成；**目前没有页面引用**：字库缺新文案用到的字，会让同一行半粗半细，标题已统一改用系统宋体；文件暂留，可删 |
-| `OFL.txt` | 4.2 KB | [Google Fonts · Noto Serif SC OFL.txt](https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/OFL.txt) | SIL Open Font License 1.1 | 随字体附带的完整许可证全文 |
-
 ## 已替换/移除素材说明
 
 - 首页场景与“从头到脚”改用 `outfits/` 照片后，移除 `look-commute.webp`、`look-weekend.webp`、`look-date.svg`、`look-travel.svg`、`look-newyear.svg`。
 - 移除 `look-date.webp`（原 Unsplash `bdHdnhfFpt4`）：裁切人手后右侧毛衣悬空穿帮。
 - 移除 `look-travel.webp`（原 Unsplash `zw_oaDbfzyE`）：鞋垫处清晰可见品牌字样（`Klein`），且鞋型为尖头高跟鞋，与文案“低跟单鞋”矛盾。
 - 移除纯布纹 `swatch-linen.webp`（先前版本已删除）。
+- 移除 `fonts/editorial-serif.woff` 和随附的 `fonts/OFL.txt`：标题统一用系统宋体后，没有页面引用这个子集字库。各风格页自带的字体不受影响。
+- 名录卡头的八种面料纹理是 `theme.css` 里的渐变和内联 SVG，没有图片文件。
 
 ## 体积校验说明
 
