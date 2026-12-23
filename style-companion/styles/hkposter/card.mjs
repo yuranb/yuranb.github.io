@@ -18,13 +18,27 @@ export function readMeasure(name, raw, badInput = false) {
 }
 
 // 照片只拍了五种场合，其余三种借最接近的一套，并在卡片上说明。
-const BORROWED = { wedding: 'date', interview: 'commute', other: 'daily' };
-export const photoOccasion = id => BORROWED[id] ?? id;
-
-const HEIGHT = {
-  裤: ['裤脚到鞋面就停', '裤脚盖一点鞋面', '裤长先看够不够'],
-  裙: ['裙摆先试短一点', '裙摆试到小腿肚', '裙子先试长一档'],
+// 婚礼不借约会那套：奶白长裙会和新人撞色。
+const BORROWED = {
+  wedding: ['commute', '赴宴先求得体，别和新人撞色'],
+  interview: ['commute', '面试求稳，领口先理平整'],
+  other: ['daily', '场合还没定，先从好走动的穿起'],
 };
+export const photoOccasion = id => BORROWED[id]?.[0] ?? id;
+
+// 按照片里的下装和鞋来说，三档依次是偏矮、居中、偏高。
+const HEIGHT = {
+  裤: ['裤脚到鞋面就停', '裤脚刚好碰鞋面', '裤长先看够不够'],
+  靴: ['裤脚到靴口就停', '裤脚刚搭上靴口', '裤长先看够不够'],
+  裙: ['裙摆先试短一点', '裙摆试到小腿肚', '裙子先试长一档'],
+  长裙: ['裙摆别拖到鞋面', '裙摆试到脚踝上', '裙子先试长一档'],
+};
+function bottomKind(items) {
+  const has = word => items.some(item => item.includes(word));
+  if (has('长裙')) return '长裙';
+  if (has('裙')) return '裙';
+  return has('靴') ? '靴' : '裤';
+}
 const AGE = {
   '18–24 岁': '颜色可以放开试',
   '25–34 岁': '一件要能穿两处',
@@ -37,8 +51,7 @@ const CUTS = { f: [160, 170], m: [170, 180] };
 // 身高决定裤长或裙长，年龄段决定先挑什么。两样都没填时返回空。
 export function personalLine({ height, age, gender, items = [] }) {
   const [low, high] = CUTS[gender] ?? CUTS.m;
-  const kind = items.some(item => item.includes('裙')) ? '裙' : '裤';
-  const fit = height && HEIGHT[kind][height < low ? 0 : height < high ? 1 : 2];
+  const fit = height && HEIGHT[bottomKind(items)][height < low ? 0 : height < high ? 1 : 2];
   const taste = AGE[age];
   if (fit && taste) return `${height} cm，${fit}；${taste}。`;
   if (fit) return `你 ${height} cm，${fit}。`;
@@ -62,11 +75,16 @@ export const styleLine = style => STYLE[style] ?? '';
 // 照片还没到位时，只说不涉及具体单品的话。
 const NO_PHOTO = ['先试整套，再决定买哪件。', '走两圈、坐一坐，舒服再说。'];
 
+// 共用短句有的不带句号，这里补齐。
+const stop = line => line && (/[。！？]$/.test(line) ? line : line + '。');
+
 // 最多三行。没填的地方用照片自带的句子补上。
-export function cardLines({ photo, style, ...person }) {
-  const [first = '', second = '', third = ''] = photo?.lines ?? NO_PHOTO;
+export function cardLines({ photo, occasion, style, ...person }) {
+  const own = photo?.lines ?? NO_PHOTO;
+  const reason = BORROWED[occasion]?.[1];
+  const [first, second, third] = reason ? [reason, ...own] : own;
   return [first, styleLine(style) || second, personalLine({ ...person, items: photo?.items }) || third]
-    .filter(Boolean).slice(0, 3);
+    .filter(Boolean).map(stop).slice(0, 3);
 }
 
 const BUDGET = {

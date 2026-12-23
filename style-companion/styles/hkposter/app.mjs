@@ -166,7 +166,7 @@ function render() {
     return missing;
   }
   const photo = photoFor(occasion.id, gender);
-  const lines = cardLines({ ...answers, gender, photo });
+  const lines = cardLines({ ...answers, occasion: occasion.id, gender, photo });
   const borrowed = photoOccasion(occasion.id) !== occasion.id;
   const source = OCCASIONS.find(o => o.id === photoOccasion(occasion.id));
   card.className = '';
@@ -175,10 +175,10 @@ function render() {
     <div class="spread">
       <figure><div class="waiting"><b aria-hidden="true">你做主角</b><span>照片冲印中，先看文字</span></div></figure>
       <div class="side"><b aria-hidden="true">${brush(occasion)}</b>
-        <ul aria-label="三个颜色">${(photo?.colors ?? []).slice(0,3).map(({hex,name}) => `<li><i style="background:${hex}"></i>${name}</li>`).join('')}</ul></div>
+        <ul aria-label="三个颜色">${(photo?.colors ?? []).slice(0,3).map(({hex,label}) => `<li><i style="background:${hex}"></i>${label}</li>`).join('')}</ul></div>
     </div>
     <div class="lines">${lines.map(line => `<p>${line}</p>`).join('')}</div>
-    <div class="imprint">${borrowed ? `借“${source.label}”这套作参考 · ` : ''}示意图，见面后按试穿调整</div>`;
+    <div class="imprint">${borrowed ? `借“${source.label}”这套作参考 · ` : ''}AI 示意图，见面后按试穿调整</div>`;
   if (photo) {
     const src = new URL(photo.src, shootUrl).href;
     if (picture?.src !== src) {

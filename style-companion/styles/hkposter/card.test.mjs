@@ -36,8 +36,18 @@ test('hkposter: the card never exceeds three lines and weight stays off it', () 
     assert.equal(lines.length, 3);
     assert.doesNotMatch(lines.join(''), /kg|体重/);
   }
-  assert.deepEqual(cardLines({ photo }), photo.lines);
+  assert.deepEqual(cardLines({ photo }), ['第一句。', '第二句。', '第三句。']);
   assert.ok(cardLines({ photo: null }).length > 0);
+});
+
+test('hkposter: borrowed photos open with a reason for the real occasion', () => {
+  for (const occasion of ['wedding', 'interview', 'other']) {
+    const lines = cardLines({ photo, occasion });
+    assert.equal(lines.length, 3);
+    assert.notEqual(lines[0], '第一句。');
+  }
+  assert.match(personalLine({ height: 165, gender: 'm', items: ['长裤', '短靴'] }), /靴口/);
+  assert.match(personalLine({ height: 165, gender: 'f', items: ['吊带长裙'] }), /脚踝/);
 });
 
 test('hkposter: every budget and occasion resolves', () => {

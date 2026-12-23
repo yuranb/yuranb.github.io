@@ -187,7 +187,7 @@ summary::marker{color:var(--gold)}
 .headline strong{font-size:28px;padding:5px 9px}
 .spread{display:grid;grid-template-columns:1fr 27%;gap:18px;margin:16px 0 14px}
 figure{position:relative;margin:0;aspect-ratio:3/4;background:#0a3a31;overflow:hidden}
-figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#e9dcbd}
+figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#e9dcbd;transform:scale(1.1)}
 .waiting{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;color:var(--paper);background:linear-gradient(118deg,#0000 58%,var(--red) 58.3%);text-align:center}
 .waiting b{font:clamp(70px,7vw,104px)/.95 Poster;width:2.04em;transform:rotate(-6deg);word-break:break-all;color:var(--gold)}
 .waiting span{font-size:14px;font-weight:700;background:#062e28;padding:4px 10px}
