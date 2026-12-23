@@ -161,9 +161,11 @@ img { display: block; max-width: 100%; height: auto; }
 .plan { padding-top: 40px; }
 .shots { position: relative; }
 .shots small { position: absolute; left: 0; bottom: 0; padding: 3px 10px; background: #F6CE46; color: #17150F; font-size: 14px; line-height: 1.5; }
-.sum { white-space: nowrap; line-height: 1; }
-.sum b { font-size: clamp(92px, 27vw, 170px); letter-spacing: -.06em; font-weight: 800; }
-.sum span { font-size: 22px; }
+.plan { container-type: inline-size; min-width: 0; }
+.sum { line-height: 1; }
+/* 金额长了（比如 ¥721.50）就按栏宽收小，不撑破。 */
+.sum b { font-size: min(clamp(92px, 25vw, 160px), 100cqi / (var(--n) * .58)); white-space: nowrap; letter-spacing: -.06em; font-weight: 800; }
+.sum span { font-size: 22px; white-space: nowrap; }
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 14px; }
 .shots span { display: block; overflow: hidden; background: #EFE8DF; aspect-ratio: 3 / 4; }
 .shots img { width: 100%; }
@@ -188,12 +190,14 @@ img { display: block; max-width: 100%; height: auto; }
 .who { padding-bottom: 0; }
 .who .pick { margin-top: 14px; gap: 0 clamp(8px, 3vw, 28px); }
 .count { margin-top: 6px; }
-.mine { margin-top: 18px; padding: 14px 0 4px; border-top: 2px solid; display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; }
+.mine { margin-top: 18px; padding: 14px 0 4px; border-top: 2px solid; display: flex; flex-wrap: wrap; align-items: center; }
 .mine[hidden] { display: none; }
+/* 合计和重新来跟在后面 */
+.mine b { margin-right: 22px; }
 .mine p { flex: 1 0 100%; font-size: 15px; }
-.mine-list { display: contents; }
 .mine-list button, .mine b { font: 800 20px/1.2 MinimalSans, "PingFang SC", sans-serif; letter-spacing: -.02em; }
-.mine-list button { min-height: 48px; min-width: 44px; text-align: left; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.mine-list { display: flex; flex-wrap: wrap; margin-left: -12px; }
+.mine-list button { min-height: 48px; padding: 0 12px; min-width: 44px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .unsaved { margin-top: 16px; padding: 12px 16px; background: #CB2F25; color: #FFF6E4; font-weight: 600; }
 .unsaved[hidden] { display: none; }
 .people { margin: 16px calc(var(--pad) * -1) 0; }
@@ -212,6 +216,7 @@ img { display: block; max-width: 100%; height: auto; }
 .about dd { font-weight: 600; }
 .book { grid-column: 1 / -1; }
 .book .main-button { width: 100%; }
+.book b { font-weight: 700; }
 
 .promises { margin-top: 18px; }
 .promises li { font-size: clamp(22px, 6vw, 40px); line-height: 1.25; letter-spacing: -.02em; padding: 10px 0; border-top: 2px solid; }
@@ -295,6 +300,8 @@ footer a { display: inline-flex; min-height: 48px; align-items: center; font-siz
   .body-line .thing img { max-height: 220px; max-width: 100%; }
   .body-line h3 { margin-top: 22px; font-size: 27px; }
   .plans { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 36px; margin-top: 30px; }
+  .sum b { font-size: min(10vw, 144px, 100cqi / (var(--n) * .58)); }
+  .sum span { display: block; margin-top: 12px; font-size: 24px; }
   .shots { height: clamp(330px, 30.5vw, 500px); margin: 18px 0 20px; }
   .shots span, .full .shots span, .focus .shots span { aspect-ratio: auto; height: 100%; min-height: 0; }
   .shots img, .full .shots img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
@@ -322,7 +329,7 @@ footer a { display: inline-flex; min-height: 48px; align-items: center; font-siz
   .about { position: absolute; inset: 0 0 0 50%; background: var(--ground); padding: 32px 4.4vw 36px; grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); gap: 20px; }
   .about img { order: 3; }
   .book .main-button { width: auto; min-width: 260px; }
-  .about img { max-height: 340px; height: 100%; }
+  .about img { max-height: 268px; height: 100%; align-self: start; }
   .nm { display: block; font: 800 40px/1.2 MinimalSans, "PingFang SC", sans-serif; }
   .bio { font-size: 21px; margin-top: 6px; }
   .about dl { grid-template-columns: auto 1fr auto 1fr; font-size: 17px; margin-top: 14px; gap: 4px 16px; }

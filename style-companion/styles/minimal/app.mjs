@@ -381,7 +381,10 @@ function priced(hours) {
   return node;
 }
 function fillPrices() {
-  for (const node of document.querySelectorAll('[data-hours]')) node.textContent = money(Number(node.dataset.hours));
+  for (const node of document.querySelectorAll('[data-hours]')) {
+    node.textContent = money(Number(node.dataset.hours));
+    node.style.setProperty('--n', node.textContent.length);
+  }
 }
 
 function fillAnswers() {
@@ -447,7 +450,7 @@ function showPeople(scene) {
         el('dl', {}, ...[['拿手', person.styles], ['常去', person.area], ['语言', person.languages], ['买衣服的预算', person.budget]].flatMap(([key, value]) => [el('dt', { textContent: key }), el('dd', { textContent: value })]))),
       el('div', { className: 'book' },
         el('a', { className: 'main-button', href: bookingUrl('minimal', person.id), textContent: '约' + person.name, onclick: leave }),
-        el('p', { className: 'small', textContent: '示例人物，演示预约，不扣款。' })));
+        el('p', { className: 'small' }, priced(1), '/小时。示例人物，演示预约，不扣款。')));
     const row = el('li', {}, el('h3', { className: 'strip' }, button), about);
     row.style.setProperty('--ground', face.ground);
     row.style.setProperty('--ink', face.ink);
