@@ -1,3 +1,4 @@
+import { invitationNote, validateBrief, validateSheet } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { moderate } from './moderation.mjs';
 import { shanghaiDate, startInstant, nextDate } from './time.mjs';
@@ -83,6 +84,15 @@ export function slotAvailable(stylist, orders, date, start, hours, now = 0) {
     && !conflicts(orders, { stylistId: stylist.id, date, start, hours });
 }
 
+export function newId(source = crypto) {
+  if (source.randomUUID) return source.randomUUID();
+  const bytes = source.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
 export function book(data, stylist, orders, config, _legacyToday, now = 0) {
   ensure(Number.isSafeInteger(now) && now >= 0, '演示时间无效。', 'now');
   ensure(CONFIG.openCities.includes(data.city) && data.city === stylist.city, '该城市尚未开放预约。', 'city');
@@ -96,9 +106,11 @@ export function book(data, stylist, orders, config, _legacyToday, now = 0) {
   ensure(!conflicts(orders, data), '该搭配师时段已被预约，请换一个时间。', 'start');
   ensure(slotAvailable(stylist, orders, data.date, data.start, data.hours, now), '请选择尚未开始且在搭配师可约范围内的时段。', 'start');
   ensure(CONFIG.malls.some(mall => mall.name === data.mall && mall.area === stylist.area), '请选择服务商圈内的公共商场，不能填写私人住址。', 'mall');
-  const note = plainText(data.note, 'note', '请填写需求说明。');
+  const brief = structuredClone(validateBrief(data.brief));
+  ensure(!Object.hasOwn(data, 'sheet'), '预约时不能填写形象卡片。');
+  const { city, stylistId, date, start, hours, mall, adult } = data;
   return {
-    ...data, note, money, status: '待接单', refund: 0,
+    city, stylistId, date, start, hours, mall, adult, brief, note: invitationNote(brief), money, status: '待接单', refund: 0,
     settlement: allocation(money, 0), reviews: {}, complaints: [],
     createdAt: now, checkedInAt: null, endedAt: null, completedAt: null,
     adjudication: null, timeout: null,
@@ -119,6 +131,7 @@ export function transition(order, action, role, now = 0) {
   ensure(!(order.status === '待接单' && ['accept', 'reject'].includes(action)
     && now - order.createdAt >= 2 * HOUR), '订单已超时，请刷新查看自动取消结果。', 'status');
   ensure(action !== 'cancel' || order.checkedInAt === null, '搭配师已签到，请通过投诉处理。', 'status');
+  if (action === 'end' && order.brief) validateSheet(order.sheet === undefined ? {} : order.sheet, order.brief, true);
   const updated = { ...order, status: next[1] };
   if (['已拒单', '已取消'].includes(updated.status)) {
     updated.refund = order.money.paid;

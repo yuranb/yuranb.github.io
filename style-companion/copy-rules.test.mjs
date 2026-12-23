@@ -32,7 +32,8 @@ test('pending and refunded orders omit reviews, explain next step and secondary 
   const base = {
     ...book({
       city: '广州', stylistId: 's1', date: '2099-01-01', start: 10,
-      hours: 1, mall: '正佳广场', note: '通勤', adult: true,
+      hours: 1, mall: '正佳广场', brief: { occasion: 'commute', services: ['analysis'], gender: '', age: '', height: null, weight: null,
+      size: '', styles: [], goals: [], avoid: '', budget: '', note: '通勤' }, adult: true,
     }, seedStylists[0], [], CONFIG, '2026-01-01', 0),
     id: 'copy-order',
   };

@@ -1,5 +1,5 @@
 import { CONFIG } from './config.mjs';
-import { apply } from './rules.mjs';
+import { apply, newId } from './rules.mjs';
 import { $, esc, yuan, options, option, verification, checkedText, handleForm, liveModeration } from './ui.mjs';
 import { orderCard, bindOrders } from './orders.mjs';
 
@@ -69,7 +69,7 @@ export function application(ctx) {
         ...data, adult: data.adult === 'on', code: data.code === 'on',
         available: [Number(data.from), Number(data.to)],
       });
-      person.id = crypto.randomUUID();
+      person.id = newId();
       ctx.state.stylists.push(person);
       ctx.state.activeStylist = person.id;
       await ctx.save();
