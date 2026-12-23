@@ -77,7 +77,7 @@ export function detail(ctx, id) {
   }
   const date = firstBookableDate(person, ctx.state.orders, ctx.now());
   const reviews = ctx.state.orders.filter(order => order.stylistId === id && order.reviews.customer);
-  const gallery = getStylistGallery(person, index);
+  const gallery = ctx.skin?.photos?.[person.id] || getStylistGallery(person, index);
   const mainImg = gallery[0];
   const secondaryImgs = gallery.slice(1);
   const malls = CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name);
