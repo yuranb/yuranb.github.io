@@ -530,10 +530,14 @@ test('payment shows only when time, occasion, services and consent are all there
   const only = (name, label, clear, restore) => {
     clear();
     assert.deepEqual([main.textContent, page.nodes['#sticky-pay'].textContent], ['还差：' + label, '还差：' + label], name);
+    assert.deepEqual([main.type, page.nodes['#sticky-pay'].type], ['button', 'button'], name);
+    assert.equal(page.nodes['#sticky-pay'].attrs['data-step'], 'pay');
     restore();
     assert.equal(main.textContent, '模拟支付并预约', name);
+    assert.deepEqual([main.type, page.nodes['#sticky-pay'].type], ['submit', 'submit'], name);
   };
   only('note', '写补充说明', () => page.fill('note', ''), () => page.fill('note', '去听音乐会'));
+  only('blank note', '写补充说明', () => page.fill('note', '   '), () => page.fill('note', '去听音乐会'));
   only('services', '选服务', () => page.toggle('outfit'), () => page.toggle('outfit'));
   only('mall', '选商场', () => page.fill('mall', ''), () => page.fill('mall', '太古汇'));
   only('occasion', '选场合', () => page.fill('occasion', ''), () => page.fill('occasion', 'daily'));

@@ -198,7 +198,9 @@ export function detail(ctx, id) {
   // 没填齐就不出现“支付”两个字，点了带去缺的那一项。
   const gap = () => bookingGaps(form, hasValidSlot)[0] || '';
   const syncButtons = () => {
-    mainPay.textContent = payLabel(bookingGaps(form, hasValidSlot));
+    const missing = bookingGaps(form, hasValidSlot);
+    mainPay.textContent = payLabel(missing);
+    mainPay.type = missing.length ? 'button' : 'submit';
     mainPay.disabled = submitting;
     syncSticky();
   };
@@ -557,7 +559,8 @@ export function bindStickyBar(ctx, form, stickyPay, mainPay, gap) {
     const echo = step === 'pay';
     const label = echo ? mainPay.textContent : { plan: '选方案和时间', time: '选时间' }[step];
     if (stickyPay.textContent !== label) stickyPay.textContent = label;
-    stickyPay.type = echo && !gap() ? 'submit' : 'button';
+    stickyPay.type = echo ? mainPay.type : 'button';
+    stickyPay.setAttribute('data-step', step);
     stickyPay.disabled = mainPay.disabled;
     if ((hide || echo) && bar.contains(document.activeElement) && mobile && !mainPay.disabled) mainPay.focus({ preventScroll: true });
     bar.classList.toggle('is-hidden', hide);
