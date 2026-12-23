@@ -192,6 +192,10 @@ test('stylist galleries never borrow from each other or from the home page', () 
 test('hero shows labelled outfit photos and leads straight to the directory', () => {
   const html = renderHeroMarkup(CONFIG);
   assert.equal(imagesIn(html.split('hero-looks')[1]).length, 2);
+  // 手机只下载前面那张：后面那张在窄屏换成内嵌空图，不发请求。
+  const back = html.match(/<picture class="hero-look-back">[\s\S]*?<\/picture>/)[0];
+  assert.match(back, /<source media="\(max-width: 600px\)" srcset="data:image\/gif;base64,/);
+  assert.equal(imagesIn(back).length, 1);
   assert.match(html, /<figcaption>AI 示意图<\/figcaption>/);
   assert.match(html, /class="hero-cta-primary" href="#discover">直接去选人/);
   assert.match(html, /id="silk-canvas"/);
@@ -207,13 +211,17 @@ test('static summary matches the live hero, price and services', () => {
   assert.ok(read('index.html').includes('id="brand">' + CONFIG.brand + '</a>'));
   const main = read('index.html').match(/<main[\s\S]*<\/main>/)[0];
   const hero = renderHeroMarkup(CONFIG);
-  for (const pattern of [/<h1[\s\S]*?<\/h1>/, /<p class="hero-lead">.*?<\/p>/, /<strong class="hero-price-value">.*?<\/strong>/]) {
+  for (const pattern of [/<h1[\s\S]*?<\/h1>/, /<p class="hero-lead">.*?<\/p>/, /<strong class="hero-price-value">.*?<\/strong>/, /<p class="hero-price-note">.*?<\/p>/]) {
     assert.equal(main.match(pattern)[0], hero.match(pattern)[0]);
   }
   const services = main.match(/<ul class="boot-services"[\s\S]*?<\/ul>/)[0];
   assert.deepEqual([...services.matchAll(/<li>(.*?)<\/li>/g)].map(m => m[1]), SERVICES.map(item => item.label));
   assert.match(main, /只在公共商场/);
   assert.match(main, /<noscript>/);
+  // 图和按钮先占好位置，首页至少一屏高，页脚不会先露出来再被顶走。
+  assert.match(main, /class="hero-looks boot-looks"[\s\S]*class="hero-actions boot-actions"/);
+  assert.deepEqual(imagesIn(main), [], '占位里不提前下载图片');
+  assert.match(read('theme.css'), /body\[data-view="home"\] main \{\s*min-height: 100vh/);
 });
 
 // 把 index.html 里的启动脚本单独跑一遍，记下它加载了什么、动了哪些存储。

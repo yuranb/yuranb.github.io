@@ -8,7 +8,14 @@ import { createSilkStage } from './silk.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
 
 // 首页其他位置默认不出现这两套，避免一屏接一屏看到同一张。
-const HERO_PHOTOS = [pickPhoto('newyear', 'm'), pickPhoto('daily', 'f')];
+const BACK_PHOTO = pickPhoto('newyear', 'm');
+const FRONT_PHOTO = pickPhoto('daily', 'f');
+// 手机只放前面那张。光用 CSS 藏起来还是会下载，所以窄屏给后面那张换成 1×1 的空图。
+const EMPTY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
+function heroPhoto(photo, className) {
+  return '<img class="' + className + '" src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt) + '" decoding="async">';
+}
 
 const ANALYSIS_HOURS = PLANS.find(plan => plan.services.includes('analysis')).hours;
 
@@ -56,9 +63,10 @@ export function renderHeroMarkup(config) {
     '</div>',
     '<div class="hero-window-inner">',
     '<p class="hero-eyebrow"><span class="hero-rule" aria-hidden="true"></span>广州 · 商场陪逛 · 从头到脚帮你搭好</p>',
-    '<h1 class="hero-title">不知道<br class="hero-break">穿什么？<br>找人陪你挑。</h1>',
+    '<h1 class="hero-title">不知道<br>穿什么？<br>找人陪你挑。</h1>',
     '<figure class="hero-looks">',
-    HERO_PHOTOS.map(photo => '<img src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt) + '" decoding="async">').join(''),
+    '<picture class="hero-look-back"><source media="(max-width: 600px)" srcset="' + EMPTY_IMAGE + '">' + heroPhoto(BACK_PHOTO, 'hero-look') + '</picture>',
+    heroPhoto(FRONT_PHOTO, 'hero-look hero-look-front'),
     '<figcaption>AI 示意图</figcaption>',
     '</figure>',
     '<div class="hero-copy">',

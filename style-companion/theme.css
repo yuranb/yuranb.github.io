@@ -497,7 +497,7 @@ body[data-view="home"] main {
   aspect-ratio: 520 / 560;
 }
 
-.hero-looks img {
+.hero-look {
   position: absolute;
   width: 62%;
   height: auto;
@@ -506,13 +506,13 @@ body[data-view="home"] main {
   box-shadow: 0 24px 60px rgba(3, 8, 6, 0.55);
 }
 
-.hero-looks img:first-child {
+.hero-look-back .hero-look {
   top: 0;
   right: 0;
   filter: brightness(0.86);
 }
 
-.hero-looks img:nth-child(2) {
+.hero-look-front {
   left: 0;
   bottom: 0;
 }
@@ -526,7 +526,20 @@ body[data-view="home"] main {
   color: var(--ink-on-dark-muted);
 }
 
-/* index.html 里的静态摘要，脚本就绪前显示 */
+/* index.html 里的静态摘要，脚本就绪前显示。图和按钮的位置先留好；
+   首页至少一屏高，页脚就不会先露出来再被顶走。 */
+body[data-view="home"] main {
+  min-height: 100vh;
+}
+
+.boot-actions {
+  min-height: 48px;
+}
+
+.boot-actions .boot-note {
+  margin: 0;
+}
+
 .boot-summary {
   background: radial-gradient(circle at 72% 38%, #163329 0%, #091310 52%, #050a08 100%);
 }
@@ -3341,44 +3354,53 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
     min-height: 470px;
   }
   .hero-window-inner {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) 42vw;
+    column-gap: 12px;
     padding: 20px 16px 24px;
   }
-  .hero-eyebrow,
-  .hero-title,
-  .hero-looks,
-  .hero-copy {
-    grid-area: auto;
+  .hero-eyebrow {
+    grid-area: 1 / 1 / 2 / 3;
   }
+  .hero-copy {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+  /* 左栏宽 58vw − 44px，字号跟着走，“找人陪你挑。”正好占一行 */
   .hero-title {
-    font-size: 36px;
+    grid-area: 2 / 1;
+    align-self: center;
+    margin: 0 0 37px;
+    font-size: min(36px, calc((58vw - 44px) / 5.95));
+    line-height: 1.24;
+    white-space: nowrap;
+  }
+  /* 照片在标题右边，手机只有这一张 */
+  .hero-looks {
+    grid-area: 2 / 2;
+    align-self: start;
+    aspect-ratio: auto;
     margin-bottom: 14px;
   }
-  /* 标题收成两行，两张照片在下面并排铺满，衣服看得清 */
-  .hero-break {
+  .hero-look-back {
     display: none;
   }
-  .hero-looks {
-    aspect-ratio: auto;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 10px;
-    margin-bottom: 14px;
-  }
-  .hero-looks img,
-  .hero-looks img:first-child {
+  .hero-look-front,
+  .boot-photo {
     position: static;
+    display: block;
     width: 100%;
-    aspect-ratio: 6 / 7;
-    object-fit: cover;
-    filter: none;
+    aspect-ratio: 3 / 4;
+  }
+  .boot-photo {
+    background: rgba(243, 245, 244, 0.05);
+  }
+  .boot-looks {
+    padding-bottom: 23px;
   }
   .hero-looks figcaption {
     position: static;
-    grid-column: 1 / -1;
     margin-top: 5px;
     font-size: 11px;
+    line-height: 18px;
     text-align: right;
   }
   .hero-eyebrow {
