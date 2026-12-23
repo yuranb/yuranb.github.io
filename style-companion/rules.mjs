@@ -1,0 +1,201 @@
+import { CONFIG } from './config.mjs';
+import { moderate } from './moderation.mjs';
+import { shanghaiDate, startInstant, nextDate } from './time.mjs';
+export { moderate };
+
+export const HOUR = 3600000;
+export const REFUND_COPY = '搭配师签到前取消，全额退款（演示）';
+export const RESOLVED = ['投诉已裁决·全额退款', '投诉已裁决·部分退款', '投诉已裁决·不退款'];
+export const REPORT_REASONS = ['未按约提供服务', '不当言行', '要求私下交易', '其他服务问题'];
+
+function ensure(ok, message, field) {
+  if (!ok) {
+    const error = new Error(message);
+    error.field = field;
+    throw error;
+  }
+}
+
+function plainText(value, field, requiredMessage) {
+  let text;
+  try {
+    text = moderate(value);
+  } catch (error) {
+    error.field = field;
+    throw error;
+  }
+  ensure(text, requiredMessage, field);
+  return text;
+}
+
+export function parseYuan(value) {
+  const text = String(value).trim();
+  ensure(/^\d{1,7}(?:\.\d{1,2})?$/.test(text), '金额请按元填写，最多两位小数，不支持负数或科学计数法。', 'amount');
+  const [whole, fraction = ''] = text.split('.');
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+  ensure(Number.isSafeInteger(cents), '金额超出有效范围。', 'amount');
+  return cents;
+}
+
+export function price(hours, config) {
+  ensure(Number.isInteger(hours) && hours >= 1 && hours <= 8, '时长须为 1 至 8 个整小时。', 'hours');
+  ensure(Number.isSafeInteger(config.hourlyCents) && Number.isSafeInteger(config.stylistCents)
+    && config.hourlyCents > 0 && config.stylistCents >= 0
+    && config.stylistCents <= config.hourlyCents && config.hourlyCents <= 1000000,
+  '价格及分成必须有效，搭配师所得不得超过客户价。', 'stylist');
+  const paid = hours * config.hourlyCents;
+  const stylist = hours * config.stylistCents;
+  return { paid, stylist, platform: paid - stylist };
+}
+
+export function allocation(money, refund) {
+  ensure(Number.isSafeInteger(refund) && refund >= 0 && refund <= money.paid, '退款金额无效。', 'amount');
+  const remaining = money.paid - refund;
+  // 整数除法向下取整，差额归平台；分成比例始终取下单快照。
+  const stylist = Number(BigInt(remaining) * BigInt(money.stylist) / BigInt(money.paid));
+  return { refund, stylist, platform: remaining - stylist };
+}
+
+export function conflicts(orders, candidate) {
+  return orders.some(order => order.stylistId === candidate.stylistId
+    && order.date === candidate.date && !slotReleased(order)
+    && candidate.start < order.start + order.hours
+    && order.start < candidate.start + candidate.hours);
+}
+
+export function slotReleased(order) {
+  return ['已拒单', '已取消'].includes(order.status)
+    || (RESOLVED.includes(order.status) && order.checkedInAt === null && order.refund === order.money.paid);
+}
+
+export function firstBookableDate(stylist, orders, now, hours = 1) {
+  let date = shanghaiDate(now);
+  while (!Array.from({ length: 11 }, (_, index) => index + 10)
+    .some(start => slotAvailable(stylist, orders, date, start, hours, now))) date = nextDate(date);
+  return date;
+}
+
+export function slotAvailable(stylist, orders, date, start, hours, now = 0) {
+  return Number.isInteger(start) && Number.isInteger(hours) && hours >= 1 && hours <= 8
+    && startInstant(date, start) > now
+    && start >= 10 && start + hours <= 21
+    && start >= stylist.available[0] && start + hours <= stylist.available[1]
+    && !conflicts(orders, { stylistId: stylist.id, date, start, hours });
+}
+
+export function book(data, stylist, orders, config, _legacyToday, now = 0) {
+  ensure(Number.isSafeInteger(now) && now >= 0, '演示时间无效。', 'now');
+  ensure(CONFIG.openCities.includes(data.city) && data.city === stylist.city, '该城市尚未开放预约。', 'city');
+  ensure(stylist.status === 'approved', '搭配师未通过审核或账号已暂停。', 'stylistId');
+  ensure(data.stylistId === stylist.id, '预约搭配师信息不一致。', 'stylistId');
+  ensure(data.adult === true && stylist.adult === true, '双方均须年满 18 岁。', 'adult');
+  ensure(/^\d{4}-\d{2}-\d{2}$/.test(data.date) && !Number.isNaN(Date.parse(data.date))
+    && new Date(data.date).toISOString().slice(0, 10) === data.date && data.date >= shanghaiDate(now),
+  '请选择有效的广州今天或未来日期。', 'date');
+  const money = price(data.hours, config);
+  ensure(!conflicts(orders, data), '该搭配师时段已被预约，请换一个时间。', 'start');
+  ensure(slotAvailable(stylist, orders, data.date, data.start, data.hours, now), '请选择尚未开始且在搭配师可约范围内的时段。', 'start');
+  ensure(CONFIG.malls.some(mall => mall.name === data.mall && mall.area === stylist.area), '请选择服务商圈内的公共商场，不能填写私人住址。', 'mall');
+  const note = plainText(data.note, 'note', '请填写需求说明。');
+  return {
+    ...data, note, money, status: '待接单', refund: 0,
+    settlement: allocation(money, 0), reviews: {}, complaints: [],
+    createdAt: now, checkedInAt: null, endedAt: null, completedAt: null,
+    adjudication: null, timeout: null,
+  };
+}
+
+const transitions = {
+  '待接单': { accept: ['stylist', '已接单'], reject: ['stylist', '已拒单'], cancel: ['customer', '已取消'] },
+  '已接单': { checkin: ['stylist', '服务中'], cancel: ['customer', '已取消'] },
+  '服务中': { end: ['stylist', '待确认'] },
+  '待确认': { confirm: ['customer', '已完成'] },
+};
+
+export function transition(order, action, role, now = 0) {
+  ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
+  const next = transitions[order.status]?.[action];
+  ensure(next && next[0] === role, '非法状态跳转或角色无权操作。', 'status');
+  ensure(!(order.status === '待接单' && ['accept', 'reject'].includes(action)
+    && now - order.createdAt >= 2 * HOUR), '订单已超时，请刷新查看自动取消结果。', 'status');
+  ensure(action !== 'cancel' || order.checkedInAt === null, '搭配师已签到，请通过投诉处理。', 'status');
+  const updated = { ...order, status: next[1] };
+  if (['已拒单', '已取消'].includes(updated.status)) {
+    updated.refund = order.money.paid;
+    updated.settlement = allocation(order.money, updated.refund);
+  }
+  if (action === 'checkin') updated.checkedInAt = now;
+  if (action === 'end') updated.endedAt = now;
+  if (action === 'confirm') updated.completedAt = now;
+  return updated;
+}
+
+export function complain(order, role, category, reason, now) {
+  ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
+  ensure(['customer', 'stylist'].includes(role)
+    && ['已接单', '服务中', '待确认', '已完成'].includes(order.status), '当前订单或角色不能发起投诉。', 'category');
+  ensure(REPORT_REASONS.includes(category), '请选择举报或投诉原因。', 'category');
+  const text = plainText(reason, 'reason', '请填写问题说明。');
+  return {
+    ...order, status: '投诉处理中',
+    complaints: [...order.complaints, { category, reason: text, by: role, at: now }],
+  };
+}
+
+export function adjudicate(order, kind, refund, reason, role, now) {
+  ensure(role === 'admin', '只有管理员可以裁决。', 'kind');
+  ensure(order.status === '投诉处理中' && !order.adjudication, '只能裁决投诉中的订单，不能重复裁决。', 'kind');
+  ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
+  const text = plainText(reason, 'reason', '裁决必须填写理由。');
+  ensure(['full', 'partial', 'none'].includes(kind), '请选择有效裁决。', 'kind');
+  const amount = kind === 'full' ? order.money.paid : kind === 'none' ? 0 : refund;
+  if (kind === 'partial') validatePartialRefund(order.money.paid, amount);
+  return {
+    ...order, status: RESOLVED[{ full: 0, partial: 1, none: 2 }[kind]],
+    refund: amount, settlement: allocation(order.money, amount),
+    adjudication: { kind, reason: text, at: now },
+  };
+}
+
+export function validatePartialRefund(paid, amount) {
+  ensure(Number.isSafeInteger(amount) && amount > 0 && amount < paid, '部分退款须大于 0 且小于实付。', 'amount');
+}
+
+export function expireOrders(orders, now) {
+  ensure(Number.isSafeInteger(now) && now >= 0, '演示时间无效。', 'now');
+  return orders.map(order => {
+    if (order.status === '待接单' && now - order.createdAt >= 2 * HOUR) {
+      return { ...transition(order, 'cancel', 'customer', now), timeout: '待接单满 2 小时自动取消' };
+    }
+    if (order.status === '待确认' && Number.isSafeInteger(order.endedAt) && now - order.endedAt >= 24 * HOUR) {
+      return { ...transition(order, 'confirm', 'customer', now), timeout: '待确认满 24 小时自动完成' };
+    }
+    return order;
+  });
+}
+
+export function recognized(order) {
+  return order.status === '已完成' || RESOLVED.includes(order.status);
+}
+
+export function review(order, role, text, stars) {
+  ensure(order.status === '已完成', '只有已完成订单可以评价。', 'text');
+  ensure(['customer', 'stylist'].includes(role) && !order.reviews[role], '双方各只能评价一次。', 'text');
+  ensure(Number.isInteger(stars) && stars >= 1 && stars <= 5, '评分须为 1 至 5。', 'stars');
+  const content = plainText(text, 'text', '请填写评价。');
+  return { ...order, reviews: { ...order.reviews, [role]: { text: content, stars } } };
+}
+
+export function apply(data) {
+  ensure(data.adult && data.code, '请确认年满 18 岁并同意服务守则。', data.adult ? 'code' : 'adult');
+  ensure(CONFIG.openCities.includes(data.city) && CONFIG.areas.includes(data.area), '请选择已开放城市与服务区域。', CONFIG.openCities.includes(data.city) ? 'area' : 'city');
+  const name = plainText(data.name, 'name', '请填写昵称。');
+  const bio = plainText(data.bio, 'bio', '请填写简介。');
+  const styles = plainText(data.styles, 'styles', '请填写风格。');
+  ensure(name && bio && styles, '请完整填写申请。', !name ? 'name' : !bio ? 'bio' : 'styles');
+  ensure(data.available.every(Number.isInteger) && data.available[0] >= 10 && data.available[1] <= 21 && data.available[0] < data.available[1], '可约时间须在 10:00 至 21:00 内。', 'from');
+  return {
+    ...data, name, bio, styles, status: 'pending', rating: null, sampleReview: '',
+    scene: '日常穿搭', sceneIds: ['commute', 'weekend'], budget: '按需求沟通', suspensionReason: '',
+  };
+}
