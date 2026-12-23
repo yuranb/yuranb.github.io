@@ -116,21 +116,25 @@ export function countStylistsForScene(stylists, sceneId) {
 }
 
 const SWATCH_POOL = [
-  { key: 'tailor', src: './assets/swatch-tailor.webp', alt: '精纺西装外套与木桌质感风格示意', tone: 'dark' },
-  { key: 'linen', src: './assets/swatch-linen.webp', alt: '天然米白亚麻织物肌理风格示意', tone: 'light' },
-  { key: 'retro', src: './assets/swatch-retro.webp', alt: '灰黑层次外套与木柜陈列风格示意', tone: 'mid' },
+  { key: 'tailor', src: './assets/swatch-tailor.webp', alt: '精纺西装外套与木桌剪裁细节风格示意', tone: 'dark' },
+  { key: 'casual', src: './assets/swatch-casual.webp', alt: '柔和中性色卫衣悬挂于植绒衣架风格示意', tone: 'light' },
+  { key: 'retro', src: './assets/swatch-retro.webp', alt: '灰黑与大地色外套层次悬挂陈列风格示意', tone: 'mid' },
   { key: 'atelier', src: './assets/swatch-atelier.webp', alt: '中性色极简服装陈列架风格示意', tone: 'light' },
+  { key: 'knit', src: './assets/swatch-knit.webp', alt: '米白麻花针织开衫与灰绿色毛衣叠放风格示意', tone: 'mid' },
+  { key: 'earth', src: './assets/swatch-earth.webp', alt: '姜黄、象牙白与驼色三件坑条毛衣袖口风格示意', tone: 'mid' },
+  { key: 'shirt', src: './assets/swatch-shirt.webp', alt: '米白色亚麻衬衫整齐挂于木质衣架风格示意', tone: 'light' },
+  { key: 'denim', src: './assets/swatch-denim.webp', alt: '浅蓝水洗羊羔绒领牛仔外套悬挂静物风格示意', tone: 'light' },
 ];
 
 const STYLIST_SWATCH_MAP = {
   s1: 'tailor',
-  s2: 'linen',
+  s2: 'casual',
   s3: 'retro',
   s4: 'atelier',
-  s5: 'linen',
-  s6: 'retro',
-  s7: 'tailor',
-  s8: 'atelier',
+  s5: 'knit',
+  s6: 'earth',
+  s7: 'shirt',
+  s8: 'denim',
 };
 
 export function getStylistVisual(person, index = 0) {

@@ -1,5 +1,5 @@
 // 原生 WebGL2 / WebGL1 实时丝绸渲染器：无第三方依赖、无外部 CDN。
-// 物理感重磅桑蚕丝斜向悬垂褶皱、宽柔各向异性缎面光泽、深邃影谷与阻尼指针交互。
+// 同向流动的重磅桑蚕丝悬垂阔褶、宽柔各向异性缎面光泽、无划痕/无孤立亮斑与阻尼交互。
 
 const VERTEX_SHADER = `
 attribute vec2 aPosition;
@@ -28,43 +28,36 @@ mat2 rot(float a) {
   return mat2(c, -s, s, c);
 }
 
-float drapeProfile(float x) {
-  // 紧致拱脊 + 宽柔深谷，还原重磅真丝垂坠时的雕塑感折面
-  float s = sin(x);
-  return s + 0.34 * sin(2.0 * x - 0.95) + 0.11 * sin(3.0 * x - 1.55);
+// 宽润连续的悬垂正弦profile：形成饱满圆滑的绸面拱峰与宽谷，不产生尖脊
+float drapeWave(float x) {
+  return sin(x) + 0.22 * sin(2.0 * x - 0.72);
 }
 
 float silkHeight(vec2 p) {
-  float t = uTime * 0.24;
-  p.y -= uScroll * 0.12;
+  float t = uTime * 0.22;
+  p.y -= uScroll * 0.10;
 
-  // 有机流体域扭曲：让褶皱自然弯转交汇
-  vec2 warp = vec2(
-    sin(p.y * 1.25 + p.x * 0.42 - t * 0.40) * 0.26 + cos(p.y * 0.68 - t * 0.24) * 0.16,
-    cos(p.x * 0.92 - p.y * 0.56 + t * 0.34) * 0.22 + sin(p.x * 1.55 + t * 0.20) * 0.10
-  );
-  vec2 q = p + warp;
+  // 同向斜向坐标：所有褶皱沿着一条主流动方向舒展，消除正交交叉导致的孤立亮斑/鼓包
+  vec2 d = rot(-0.52) * p;
 
-  // 主斜向雕塑大褶皱（4–5 道清晰流畅的 S 型绸峰）
-  vec2 a = rot(-0.62) * q;
-  float h = 0.72 * drapeProfile(a.x * 3.15 + sin(a.y * 1.05 + t * 0.30) * 0.42 + t * 0.26);
+  // 温和的有机 S 形弯曲：让整匹真丝像垂挂在微风中的大幅帷幕一样自然摇曳
+  float bend = sin(d.y * 0.95 - t * 0.36) * 0.42
+             + cos(d.y * 0.48 + t * 0.22) * 0.28;
+  float phase = d.x * 2.55 + bend + t * 0.24;
 
-  // 次级交叉折痕：强化立体起伏与折角
-  vec2 b = rot(0.36) * (q + vec2(0.38, -0.14));
-  h += 0.36 * drapeProfile(b.x * 4.45 + cos(b.y * 1.32 - t * 0.28) * 0.36 - t * 0.22 + 1.05);
+  // 主阔褶 + 同向宽幅谐波 + 柔和的斜向次级折纹（夹角很小，确保高光沿褶皱连续延展）
+  float h = 0.62 * drapeWave(phase);
+  h += 0.24 * drapeWave(d.x * 4.35 + bend * 1.18 - t * 0.19 + 1.15);
+  h += 0.09 * sin((d.x * 1.0 + d.y * 0.18) * 6.2 + bend * 0.8 + t * 0.30);
 
-  // 细柔绸面涟漪
-  vec2 c = rot(-1.02) * q;
-  h += 0.13 * sin(c.x * 7.2 + sin(c.y * 2.4 + t * 0.46) * 0.48 - t * 0.35);
+  // 轻柔的指针/触摸流动推移（宽半径平滑高斯，绝不制造局部硬亮斑）
+  vec2 diff = p - uPointer;
+  float r2 = dot(diff, diff);
+  h += exp(-r2 * 1.65) * 0.10;
 
-  // 指针悬停轻推丝绸的平滑凹陷/隆起
-  vec2 d = p - uPointer;
-  float r2 = dot(d, d);
-  h += exp(-r2 * 2.6) * (0.14 + 0.03 * sin(sqrt(r2 + 0.01) * 9.0 - uTime * 1.2));
-
-  // 右侧起伏立体饱满，左侧维持安静柔暗影谷承载文字
-  float mask = mix(0.62, 1.22, smoothstep(-0.98, 0.72, p.x + p.y * 0.22));
-  return h * mask;
+  // 右侧起伏饱满承接光影，左侧舒缓压暗保证标题高对比度
+  float weight = mix(0.62, 1.12, smoothstep(-0.98, 0.78, p.x + p.y * 0.16));
+  return h * weight;
 }
 
 float hash21(vec2 p) {
@@ -73,8 +66,8 @@ float hash21(vec2 p) {
   return fract(p.x * p.y);
 }
 
-// 宽柔丝缎各向异性高光：平滑缎面高光带，无刺眼白线
-float silkSpecular(vec3 N, vec3 V, vec3 L, vec3 T, vec3 B, float ax, float ay) {
+// 宽柔丝缎各向异性高光：沿褶皱方向延展为柔和丝带光泽，平滑压缩避免刺眼白线
+float softAnisoSheen(vec3 N, vec3 V, vec3 L, vec3 T, vec3 B, float ax, float ay) {
   float ndl = max(dot(N, L), 0.0);
   float ndv = max(dot(N, V), 0.001);
   if (ndl <= 0.001) return 0.0;
@@ -83,9 +76,8 @@ float silkSpecular(vec3 N, vec3 V, vec3 L, vec3 T, vec3 B, float ax, float ay) {
   float ht = dot(H, T) / ax;
   float hb = dot(H, B) / ay;
   float expo = -(ht * ht + hb * hb) / (ndh * ndh);
-  float raw = exp(expo) / max(4.0 * PI * ax * ay * sqrt(ndl * ndv), 0.002);
-  // 柔和肩部压缩，还原真实胶片里的缎面高光滚落
-  return raw / (1.0 + raw * 0.55);
+  float raw = exp(expo) / max(4.0 * PI * ax * ay * sqrt(ndl * ndv), 0.004);
+  return raw / (1.0 + raw * 0.85);
 }
 
 vec3 acesFilm(vec3 x) {
@@ -99,106 +91,96 @@ vec3 acesFilm(vec3 x) {
 
 void main() {
   float aspect = uResolution.x / max(uResolution.y, 1.0);
-  vec2 centered = (vUv - 0.5) * vec2(aspect, 1.0) * 1.42;
+  vec2 centered = (vUv - 0.5) * vec2(aspect, 1.0) * 1.40;
 
-  // 前向差分（仅 3 次采样即可获得超光滑法线，帧率接近翻倍）
-  float eps = 0.0065;
+  // 前向差分求解超顺滑宏观褶皱法线
+  float eps = 0.008;
   float hC = silkHeight(centered);
   float hR = silkHeight(centered + vec2(eps, 0.0));
   float hU = silkHeight(centered + vec2(0.0, eps));
 
   float dx = (hR - hC) / eps;
   float dy = (hU - hC) / eps;
-  // 清晰雕塑级法线立体感：形成利落流畅的丝绸折面转折
-  vec3 N = normalize(vec3(-dx * 0.88, -dy * 0.88, 1.0));
+  // 温和雕塑法线：折面浑圆丝滑，拒绝锐利划痕感
+  vec3 N = normalize(vec3(-dx * 0.52, -dy * 0.52, 1.0));
 
-  // 随大褶皱方向连续流转的丝线切线（零摩尔纹高频网格）
-  vec3 flowAxis = normalize(vec3(0.84, -0.54, 0.0));
-  vec3 T = normalize(flowAxis - N * dot(flowAxis, N));
+  // 经纬切线严格跟随主褶皱走向（沿脊拉伸高光为宽阔连贯的绸缎光带）
+  vec3 foldFlow = normalize(vec3(0.50, 0.86, 0.0));
+  vec3 T = normalize(foldFlow - N * dot(foldFlow, N));
   vec3 B = normalize(cross(N, T));
 
-  // 细腻丝缎微斜纹呼吸感（低频柔顺，绝不出现网格摩尔点）
-  float fiberGrain = sin((centered.x * 0.85 + centered.y * 0.55 + hC * 0.42) * 58.0) * 0.5 + 0.5;
-  float subtleSheenVar = mix(0.955, 1.045, fiberGrain);
+  // 极柔和的丝缎微纤维明暗呼吸
+  float weave = sin((centered.x * 0.5 + centered.y * 0.86 + hC * 0.25) * 44.0) * 0.5 + 0.5;
+  float sheenMod = mix(0.97, 1.03, weave);
 
-  vec3 V = normalize(vec3(-centered.x * 0.12, -centered.y * 0.10, 1.0));
+  vec3 V = normalize(vec3(-centered.x * 0.08, -centered.y * 0.08, 1.0));
 
-  // 缓慢扫过的橱窗主暖射灯（从右上斜照向中右方）
-  float sweep = uTime * 0.20;
-  vec3 keyPos = vec3(
-    0.85 + 0.34 * sin(sweep) + uPointer.x * 0.26,
-    0.72 + 0.24 * cos(sweep * 0.65) + uPointer.y * 0.18,
-    0.96
-  );
-  vec3 Lkey = normalize(keyPos - vec3(centered * 0.32, hC * 0.22));
-  // 左侧冷孔雀绿环境补光，勾勒暗部褶皱轮廓
-  vec3 Lfill = normalize(vec3(-0.85, 0.32, 0.62));
-  // 上缘微暖掠射逆光
-  vec3 Lrim = normalize(vec3(0.18, 0.92, 0.34));
+  // 橱窗平行柔光（宽广面光感，不会制造孤立圆点亮斑）
+  float sweep = uTime * 0.18;
+  vec3 Lkey = normalize(vec3(
+    0.66 + 0.18 * sin(sweep) + uPointer.x * 0.12,
+    0.46 + 0.14 * cos(sweep * 0.72) + uPointer.y * 0.10,
+    0.78
+  ));
+  vec3 Lfill = normalize(vec3(-0.72, 0.26, 0.68));
 
-  // 单步柔和自阴影（沿着主光方向探测前方是否被更高的丝绸褶脊遮挡）
-  vec2 lightDir2d = normalize(keyPos.xy - centered * 0.25 + 0.0001);
-  float hOcc = silkHeight(centered + lightDir2d * 0.13);
-  float selfShadow = exp(-max(hOcc - hC - 0.015, 0.0) * 2.25);
+  // 单步柔和自阴影（仅微弱压深背光谷底）
+  float hOcc = silkHeight(centered + Lkey.xy * 0.14);
+  float selfShadow = mix(0.45, 1.0, exp(-max(hOcc - hC - 0.03, 0.0) * 1.45));
 
-  // 褶皱谷底 AO：宽谷深如天鹅绒，峰顶通透如墨绿翡翠缎
-  float ridgeAO = smoothstep(-0.92, 0.72, hC);
-  float valleyDepth = mix(0.08, 1.0, ridgeAO * ridgeAO * 0.80 + ridgeAO * 0.20);
+  // 谷底 AO：深墨绿天鹅绒宽谷过渡到通透孔雀墨绿阔峰
+  float ridge = smoothstep(-0.92, 0.82, hC);
+  float ao = mix(0.18, 1.0, ridge * ridge * 0.62 + ridge * 0.38);
 
-  // 真实深墨绿桑蚕丝色盘（对标高奢深松石墨绿真丝）
-  vec3 cTrough = vec3(0.003, 0.012, 0.010);
-  vec3 cMid = vec3(0.016, 0.078, 0.066);
-  vec3 cHighlightTint = vec3(0.28, 0.50, 0.43);
-  vec3 baseColor = mix(cTrough, cMid, valleyDepth) * subtleSheenVar;
+  vec3 cTrough = vec3(0.004, 0.014, 0.012);
+  vec3 cMid = vec3(0.016, 0.072, 0.060);
+  vec3 cSilkTint = vec3(0.24, 0.44, 0.38);
+  vec3 baseColor = mix(cTrough, cMid, ao) * sheenMod;
 
-  // 包裹式丝绸漫反射
-  float wrapKey = pow(max((dot(N, Lkey) + 0.28) / 1.28, 0.0), 1.48);
-  float wrapFill = max((dot(N, Lfill) + 0.18) / 1.18, 0.0);
+  // 包裹式漫反射
+  float diffKey = pow(max((dot(N, Lkey) + 0.40) / 1.40, 0.0), 1.32);
+  float diffFill = max((dot(N, Lfill) + 0.26) / 1.26, 0.0);
 
-  // 双层各向异性缎面高光：清晰的丝缎光泽脊 + 宽柔翡翠过渡晕
-  float sheenBroad = silkSpecular(N, V, Lkey, T, B, 0.18, 0.46);
-  float sheenEdge = silkSpecular(N, V, Lkey, T, B, 0.09, 0.26);
-  float sheenFill = silkSpecular(N, V, Lfill, T, B, 0.28, 0.60);
-  float sheenRim = silkSpecular(N, V, Lrim, T, B, 0.22, 0.50);
+  // 宽柔双层丝缎光泽：无刺眼窄白线
+  float sheenWide = softAnisoSheen(N, V, Lkey, T, B, 0.30, 0.72);
+  float sheenSilk = softAnisoSheen(N, V, Lkey, T, B, 0.22, 0.52);
+  float sheenFill = softAnisoSheen(N, V, Lfill, T, B, 0.38, 0.78);
 
-  // Fresnel 丝绒掠射反光（赋予褶脊珍珠般的雕塑边缘）
+  // Fresnel 柔滑掠射光
   float ndv = max(dot(N, V), 0.0);
-  float fresnel = pow(1.0 - ndv, 2.5) * (0.28 + 0.72 * ridgeAO);
+  float fresnel = pow(1.0 - ndv, 3.0) * (0.28 + 0.72 * ridge);
 
-  // 橱窗光束：右侧明亮、左上压暗保护冷白标题阅读对比度（>12:1）
-  float spotDist = length(centered - vec2(0.56 + 0.18 * sin(sweep * 0.7), 0.08));
-  float spot = mix(0.28, 1.48, exp(-spotDist * spotDist * 0.56));
-  float readMask = mix(0.32, 1.0, smoothstep(-1.18, 0.18, centered.x + centered.y * 0.08));
+  // 整体右侧宽幅柔光梯度（亮部稳定留在右侧，左上标题区保持深邃高对比）
+  float rightGlow = mix(0.28, 1.28, smoothstep(-0.85, 0.78, centered.x + centered.y * 0.12));
+  float readMask = mix(0.32, 1.0, smoothstep(-1.12, 0.24, centered.x + centered.y * 0.08));
 
-  vec3 keyColor = vec3(0.97, 0.90, 0.78);       // 暖白香槟光
-  vec3 champagne = vec3(0.86, 0.74, 0.52);      // 克制的古铜缎面反射
-  vec3 emeraldRim = vec3(0.30, 0.62, 0.54);     // 冷翠轮廓反光
+  vec3 keyLight = vec3(0.95, 0.89, 0.78);    // 暖白橱窗面光
+  vec3 champagne = vec3(0.84, 0.72, 0.52);   // 温润香槟丝缎反光
+  vec3 rimCool = vec3(0.26, 0.52, 0.46);     // 冷翠暗部反光
 
-  vec3 col = baseColor * (0.28 + 0.72 * valleyDepth);
-  col += baseColor * keyColor * wrapKey * selfShadow * spot * 1.62;
-  col += baseColor * emeraldRim * wrapFill * valleyDepth * 0.72;
+  vec3 col = baseColor * (0.28 + 0.72 * ao);
+  col += baseColor * keyLight * diffKey * selfShadow * rightGlow * 1.42;
+  col += baseColor * rimCool * diffFill * ao * 0.62;
 
-  // 翡翠—香槟各向异性光泽层
-  col += mix(cHighlightTint, champagne, 0.24) * sheenBroad * selfShadow * spot * 0.34;
-  col += mix(cHighlightTint, keyColor, 0.45) * sheenEdge * selfShadow * spot * 0.20;
-  col += emeraldRim * sheenFill * valleyDepth * 0.16;
-  col += mix(emeraldRim, keyColor, 0.35) * sheenRim * valleyDepth * 0.15;
-  col += mix(cHighlightTint, champagne, 0.20) * fresnel * 0.28;
+  // 宽柔沿褶流动的翡翠—香槟光泽
+  col += mix(cSilkTint, champagne, 0.24) * sheenWide * selfShadow * rightGlow * 0.34;
+  col += mix(cSilkTint, keyLight, 0.34) * sheenSilk * selfShadow * rightGlow * 0.16;
+  col += rimCool * sheenFill * ao * 0.14;
+  col += mix(cSilkTint, champagne, 0.18) * fresnel * rightGlow * 0.18;
 
-  // 保护标题区暗部层次（仍然隐约看见柔滑暗纹，绝不死黑）
+  // 标题区暗部柔和遮罩
   col *= readMask;
 
-  // 边缘自然沉入橱窗暗框
-  float vigX = 1.0 - smoothstep(0.68, 1.92, abs(centered.x));
-  float vigY = mix(0.70, 1.0, smoothstep(-0.88, -0.10, centered.y));
-  col *= mix(0.62, 1.0, vigX) * vigY;
+  // 上下左右自然沉入深色橱窗边
+  float vigX = 1.0 - smoothstep(0.76, 1.98, abs(centered.x));
+  float vigY = mix(0.74, 1.0, smoothstep(-0.88, -0.08, centered.y));
+  col *= mix(0.66, 1.0, vigX) * vigY;
 
-  // 电影感色调映射与伽马
-  col = acesFilm(col * 1.38);
+  col = acesFilm(col * 1.36);
   col = pow(col, vec3(1.0 / 2.2));
 
-  // 微弱抖动去除 8-bit 暗部色带
-  float dither = (hash21(gl_FragCoord.xy + fract(uTime) * 13.0) - 0.5) / 255.0;
+  // 微弱抖动消除暗部色带
+  float dither = (hash21(gl_FragCoord.xy + fract(uTime) * 11.0) - 0.5) / 255.0;
   col = clamp(col + dither, 0.0, 1.0);
 
   gl_FragColor = vec4(col, 1.0);
@@ -348,14 +330,13 @@ export function createSilkStage(canvas, options = {}) {
   let visible = true;
   let tabActive = !document.hidden;
   let lastTimestamp = 0;
-  let elapsed = 2.15;
+  let elapsed = 1.9;
   let fpsFrames = 0;
   let fpsElapsed = 0;
 
-  // 阻尼指针与滚动状态
-  let targetX = 0.08;
+  let targetX = 0.12;
   let targetY = 0.04;
-  let currentX = 0.08;
+  let currentX = 0.12;
   let currentY = 0.04;
   let targetScroll = 0;
   let currentScroll = 0;
@@ -391,9 +372,7 @@ export function createSilkStage(canvas, options = {}) {
     const rect = host.getBoundingClientRect();
     const cssWidth = Math.max(1, Math.round(rect.width || window.innerWidth));
     const cssHeight = Math.max(1, Math.round(rect.height || 560));
-    // 柔顺丝绸渐变在 1.0–1.25x 逻辑像素下视觉已极其丝滑，并保证高刷 60fps
-    const maxDpr = cssWidth < 768 ? 1.25 : 1.25;
-    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     const width = Math.max(1, Math.round(cssWidth * dpr));
     const height = Math.max(1, Math.round(cssHeight * dpr));
     if (canvas.width !== width || canvas.height !== height) {
@@ -462,8 +441,8 @@ export function createSilkStage(canvas, options = {}) {
     if (destroyed || contextLost || !visible || !tabActive) return;
     if (stats.reducedMotion) {
       stopLoop();
-      elapsed = 2.15;
-      currentX = 0.08;
+      elapsed = 1.9;
+      currentX = 0.12;
       currentY = 0.04;
       currentScroll = 0;
       drawFrame();
@@ -506,7 +485,7 @@ export function createSilkStage(canvas, options = {}) {
   };
 
   const onPointerLeave = () => {
-    targetX = 0.08;
+    targetX = 0.12;
     targetY = 0.04;
   };
 
@@ -532,7 +511,7 @@ export function createSilkStage(canvas, options = {}) {
     stats.reducedMotion = Boolean(event.matches);
     if (stats.reducedMotion) {
       stopLoop();
-      elapsed = 2.15;
+      elapsed = 1.9;
       drawFrame();
       publishStats();
     } else {

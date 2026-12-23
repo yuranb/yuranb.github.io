@@ -378,10 +378,10 @@ body[data-view="home"] main {
   max-width: 1240px;
   margin: 0 auto;
   padding: clamp(56px, 8vh, 88px) 24px clamp(44px, 6vh, 64px);
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
-  align-items: end;
-  gap: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
 }
 
 .hero-copy {
@@ -481,23 +481,6 @@ body[data-view="home"] main {
   font-size: 12px;
   letter-spacing: 0.05em;
   color: var(--ink-on-dark-muted);
-}
-
-.hero-caption {
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: rgba(243, 245, 244, 0.68);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  padding-bottom: 4px;
-}
-
-.hero-caption-line {
-  width: 28px;
-  height: 1px;
-  background: rgba(243, 245, 244, 0.36);
 }
 
 /* ===================================================
@@ -1504,6 +1487,7 @@ textarea:focus {
 .invitation-grid dd span {
   display: block;
   margin-top: 3px;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 400;
   color: var(--ink-secondary);
@@ -1582,14 +1566,6 @@ footer .quiet {
 }
 
 @media (max-width: 820px) {
-  .hero-window-inner {
-    grid-template-columns: 1fr;
-    align-items: center;
-  }
-  .hero-caption {
-    justify-self: start;
-    padding-top: 4px;
-  }
   .look-spread {
     grid-template-columns: 1fr;
     gap: 28px;

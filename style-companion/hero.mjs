@@ -1,7 +1,32 @@
 // 首页“夜晚的精品店橱窗”首屏模块：实时丝绸背景与杂志感标题排版。
+import { CONFIG } from './config.mjs';
+import { REFUND_COPY } from './rules.mjs';
+import { loadState, STORAGE_KEY } from './store.mjs';
+import { esc, yuan } from './ui.mjs';
 import { createSilkStage } from './silk.mjs';
 
-export function renderHeroMarkup() {
+function resolveHourlyCents(config) {
+  if (Number.isSafeInteger(config?.hourlyCents) && config.hourlyCents > 0) {
+    return config.hourlyCents;
+  }
+  try {
+    const saved = loadState(localStorage.getItem(STORAGE_KEY));
+    if (Number.isSafeInteger(saved?.config?.hourlyCents) && saved.config.hourlyCents > 0) {
+      return saved.config.hourlyCents;
+    }
+  } catch {
+    // 忽略不可用存储，回退默认配置
+  }
+  return CONFIG.hourlyCents;
+}
+
+function formatHourlyLabel(cents) {
+  return cents % 100 === 0 ? '¥' + (cents / 100) : yuan(cents);
+}
+
+export function renderHeroMarkup(config) {
+  const hourly = resolveHourlyCents(config);
+  const priceText = formatHourlyLabel(hourly);
   return [
     '<section id="hero-stage" class="hero-window" aria-label="搭伴首屏橱窗">',
     '<div class="hero-silk-media" aria-hidden="true">',
@@ -18,17 +43,12 @@ export function renderHeroMarkup() {
     '<a class="hero-cta-primary" href="#lookbook">先看场景造型 <span aria-hidden="true">↓</span></a>',
     '<a class="hero-cta-secondary" href="#discover">直接筛选搭配师</a>',
     '</div>',
-    '<ul class="hero-notes" aria-label="演示说明">',
-    '<li>实名状态：演示，未核验</li>',
-    '<li>价格提前确认</li>',
-    '<li>本地订单记录</li>',
+    '<ul class="hero-notes" aria-label="服务要点">',
+    '<li>' + esc(priceText) + '/小时，价格提前确认</li>',
+    '<li>' + esc(REFUND_COPY) + '</li>',
+    '<li>只在公共商场见面</li>',
     '</ul>',
     '</div>',
-    '<aside class="hero-caption" aria-hidden="true">',
-    '<span class="hero-caption-code">夜色橱窗 · 广州</span>',
-    '<span class="hero-caption-line"></span>',
-    '<span class="hero-caption-text">垂感丝绸光影 · 实时渲染</span>',
-    '</aside>',
     '</div>',
     '</section>',
   ].join('');
