@@ -69,7 +69,7 @@ export function application(ctx) {
     '<label>可约结束<select name="to">' + options(Array.from({ length: 11 }, (_, index) => index + 11)) + '</select></label>',
     '<label>服务语言<select name="languages">' + options(['粤语 / 普通话', '普通话', '粤语']) + '</select></label>',
     '<label class="full">简介<textarea name="bio" required maxlength="500"></textarea></label>',
-    '<p class="full subtle">实名状态：演示，未核验。学生认证状态：演示，未核验。无需证件、身份证号或真实个人资料。</p>',
+    '<p class="full subtle">示例人物，未做实名核验。无需证件、身份证号或真实个人资料。</p>',
     '<label class="full"><input type="checkbox" name="adult" required>我已年满 18 岁</label>',
     '<label class="full"><input type="checkbox" name="code" required>同意服务守则：仅限公共商场、10:00–21:00，禁止色情、变相交易和交换联系方式</label>',
     '<button>提交演示申请</button></form></div></div>',

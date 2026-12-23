@@ -88,7 +88,10 @@ test('a finished order points to complaints instead of cancelling, and the compl
     assert.doesNotMatch(html, /签到前取消|签到后只能/);
   }
   for (const html of views(done).slice(1)) assert.match(html, /class="complaint/);
-  for (const html of views({ ...done, status: '服务中', endedAt: null, completedAt: null })) assert.match(html, /签到前取消，全额退款/);
+  for (const html of views({ ...done, status: '服务中', endedAt: null, completedAt: null })) {
+    assert.match(html, /已经签到，不能取消了/);
+    assert.doesNotMatch(html, /签到前取消/);
+  }
 });
 
 test('an order without a meeting point still works and both sides see the same place', () => {

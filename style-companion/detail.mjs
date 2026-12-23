@@ -1,4 +1,4 @@
-import { PLANS, PLAN_NOTE, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, PROFILE_COPY, planFor, planTitle } from './service-content.mjs';
+import { PLANS, PLAN_NOTE, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, PROFILE_COPY, givesTwoLooks, planFor, planTitle } from './service-content.mjs';
 import { readBrief, briefNeeds } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { isBlank } from './moderation.mjs';
@@ -220,6 +220,9 @@ export function detail(ctx, id) {
     syncButtons();
     const range = selected ? selected.value + ':00–' + (Number(selected.value) + duration) + ':00' : '';
     const services = checkedServices(form);
+    const analysisNote = $('#analysis-note');
+    analysisNote.hidden = !services.includes('analysis') || givesTwoLooks(duration, services);
+    analysisNote.style.display = analysisNote.hidden ? 'none' : '';
     const { amount, durationLabel } = bookingTotal(duration, services, ctx.state.config);
     syncPlan(form, duration, services, amount);
     rememberChoice(form);
@@ -600,7 +603,7 @@ function profileMarkup() {
     '<section class="profile-form full"><h3>' + esc(PROFILE_COPY.title) + '</h3>',
     '<p>' + esc(PROFILE_COPY.lead) + '</p><p>' + esc(PROFILE_COPY.privacy) + '</p>',
     select('occasion', '场合 *', OCCASIONS, true), choices('services', '想做什么 *', SERVICES),
-    '<p class="field-hint">选形象分析时，满 3 小时并选了服装搭配，才会给颜色、版型和第二套。</p>',
+    '<p class="field-hint" id="analysis-note" hidden style="display:none">约满 3 小时并选上服装搭配，才有颜色、版型建议和第二套。</p>',
     '<div class="profile-pair">' + select('gender', '性别', GENDERS) + select('budget', '买衣服的预算', GOODS_BUDGETS) + '</div>',
     '<details class="profile-more" id="more"><summary><span>' + esc(PROFILE_COPY.more) + '</span><small id="more-note" aria-live="polite"></small></summary>',
     '<div class="profile-pair">' + select('age', '年龄段', AGE_RANGES),

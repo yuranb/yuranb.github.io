@@ -612,7 +612,7 @@ test('collapsed filter button shows how many filters are on', () => {
 });
 
 test('hero says image analysis needs its own hours, service list has no empty tab stops', () => {
-  assert.match(renderHeroMarkup(CONFIG), /全面形象分析建议 3 小时/);
+  assert.match(renderHeroMarkup(CONFIG), /只挑一两件，约 1 小时。全面形象分析约 3 小时。/);
   const html = renderServiceOverviewMarkup(CONFIG);
   assert.doesNotMatch(html, /一次配齐|悬停/);
   assert.doesNotMatch(html, /service-row[^>]*tabindex/);

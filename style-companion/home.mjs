@@ -284,7 +284,7 @@ export function home(ctx) {
     '<label>可约时间<select name="time">' + option('', '不限时段') + option('10', '10:00 开始') + option('14', '14:00 开始') + option('19', '19:00 开始') + '</select></label>',
     '</form>',
     '<div id="active-scene-bar" class="active-scene-bar" aria-live="polite"></div>',
-    '<p class="directory-verify-note">人物和评价都是虚构示例，配图不是本人照片。实名和学生认证只是「演示，未核验」。</p>',
+    '<p class="directory-verify-note">人物都是虚构示例，未做实名核验。配图是 AI 示意图。</p>',
     '<div id="results" class="grid"></div>',
     '</section>',
     '<section class="trust">',

@@ -41,7 +41,7 @@ export function orderCard(ctx, order) {
       : order.brief ? renderBrief(order, ctx.role) : '<p>' + esc(order.note) + '</p>',
     delivers ? sheetForm(order, person) : '',
     ctx.role === 'admin' ? '<p class="subtle">下单快照：客户 ' + yuan(order.money.paid) + ' / 搭配师 ' + yuan(order.money.stylist) + ' / 平台 ' + yuan(order.money.platform) + '</p>' : '',
-    '<div class="money"><span>已付（模拟）<b>' + yuan(order.money.paid) + '</b></span>',
+    '<div class="money"><span>' + (ctx.role === 'customer' ? '已付（模拟）' : '客户已付（模拟）') + '<b>' + yuan(order.money.paid) + '</b></span>',
     '<span>退款<b>' + yuan(order.settlement.refund) + '</b></span>',
     ctx.role !== 'customer' ? '<span>' + (ctx.role === 'stylist' ? '我的到手金额' : '搭配师结算') + '<b>' + yuan(order.settlement.stylist) + '</b></span>' : '',
     ctx.role === 'admin' ? '<span>平台' + (recognized(order) ? '收入' : '预计结算') + '<b>' + yuan(order.settlement.platform) + '</b></span>' : '',
@@ -49,7 +49,7 @@ export function orderCard(ctx, order) {
     order.refund ? '<p class="warning">已模拟退款 ' + yuan(order.refund) + (order.refund === order.money.paid ? '（全额）' : '（部分）') + '</p>' : '',
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
-    '<p class="subtle">' + orderRule(order.status) + (canComplain && order.status !== '已完成' ? '签到后不能取消，有问题在这里投诉。' : '') + '</p>',
+    '<p class="subtle">' + orderRule(order.status, ctx.role) + '</p>',
     order.status === '待接单' && ctx.role === 'customer' ? '<p>等搭配师接单。演示时，把“体验角色”切到“搭配师”，再点“接单”。</p>' : '',
     delivers ? '<p class="deliver-note">暂存的卡片只有你能看到。结束后，客户就能看到。</p>' : '',
     '<div class="actions">' + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '') + ' data-action="' + action + '">'
@@ -60,7 +60,7 @@ export function orderCard(ctx, order) {
   }
   if (ctx.role !== 'admin') {
     if (!['待接单', '已取消', '已拒单'].includes(order.status)) {
-      html.push('<details class="review-details"><summary>评价（本地演示）' + (ctx.role === 'customer' ? '搭配师' : '客户') + ' / 查看评价</summary>');
+      html.push('<details class="review-details"><summary>评价' + (ctx.role === 'customer' ? '搭配师' : '客户') + ' / 查看评价（本地演示）</summary>');
       if (order.reviews[ctx.role]) {
         html.push('<p>已评价（本地演示）：' + order.reviews[ctx.role].stars + ' 星 · ' + esc(order.reviews[ctx.role].text) + '</p>');
       } else {

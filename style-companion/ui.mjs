@@ -11,7 +11,7 @@ export const option = (value, label = value) => '<option value="' + esc(value) +
 export const options = values => values.map(value => option(value)).join('');
 export const meetingRows = rows => '<dl>' + rows.map(([label, text]) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(text) + '</dd></div>').join('') + '</dl>';
 export const times = Array.from({ length: 11 }, (_, index) => index + 10);
-export const verification = '<p class="subtle">演示人物，未做实名核验</p>';
+export const verification = '<p class="subtle">示例人物，未做实名核验</p>';
 export const boundary = '只在公共商场见面，不推销、不代付，买不买由你';
 export const mallDisclaimer = '商场只是见面地点，和平台没有合作。';
 

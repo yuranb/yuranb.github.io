@@ -392,7 +392,7 @@ export function renderInvitationCard(order, person, malls = []) {
     '<h1 class="invitation-title">' + esc(info.title) + '</h1>',
     '<p class="invitation-sub">' + esc(info.subtitle) + '</p>',
     '<dl class="invitation-grid">',
-    '<div><dt>搭配师</dt><dd>' + esc(person?.name || '示例搭配师') + '<span>' + esc(person?.styles || '') + ' · 演示人物，未做实名核验</span></dd></div>',
+    '<div><dt>搭配师</dt><dd>' + esc(person?.name || '示例搭配师') + '<span>' + esc(person?.styles || '') + ' · 示例人物，未做实名核验</span></dd></div>',
     '<div><dt>见面时间</dt><dd>' + esc(order.date) + ' ' + esc(slotRange) + '<span>共 ' + esc(order.hours) + ' 小时 · ' + esc(info.status) + '</span></dd></div>',
     '<div><dt>公共商场</dt><dd>' + esc(meetingPlace(order)) + '<span>' + esc(address) + '</span></dd></div>',
     '<div><dt>本单服务费</dt><dd class="invitation-money">' + yuan(info.paidCents) + '<span>不含衣服和交通费</span></dd></div>',

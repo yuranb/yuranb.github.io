@@ -203,7 +203,7 @@ export function exampleSheet(brief, photoId) {
   const photo = photos.find(entry => entry.id === photoId) || photos[0];
   const look = photoLook(photo);
   // 鞋包栏只放单品，裤脚、袖口等穿法留在展开的说明里。
-  const extras = lookItems(look).filter(item => ['shoes', 'bag', 'hat', 'accessory'].includes(item.slot)).map(item => item.text);
+  const extras = photo.items.filter(item => /鞋|靴|包|帽|围巾|腰带|项链|手链|耳饰|耳环|首饰|手表/.test(item));
   while (extras.join('、').length > CARD_LINE_MAX) extras.pop();
   const sheet = { summary: whyForYou(brief, look, photo), extras: extras.join('、'), detail: photo.lines.join('。') + '。', look };
   if (brief.services.includes('hair')) {

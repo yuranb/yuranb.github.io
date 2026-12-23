@@ -14,8 +14,15 @@ const TIMEOUT_COPY = {
   '待确认': '结束满 ' + CONFIRM_HOURS + ' 小时没确认，自动完成（演示）。',
 };
 // 预约单和订单页写同样的规则，跟着订单状态走。
-export const orderRule = status => status === '已完成' ? '有问题可以在订单里投诉（演示）。'
-  : (TIMEOUT_COPY[status] || '') + REFUND_COPY + '。';
+export function orderRule(status, role) {
+  const complaint = role === 'admin' ? '' : role ? '有问题在这里投诉。' : '有问题可以在订单里投诉（演示）。';
+  if (status === '已完成') return '有问题可以在订单里投诉（演示）。';
+  if (['服务中', '待确认'].includes(status)) {
+    return (TIMEOUT_COPY[status] || '') + '已经签到，不能取消了。' + complaint;
+  }
+  if (status === '已接单' && role === 'stylist') return '你已接单，不能取消了。' + complaint;
+  return (TIMEOUT_COPY[status] || '') + REFUND_COPY + '。';
+}
 export const RESOLVED = ['投诉已裁决·全额退款', '投诉已裁决·部分退款', '投诉已裁决·不退款'];
 export const REPORT_REASONS = ['未按约提供服务', '不当言行', '要求私下交易', '其他服务问题'];
 
