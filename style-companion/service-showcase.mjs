@@ -1,4 +1,4 @@
-// 首页“从头到脚，帮你搭好”服务总览（纯衣物/配件线稿，不画人）与示例形象卡片预留位。
+// 首页“从头到脚，帮你搭好”服务总览（纯衣物/配件线稿，不画人）与示例形象卡片。
 import { SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, CARD_FIELDS, CARD_DETAIL, SAMPLE_CARDS } from './service-content.mjs';
 import { lookColors, lookItems } from './outfit-library.mjs';
 import { price } from './rules.mjs';
@@ -111,7 +111,7 @@ export function renderServiceOverviewMarkup(config) {
     const isLead = item.id === 'analysis';
     const zone = SERVICE_ZONE_LABEL[item.id] || '服务';
     return [
-      '<li class="service-row' + (isLead ? ' is-featured' : '') + '" data-service-row="' + esc(item.id) + '" tabindex="0">',
+      '<li class="service-row' + (isLead ? ' is-featured' : '') + '" data-service-row="' + esc(item.id) + '">',
       '<span class="service-row-idx">0' + (idx + 1) + '</span>',
       '<span class="service-row-zone">' + esc(zone) + '</span>',
       '<div class="service-row-body">',
@@ -154,12 +154,12 @@ export function renderServiceOverviewMarkup(config) {
     '<div class="service-spread">',
     '<figure class="service-figure-plate">',
     renderFlatlayDiagramSvg(),
-    '<figcaption class="service-figure-caption">悬停或选中右侧条目，对应查看服务位置。不含剪发染色，买不买完全由你决定。</figcaption>',
+    '<figcaption class="service-figure-caption">图中编号对应<span class="service-figure-side">右侧</span><span class="service-figure-below">下方</span>清单。不含剪发染色，买不买完全由你决定。</figcaption>',
     '</figure>',
     '<div class="service-ledger-wrap">',
     '<p class="section-eyebrow">服务内容 · 从头到脚</p>',
     '<h2 id="service-overview-heading" class="service-title">从头到脚，帮你搭好。</h2>',
-    '<p class="service-lead">不止陪你在店里走一圈。先看懂你适合什么，再把发型建议、衣服、鞋、包帽与配饰一次配齐。</p>',
+    '<p class="service-lead">不止陪你在店里走一圈。先看懂你适合什么，再把发型建议、衣服、鞋、包帽与配饰一起搭好。</p>',
     '<ol class="service-ledger" aria-label="六项服务内容">' + rows + '</ol>',
     '</div>',
     '</div>',
@@ -198,9 +198,7 @@ export function mountServiceOverview(container) {
     const onEnter = () => setActive(id);
     const onLeave = () => setActive('');
     row.addEventListener('pointerenter', onEnter);
-    row.addEventListener('focus', onEnter);
     row.addEventListener('pointerleave', onLeave);
-    row.addEventListener('blur', onLeave);
     handlers.push([row, onEnter, onLeave]);
   });
 
@@ -216,9 +214,7 @@ export function mountServiceOverview(container) {
   return () => {
     handlers.forEach(([el, onEnter, onLeave]) => {
       el.removeEventListener('pointerenter', onEnter);
-      el.removeEventListener('focus', onEnter);
       el.removeEventListener('pointerleave', onLeave);
-      el.removeEventListener('blur', onLeave);
     });
   };
 }
@@ -248,10 +244,7 @@ function renderSampleCardPlaceholder(sample) {
     '<ul class="sample-card-facts">' + sample.facts.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>',
     '</div>',
     '<h3 class="sample-card-title">' + esc(sample.title) + '</h3>',
-    '<div class="sample-card-art-slot" role="img" aria-label="平铺搭配图预留位，待接入 outfit-art.mjs">',
-    '<span>平铺搭配图 · 待接入 outfit-art.mjs</span>',
-    '<ul class="sample-card-pieces">' + pieceTags + '</ul>',
-    '</div>',
+    '<ul class="sample-card-pieces" aria-label="单品清单">' + pieceTags + '</ul>',
     '<ul class="sample-card-swatches" aria-label="主要配色">' + swatchHtml + '</ul>',
     '<dl class="sample-card-lines">' + lines + '</dl>',
     sample.card?.detail
@@ -261,7 +254,7 @@ function renderSampleCardPlaceholder(sample) {
   ].join('');
 }
 
-// 2b：首页两张示例形象卡片（小传单形式）。预留 renderCard 注入点，等待 outfit-art.mjs 与 card.css 合入后直接接入。
+// 2b：首页两张示例形象卡片（小传单形式），可注入 renderCard。
 export function renderSampleCardsMarkup(cards = SAMPLE_CARDS, { renderCard } = {}) {
   const rendered = cards.map(sample => {
     if (typeof renderCard === 'function') {
@@ -283,7 +276,7 @@ export function renderSampleCardsMarkup(cards = SAMPLE_CARDS, { renderCard } = {
     '<p class="section-eyebrow">陪逛后会带走什么 · 示例形象卡片</p>',
     '<h2 id="sample-cards-heading" class="service-title">一张小传单，10 秒看完怎么穿。</h2>',
     '</div>',
-    '<p class="sample-cards-lead">搭配完给你一张简短的形象卡片：5 行短句、3 个颜色和一套平铺搭配图，以后自己买也不迷路。</p>',
+    '<p class="sample-cards-lead">搭配完给你一张简短的形象卡片：5 行短句、3 个颜色和一份单品清单，以后自己买也不迷路。</p>',
     '</div>',
     '<div class="sample-cards-grid" data-sample-cards-slot>' + rendered + '</div>',
     '</section>',

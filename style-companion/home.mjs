@@ -7,7 +7,6 @@ import { renderServiceOverviewMarkup, mountServiceOverview, updateServicePlanPri
 
 export const SCENE_STORAGE_KEY = 'style-companion-scene';
 export const FILTERS_STORAGE_KEY = 'style-companion-filters';
-export const LAST_CARD_STORAGE_KEY = 'style-companion-last-card';
 
 const FILTER_KEYS = ['query', 'area', 'scene', 'style', 'language', 'budget', 'time'];
 
@@ -74,10 +73,55 @@ export function clearHomeSessionState(storage = safeSessionStorage()) {
   try {
     storage.removeItem(SCENE_STORAGE_KEY);
     storage.removeItem(FILTERS_STORAGE_KEY);
-    storage.removeItem(LAST_CARD_STORAGE_KEY);
   } catch {
     // 忽略不可用存储
   }
+}
+
+// 只有从详情页直接回到首页，才停在那位搭配师的卡片；其他进入方式一律从顶部开始。
+export function createDetailReturn() {
+  let cardId = '';
+  let resetting = false;
+  return {
+    navigate(oldHash, newHash) {
+      const toHome = ['', '#', '#home'].includes(newHash);
+      cardId = toHome && !resetting && oldHash.startsWith('#detail/') ? oldHash.slice('#detail/'.length) : '';
+      resetting = false;
+    },
+    // 重置时 app.mjs 会渲染两次首页，标记要留到地址变化那一次才用掉。
+    reset() {
+      resetting = true;
+      cardId = '';
+    },
+    take() {
+      const id = cardId;
+      cardId = '';
+      return id;
+    },
+  };
+}
+
+const detailReturn = createDetailReturn();
+
+// 整个页面只绑一次，不随首页卸载：在其他页面点“重置演示数据”也要清掉筛选。
+export function bindHomeSession(doc, win, storage = safeSessionStorage()) {
+  // 捕获阶段先清掉，再轮到按钮自己的重置处理去渲染首页。
+  doc.addEventListener('click', event => {
+    if (!event.target?.closest?.('#reset')) return;
+    clearHomeSessionState(storage);
+    detailReturn.reset();
+  }, true);
+  // app.mjs 引入本模块后才注册自己的 hashchange，所以这里先记下来源，再轮到它渲染首页。
+  win.addEventListener('hashchange', event => {
+    detailReturn.navigate(new URL(event.oldURL).hash, new URL(event.newURL).hash);
+  });
+}
+
+if (typeof document !== 'undefined') bindHomeSession(document, window);
+
+export function filterToggleText(expanded, count) {
+  if (expanded) return '收起';
+  return count ? '筛选（' + count + '）' : '筛选';
 }
 
 function summarizeFilters(filters) {
@@ -186,12 +230,20 @@ export function home(ctx) {
     && (!filters.budget || currentCtx.state.config.hourlyCents <= Number(filters.budget))
     && (!filters.time || (person.available[0] <= Number(filters.time) && person.available[1] > Number(filters.time))));
 
+  const toggleBtn = $('#filter-toggle');
+  let activeFilterCount = 0;
+  const syncToggleText = () => {
+    if (toggleBtn) toggleBtn.textContent = filterToggleText(toggleBtn.getAttribute('aria-expanded') === 'true', activeFilterCount);
+  };
+
   const updateFiltersBar = filters => {
     const summaryEl = $('#filters-summary');
     const clearBtn = $('#filters-clear-inline');
     const parts = summarizeFilters(filters);
     if (summaryEl) summaryEl.textContent = parts.length ? '已筛选：' + parts.join(' · ') : '全部搭配师';
     if (clearBtn) clearBtn.hidden = parts.length === 0;
+    activeFilterCount = parts.length;
+    syncToggleText();
   };
 
   const renderSceneBar = sceneId => {
@@ -209,7 +261,7 @@ export function home(ctx) {
       if (sceneSelect) sceneSelect.value = '';
       syncSceneStorage(storage, '');
       filter();
-      ($('#filters')?.elements?.scene || $('#results-heading'))?.focus({ preventScroll: true });
+      (sceneSelect?.getClientRects().length ? sceneSelect : $('#results-heading'))?.focus({ preventScroll: true });
     };
   };
 
@@ -227,13 +279,10 @@ export function home(ctx) {
       : '<p class="empty">暂无符合条件的搭配师，试试调整筛选。</p>';
   };
 
-  const toggleBtn = $('#filter-toggle');
   const setFiltersExpanded = expanded => {
     form?.classList.toggle('is-mobile-collapsed', !expanded);
-    if (toggleBtn) {
-      toggleBtn.setAttribute('aria-expanded', String(expanded));
-      toggleBtn.textContent = expanded ? '收起' : '筛选';
-    }
+    toggleBtn?.setAttribute('aria-expanded', String(expanded));
+    syncToggleText();
   };
   toggleBtn?.addEventListener('click', () => {
     const expanded = toggleBtn.getAttribute('aria-expanded') === 'true';
@@ -243,21 +292,8 @@ export function home(ctx) {
     form?.reset();
     clearHomeSessionState(storage);
     filter();
+    toggleBtn?.focus({ preventScroll: true });
   });
-
-  const onResultsClick = event => {
-    const link = event.target?.closest?.('[data-stylist-link]');
-    if (!link || !storage) return;
-    try {
-      storage.setItem(LAST_CARD_STORAGE_KEY, link.dataset.stylistLink || '');
-    } catch {
-      // 忽略不可用存储
-    }
-  };
-  $('#results')?.addEventListener('click', onResultsClick);
-
-  const onResetClick = () => clearHomeSessionState(storage);
-  $('#reset')?.addEventListener('click', onResetClick);
 
   const destroyHero = mountHero($('#hero-stage'));
   const destroyServiceOverview = mountServiceOverview($('#service-overview'));
@@ -286,8 +322,6 @@ export function home(ctx) {
     destroyHero();
     destroyServiceOverview();
     lookbook.destroy();
-    $('#results')?.removeEventListener('click', onResultsClick);
-    $('#reset')?.removeEventListener('click', onResetClick);
   });
 
   // 原地刷新首屏价格、方案三档价格、场景人数与列表，不销毁丝绸上下文，也不出现搭配师到手金额。
@@ -306,19 +340,14 @@ export function home(ctx) {
   filter();
 
   // 从详情页返回时恢复停在原来的卡片（晚于 app.mjs 的 scrollToTopAndFocus）。
-  let lastCardId = '';
-  try {
-    lastCardId = storage?.getItem(LAST_CARD_STORAGE_KEY) || '';
-    if (lastCardId) storage?.removeItem(LAST_CARD_STORAGE_KEY);
-  } catch {
-    lastCardId = '';
-  }
+  const lastCardId = detailReturn.take();
   if (lastCardId && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const targetCard = [...document.querySelectorAll('.stylist-card')]
         .find(el => el.dataset.stylistId === lastCardId);
       if (targetCard) {
         targetCard.scrollIntoView({ behavior: 'instant', block: 'center' });
+        targetCard.querySelector('[data-stylist-link]')?.focus({ preventScroll: true });
       }
     }));
   }

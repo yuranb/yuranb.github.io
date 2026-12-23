@@ -93,6 +93,9 @@ h3,
 .look-title,
 .recruit h2,
 .stylist-card-top h3,
+.detail-profile h2,
+.profile-form h3,
+.sheet-form h3,
 .booking-panel h2,
 .application h1,
 body[data-view="orders"] main h1,
@@ -505,7 +508,7 @@ body[data-view="home"] main {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 6px 10px;
-  margin: 0 0 26px;
+  margin: 0 0 10px;
   padding: 10px 18px;
   background: rgba(14, 25, 22, 0.72);
   border: 1px solid rgba(201, 169, 110, 0.56);
@@ -526,6 +529,13 @@ body[data-view="home"] main {
 .hero-price-pill span {
   font-size: 13px;
   letter-spacing: 0.04em;
+  color: var(--ink-on-dark);
+}
+
+.hero-price-note {
+  margin: 0 0 26px;
+  font-size: 13px;
+  line-height: 1.6;
   color: var(--ink-on-dark);
 }
 
@@ -677,6 +687,10 @@ body[data-view="home"] main {
   color: var(--ink-tertiary);
 }
 
+.service-figure-below {
+  display: none;
+}
+
 .service-lead {
   margin: 12px 0 24px;
   max-width: 560px;
@@ -709,7 +723,6 @@ body[data-view="home"] main {
 }
 
 .service-row:hover,
-.service-row:focus-visible,
 .service-row.is-active {
   background: var(--accent-wash);
 }
@@ -860,6 +873,27 @@ label.plan-card {
   color: var(--ink-tertiary);
 }
 
+/* 预约页和接单台里这些分组是 fieldset，去掉浏览器默认的灰框 */
+fieldset.plan-options,
+fieldset.slot-options,
+.sheet-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset.plan-options > legend,
+fieldset.slot-options > legend,
+.sheet-form legend {
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink-primary);
+}
+
 /* 预约面板内放 plan-options 时自动改单列更易点选 */
 .booking-panel .plan-options {
   grid-template-columns: 1fr;
@@ -917,7 +951,7 @@ label.plan-card {
 }
 
 /* ===================================================
-   2b：示例形象卡片预留位（等待同事 outfit-art.mjs / card.css 合入）
+   2b：示例形象卡片
    =================================================== */
 .sample-cards-section {
   padding: 68px 0;
@@ -1034,7 +1068,6 @@ label.plan-card {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 6px;
 }
 
@@ -1105,7 +1138,7 @@ label.plan-card {
 .sample-card-detail summary {
   font-size: 12px;
   color: var(--brand-deep);
-  min-height: 36px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
 }
@@ -1485,6 +1518,11 @@ textarea:focus {
   border-radius: 2px;
 }
 
+.active-scene-clear:hover,
+.filters-clear-inline:hover {
+  background: var(--bg-stone);
+}
+
 /* 搭配师编辑感造型卡片（专属主色、材质与抽象织纹标识） */
 .grid {
   display: grid;
@@ -1827,6 +1865,16 @@ input[type="radio"]:checked + .slot-option,
   gap: 18px;
 }
 
+.profile-form > h3,
+.profile-form > p {
+  margin: 0;
+}
+
+.profile-form > p {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
 .profile-group {
   display: grid;
   gap: 8px;
@@ -1899,7 +1947,7 @@ input[type="checkbox"]:checked + .choice-chip,
 /* 3. 资料摘要与私密信息提示：brief-summary / brief-private */
 .brief-summary {
   margin: 14px 0;
-  padding: 14px 16px;
+  padding: 10px 6px;
   background: var(--bg-cotton);
   border: 1px solid var(--line-hairline);
   border-left: 3px solid var(--brand-deep);
@@ -1909,15 +1957,29 @@ input[type="checkbox"]:checked + .choice-chip,
   color: var(--ink-primary);
 }
 
+.brief-summary > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 5px 10px;
+}
+
+.brief-summary dt {
+  color: var(--ink-tertiary);
+}
+
+.brief-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.brief-summary dd p {
+  margin: 0;
+}
+
 .brief-private {
-  margin: 10px 0;
-  padding: 11px 14px;
   background: var(--accent-wash);
-  border-left: 2px solid var(--accent-light-ui);
-  border-radius: 2px;
-  font-size: 12px;
-  line-height: 1.58;
-  color: var(--ink-primary);
 }
 
 /* 4. 形象建议单（旧订单/详情/编辑表单兼容）：image-sheet / image-sheet-row / sheet-form */
@@ -1940,16 +2002,55 @@ input[type="checkbox"]:checked + .choice-chip,
 
 .image-sheet-row {
   position: relative;
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 8px 16px;
+  margin: 0;
   padding: 12px 0;
   border-bottom: 1px solid var(--line-hairline);
   font-size: 14px;
   line-height: 1.65;
 }
 
-.image-sheet-row:last-child {
+/* card.css 未加载时的可读样式；加载后由它接管 */
+:where(.image-sheet) dl {
+  margin: 0;
+}
+
+:where(.image-sheet) dl > div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-hairline);
+  font-size: 14px;
+}
+
+:where(.image-sheet) dt {
+  color: var(--ink-tertiary);
+}
+
+:where(.image-sheet) dd,
+:where(.image-sheet) dd p {
+  margin: 0;
+}
+
+/* 只有“标签 + 控件”的行分两列；整段文字的行（p）按普通段落排 */
+label.image-sheet-row,
+div.image-sheet-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+}
+
+div.image-sheet-row:has(> label) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+label.image-sheet-row > input {
+  margin-top: 0;
+}
+
+.image-sheet-row:last-child,
+.image-sheet-row:has(+ details) {
   border-bottom: 0;
 }
 
@@ -2354,16 +2455,9 @@ details summary {
 }
 
 .booking-consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
   font-size: 13px;
   font-weight: 400;
   color: var(--ink-primary);
-}
-
-.booking-consent input[type="checkbox"] {
-  margin: 4px 0 0;
 }
 
 .total strong {
@@ -2619,6 +2713,12 @@ footer .quiet {
     grid-template-columns: 1fr;
     gap: 28px;
   }
+  .service-figure-side {
+    display: none;
+  }
+  .service-figure-below {
+    display: inline;
+  }
   .service-figure-plate {
     position: static;
     max-width: 360px;
@@ -2716,6 +2816,63 @@ footer .quiet {
   }
 }
 
+/* 所有宽度下，可点区域都不小于 44px */
+button,
+.button,
+.hero-cta-primary,
+.hero-cta-secondary,
+.look-tab,
+.look-filter-btn,
+.active-scene-clear,
+.slot,
+.slot-option,
+.choice-chip,
+.filter-toggle,
+.filters-clear-inline,
+footer .quiet,
+.brand,
+.back-link,
+.notice-close,
+nav a,
+summary,
+input:not([type="checkbox"]):not([type="radio"]),
+select {
+  min-height: 44px;
+}
+.notice-close {
+  min-width: 44px;
+}
+.brand,
+nav a,
+.button,
+.active-scene-clear,
+.slot,
+summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+summary {
+  justify-content: flex-start;
+}
+
+.booking-consent,
+label:has(> input[type="checkbox"]):not(.choice-chip):not(.slot-option):not(.plan-card) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: var(--brand-deep);
+}
+
 @media (max-width: 600px) {
   body[data-view="home"] header,
   body[data-view="home"] nav {
@@ -2731,9 +2888,6 @@ footer .quiet {
     flex-wrap: wrap;
   }
   .brand {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
     font-size: 24px;
   }
   .city {
@@ -2747,7 +2901,6 @@ footer .quiet {
   .role select {
     font-size: 13px;
     min-width: 104px;
-    min-height: 44px;
     padding: 8px 10px;
   }
   nav {
@@ -2756,9 +2909,6 @@ footer .quiet {
     font-size: 13px;
   }
   nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
     padding: 10px 4px;
   }
   main {
@@ -2774,59 +2924,9 @@ footer .quiet {
   body[data-view="detail"] .notice-dock {
     bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
-  .notice-close {
-    min-width: 44px;
-    min-height: 44px;
-  }
   .back-link {
-    min-height: 44px;
     padding: 10px 6px 10px 0;
     margin-bottom: 10px;
-  }
-  .booking-consent,
-  label:has(> input[type="checkbox"]):not(.choice-chip):not(.slot-option):not(.plan-card) {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 8px 0;
-    cursor: pointer;
-  }
-  input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    flex: 0 0 auto;
-    accent-color: var(--brand-deep);
-  }
-  button,
-  .button,
-  .hero-cta-primary,
-  .hero-cta-secondary,
-  .look-tab,
-  .look-filter-btn,
-  .active-scene-clear,
-  .slot,
-  .slot-option,
-  .choice-chip,
-  .filter-toggle,
-  .filters-clear-inline,
-  footer .quiet,
-  summary,
-  input:not([type="checkbox"]):not([type="radio"]),
-  select {
-    min-height: 44px;
-  }
-  .button,
-  .active-scene-clear,
-  .slot,
-  summary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  summary {
-    justify-content: flex-start;
   }
   .hero-window {
     min-height: 470px;
@@ -2850,8 +2950,11 @@ footer .quiet {
     margin-bottom: 18px;
   }
   .hero-price-pill {
-    margin-bottom: 20px;
     padding: 8px 14px;
+  }
+  .hero-price-note {
+    margin-bottom: 20px;
+    font-size: 12px;
   }
   .hero-price-value {
     font-size: 22px;
@@ -3093,7 +3196,7 @@ footer .quiet {
   .image-sheet {
     padding: 18px 16px;
   }
-  .image-sheet-row {
+  label.image-sheet-row {
     grid-template-columns: 1fr;
     gap: 4px;
   }

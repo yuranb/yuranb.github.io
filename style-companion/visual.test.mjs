@@ -16,8 +16,8 @@ import {
 } from './looks.mjs';
 import { renderHeroMarkup } from './hero.mjs';
 import { renderServiceOverviewMarkup, renderSampleCardsMarkup } from './service-showcase.mjs';
-import { SCENE_STORAGE_KEY, FILTERS_STORAGE_KEY, LAST_CARD_STORAGE_KEY, syncSceneStorage, readSavedFilters, writeSavedFilters, clearHomeSessionState } from './home.mjs';
-import { syncNoticeDock } from './notice-ui.mjs';
+import { SCENE_STORAGE_KEY, FILTERS_STORAGE_KEY, syncSceneStorage, readSavedFilters, writeSavedFilters, clearHomeSessionState, createDetailReturn, bindHomeSession, filterToggleText } from './home.mjs';
+import { syncNoticeDock, mountNoticeDock } from './notice-ui.mjs';
 import { SAMPLE_CARDS } from './service-content.mjs';
 import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocator } from './navigation.mjs';
 
@@ -429,7 +429,7 @@ test('sample cards section reserves renderCard injection point and defaults to S
     assert.ok(defaultHtml.includes(sample.title), sample.id);
     assert.ok(defaultHtml.includes(sample.badge), sample.id);
   }
-  assert.match(defaultHtml, /outfit-art\.mjs/);
+  assert.doesNotMatch(defaultHtml, /待接入|预留|\.mjs/);
 
   const calls = [];
   const injectedHtml = renderSampleCardsMarkup(SAMPLE_CARDS, {
@@ -441,7 +441,6 @@ test('sample cards section reserves renderCard injection point and defaults to S
   assert.equal(calls.length, SAMPLE_CARDS.length);
   assert.deepEqual(Object.keys(calls[0]).sort(), ['badge', 'card', 'facts', 'look', 'title']);
   assert.match(injectedHtml, /mock-card/);
-  assert.doesNotMatch(injectedHtml, /待接入 outfit-art\.mjs/);
 });
 
 test('home sessionStorage helpers persist and clear filters and style-companion-scene', () => {
@@ -466,10 +465,8 @@ test('home sessionStorage helpers persist and clear filters and style-companion-
   assert.equal(storage.getItem(FILTERS_STORAGE_KEY), null);
 
   storage.setItem(SCENE_STORAGE_KEY, 'travel');
-  storage.setItem(LAST_CARD_STORAGE_KEY, 's2');
   clearHomeSessionState(storage);
   assert.equal(storage.getItem(SCENE_STORAGE_KEY), null);
-  assert.equal(storage.getItem(LAST_CARD_STORAGE_KEY), null);
 });
 
 test('notice dock sync toggles open state, clears inline top, and toggles close button', () => {
@@ -490,4 +487,93 @@ test('notice dock sync toggles open state, clears inline top, and toggles close 
   assert.equal(syncNoticeDock(dock, notice, closeBtn), false);
   assert.equal(dock.dataset.open, 'false');
   assert.equal(closeBtn.hidden, true);
+});
+
+test('returning straight from a detail page restores that card, any other route does not', () => {
+  const tracker = createDetailReturn();
+  tracker.navigate('#home', '#detail/s6');
+  assert.equal(tracker.take(), '');
+  tracker.navigate('#detail/s6', '#home');
+  assert.equal(tracker.take(), 's6');
+  assert.equal(tracker.take(), '', '只恢复一次');
+
+  tracker.navigate('#detail/s6', '');
+  assert.equal(tracker.take(), 's6', '无 hash 也是首页');
+  tracker.navigate('#detail/s6', '#orders');
+  tracker.navigate('#orders', '#home');
+  assert.equal(tracker.take(), '', '先去订单再回首页，停在顶部');
+
+  tracker.reset();
+  assert.equal(tracker.take(), '', '重置后立即渲染的那一次');
+  tracker.navigate('#detail/s6', '#home');
+  assert.equal(tracker.take(), '', '重置后停在顶部');
+  tracker.reset();
+  tracker.navigate('#home', '#detail/s2');
+  tracker.navigate('#detail/s2', '#home');
+  assert.equal(tracker.take(), 's2', '重置后重新打开的详情照常恢复');
+});
+
+test('reset clears saved filters even when home is not mounted', () => {
+  const map = new Map([[SCENE_STORAGE_KEY, 'date'], [FILTERS_STORAGE_KEY, '{"scene":"date"}']]);
+  const storage = { getItem: key => map.get(key) ?? null, setItem: (key, val) => map.set(key, val), removeItem: key => map.delete(key) };
+  const doc = new EventTarget();
+  const click = closest => doc.dispatchEvent(Object.defineProperty(new Event('click'), 'target', { value: { closest } }));
+  bindHomeSession(doc, new EventTarget(), storage);
+  click(() => null);
+  assert.equal(map.size, 2);
+  click(selector => (selector === '#reset' ? {} : null));
+  assert.equal(map.size, 0);
+});
+
+test('collapsed filter button shows how many filters are on', () => {
+  assert.equal(filterToggleText(false, 0), '筛选');
+  assert.equal(filterToggleText(false, 7), '筛选（7）');
+  assert.equal(filterToggleText(true, 7), '收起');
+});
+
+test('hero says image analysis needs its own hours, service list has no empty tab stops', () => {
+  assert.match(renderHeroMarkup(CONFIG), /全面形象分析建议 3 小时/);
+  const html = renderServiceOverviewMarkup(CONFIG);
+  assert.doesNotMatch(html, /一次配齐|悬停/);
+  assert.doesNotMatch(html, /service-row[^>]*tabindex/);
+});
+
+test('closing the notice returns focus to where it was, or to main', () => {
+  const doc = new EventTarget();
+  const make = extra => Object.assign(new EventTarget(), { isConnected: true, focus() { doc.activeElement = this; }, getClientRects: () => [1], ...extra });
+  const closeBtn = make({ hidden: true });
+  const input = make();
+  const main = make();
+  const notice = { textContent: '已保存', style: { removeProperty() {} } };
+  const dock = make({ dataset: {}, contains: el => el === closeBtn });
+  doc.getElementById = id => ({ 'notice-dock': dock, notice, 'notice-close': closeBtn, main })[id];
+  const unmount = mountNoticeDock(doc);
+  const enter = from => {
+    notice.textContent = '已保存';
+    doc.activeElement = closeBtn;
+    dock.dispatchEvent(Object.assign(new Event('focusin'), { relatedTarget: from }));
+  };
+
+  enter(input);
+  closeBtn.dispatchEvent(new Event('click'));
+  assert.equal(doc.activeElement, input);
+
+  enter(input);
+  input.isConnected = false;
+  closeBtn.dispatchEvent(new Event('click'));
+  assert.equal(doc.activeElement, main);
+
+  doc.activeElement = input;
+  notice.textContent = '已保存';
+  closeBtn.dispatchEvent(new Event('click'));
+  assert.equal(doc.activeElement, input, '焦点不在提示条里时不移动');
+  unmount();
+});
+
+test('theme keeps image card text full width and resets fieldset and dl defaults', () => {
+  const css = fs.readFileSync(path.join(HERE, 'theme.css'), 'utf8');
+  assert.doesNotMatch(css, /(^|\n)\.image-sheet-row \{[^}]*grid-template-columns: 92px/);
+  assert.match(css, /label\.image-sheet-row,\s*div\.image-sheet-row \{[^}]*grid-template-columns/);
+  assert.match(css, /\.sheet-form fieldset \{[^}]*border: 0/);
+  assert.match(css, /\.brief-summary dd \{[^}]*margin: 0/);
 });

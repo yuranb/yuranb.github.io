@@ -2,8 +2,11 @@
 import { CONFIG } from './config.mjs';
 import { REFUND_COPY } from './rules.mjs';
 import { loadState, STORAGE_KEY } from './store.mjs';
+import { PLANS } from './service-content.mjs';
 import { esc, yuan } from './ui.mjs';
 import { createSilkStage } from './silk.mjs';
+
+const ANALYSIS_HOURS = PLANS.find(plan => plan.services.includes('analysis')).hours;
 
 function resolveHourlyCents(config) {
   if (Number.isSafeInteger(config?.hourlyCents) && config.hourlyCents > 0) {
@@ -53,6 +56,7 @@ export function renderHeroMarkup(config) {
     '<h1 class="hero-title">一起逛，<br>找到你的<br>穿衣节奏。</h1>',
     '<p class="hero-lead">有人陪你逛广州公共商场：从全面形象分析、发型建议，到衣服、鞋子、包帽与配饰，当场试穿并带走形象卡片。</p>',
     '<div class="hero-price-pill" data-hero-price><strong class="hero-price-value">' + esc(priceText) + '</strong><span>/ 小时 · 价格提前确认</span></div>',
+    '<p class="hero-price-note">1 小时先解决一件事，全面形象分析建议 ' + ANALYSIS_HOURS + ' 小时。</p>',
     '<div class="hero-actions">',
     '<a class="hero-cta-primary" href="#service-overview">看服务与价格 <span aria-hidden="true">↓</span></a>',
     '<a class="hero-cta-secondary" href="#discover">直接挑选搭配师</a>',

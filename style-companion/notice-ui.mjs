@@ -23,9 +23,20 @@ export function mountNoticeDock(doc = typeof document !== 'undefined' ? document
   if (!dock || !notice) return () => {};
 
   const sync = () => syncNoticeDock(dock, notice, closeBtn);
+  let focusBefore = null;
+  const onFocusIn = event => {
+    if (event.relatedTarget && !dock.contains(event.relatedTarget)) focusBefore = event.relatedTarget;
+  };
   const close = () => {
+    const hadFocus = dock.contains(doc.activeElement);
     notice.textContent = '';
     sync();
+    // 关闭按钮随提示条一起隐藏，焦点还给之前的位置；原位置已不在时交给主内容。
+    if (hadFocus) {
+      const usable = focusBefore?.isConnected && focusBefore.getClientRects().length;
+      (usable ? focusBefore : doc.getElementById('main'))?.focus({ preventScroll: true });
+    }
+    focusBefore = null;
   };
 
   const onKeyDown = event => {
@@ -40,12 +51,14 @@ export function mountNoticeDock(doc = typeof document !== 'undefined' ? document
     observer.observe(notice, { childList: true, characterData: true, subtree: true });
   }
 
+  dock.addEventListener('focusin', onFocusIn);
   closeBtn?.addEventListener('click', close);
   doc.addEventListener?.('keydown', onKeyDown);
   sync();
 
   return () => {
     observer?.disconnect();
+    dock.removeEventListener('focusin', onFocusIn);
     closeBtn?.removeEventListener('click', close);
     doc.removeEventListener?.('keydown', onKeyDown);
   };
