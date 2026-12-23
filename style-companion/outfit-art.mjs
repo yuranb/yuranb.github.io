@@ -5,6 +5,7 @@
 // - 衣服以 x=0 为前中线，y=0 为肩颈点，左右裁片用 mir 镜像路径数据，不镜像光线。
 import { COLORS, GARMENTS, lookColors, lookItems, lookProblem } from './outfit-library.mjs';
 import { CARD_DETAIL, CARD_FIELDS } from './service-content.mjs';
+import { textOnColor } from './color-contrast.mjs';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const n = (value) => Math.round(value * 100) / 100;
@@ -1050,7 +1051,7 @@ export function renderPiece(slot, item, color) {
 
 const line = (value) => (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '');
 const plain = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
-const inkOn = (hex) => (palette(hex).L > 0.62 ? '#1b1f1d' : '#ffffff');
+const inkOn = textOnColor;
 
 export function renderCard(input) {
   const { title, facts, card, look, badge } = plain(input);
