@@ -32,10 +32,9 @@ test('the chosen meeting point reads the same on the invitation and both order p
     for (const entry of [order, accepted]) {
       for (const html of views(entry)) {
         assert.ok(html.includes('正佳广场 · ' + meet + '（示例，以商场实际为准）'));
-        for (const label of ['在哪等', '怎么认人', '没等到']) assert.ok(html.includes('<dt>' + label + '</dt>'));
+        for (const label of ['在哪等', '怎么认人']) assert.ok(html.includes('<dt>' + label + '</dt>'));
         assert.match(html, /订单号前 4 位：AB12，对上再走/);
         assert.match(html, /AB12CD34/);
-        assert.match(html, /演示客服处理。别私下联系/);
         assert.doesNotMatch(html, /到时候见/);
       }
     }
@@ -45,8 +44,20 @@ test('the chosen meeting point reads the same on the invitation and both order p
 
 test('each side is only told to use buttons it has', () => {
   const order = booking({ meet: MEETING_POINTS[0] });
-  assert.match(meetingPlan(order, '小禾', 'customer')[2][1], /取消，全额退款/);
-  assert.doesNotMatch(meetingPlan(order, '小禾', 'stylist')[2][1], /取消/);
+  const accepted = transition(order, 'accept', 'stylist', 1);
+  // 提示里提到的入口，同一张订单上要真的点得到；没有的就不提。
+  for (const role of ['customer', 'stylist']) for (const entry of [order, accepted]) {
+    const line = meetingPlan(entry, '小禾', role)[2][1];
+    const card = orderCard({ role, state }, entry);
+    const has = { 投诉: card.includes('class="complaint'), 取消: card.includes('data-action="cancel"'), 拒单: card.includes('data-action="reject"') };
+    assert.equal(has.投诉, entry === accepted);
+    for (const [word, there] of Object.entries(has)) if (!there) assert.ok(!line.includes(word), role + entry.status + word);
+    assert.equal(line.includes('投诉'), entry === accepted, role + entry.status);
+  }
+  for (const entry of [order, accepted]) assert.match(meetingPlan(entry, '小禾', 'customer')[2][1], /取消，全额退款/);
+  assert.match(meetingPlan(order, '小禾', 'stylist')[2].join(), /先接单.*拒单并退款/);
+  assert.match(renderInvitationCard(accepted, person, CONFIG.malls), /投诉（演示）/);
+  assert.doesNotMatch(renderInvitationCard(order, person, CONFIG.malls), /投诉/);
   const serving = transition(transition(order, 'accept', 'stylist', 1), 'checkin', 'stylist', 2);
   assert.deepEqual(meetingPlan(serving, '小禾', 'customer'), []);
   assert.doesNotMatch(orderCard({ role: 'admin', state }, order), /怎么碰头/);

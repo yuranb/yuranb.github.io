@@ -364,8 +364,9 @@ function imageCard({ brief, sheet, imagePlan }) {
   return renderImageCard({
     title: '你的形象卡片', facts: [occasion, ...brief.styles, ...brief.goals].slice(0, 3),
     conclusions: IMAGE_FIELDS.map(field => [field.label, imagePlan[field.id]]), looks,
-    // 没有第一套时，这两句没处放，也要单独列出来。
-    rows: [...(sheet.look ? [] : [[label('summary'), sheet.summary], [label('extras'), sheet.extras]]), [label('hairNow'), sheet.hairNow]],
+    // 哪一套没有图，写给它的话就没处放，要单独列出来。
+    rows: [...(sheet.look ? [] : [[label('summary'), sheet.summary], [label('extras'), sheet.extras]]),
+      ...(imagePlan.secondLook ? [] : [[SECOND_SUMMARY.label, imagePlan.secondSummary]]), [label('hairNow'), sheet.hairNow]],
     more: [
       sheet.hairNext && label('hairNext') + '：' + sheet.hairNext, sheet.next && label('next') + '：' + sheet.next, sheet.detail,
       ...looks.map(({ tab, photo, look }) => tab + '：' + pieces(photo, look) + '。'),

@@ -359,6 +359,7 @@ function syncPlan(form, duration, services, amount) {
 }
 
 // 改时长后换到同时长的那一档，服务一起换。没有这一档，或核心服务是客户自己去掉的，就保留现在的服务。
+// 只改时长不会勾回客户去掉的项。
 export function followHours(form) {
   const hours = Number(form.elements.hours.value);
   const services = checkedServices(form);
@@ -366,7 +367,9 @@ export function followHours(form) {
   const plan = PLANS.find(entry => entry.hours === hours);
   const fits = planFor(hours, services);
   if (!plan || current === fits?.id || (!fits && form.dataset.trimmed)) return;
-  form.elements.plan.value = plan.id;
+  const wanted = planServices(form, plan);
+  if (services.join() === wanted.join()) return;
+  form.elements.plan.value = planFor(hours, wanted)?.id || 'custom';
   applyPlan(form, plan);
 }
 
@@ -427,17 +430,20 @@ function restoreCarried(form, choices) {
   if (newer('time')) replace('time');
 }
 
+// 客户去掉过的不勾回，去掉后凑不成这一档就显示“自定义”；主动点整档时，会先清掉这份记录。
+function planServices(form, plan) {
+  const extras = (form.dataset.extras || '').split(',');
+  const dropped = (form.dataset.dropped || '').split(',');
+  return SERVICES.map(item => item.id).filter(id => (plan.services.includes(id) && !dropped.includes(id)) || extras.includes(id));
+}
+
 export function applyPlan(form, plan) {
   const { hours } = form.elements;
   hours.value = plan.hours;
   const services = form.querySelectorAll('[name=services]');
-  const extras = (form.dataset.extras || '').split(',');
-  // 客户去掉过的不自动勾回。去掉后就不成这一档的，仍按整档来。
-  const dropped = (form.dataset.dropped || '').split(',');
-  const kept = plan.services.filter(value => !dropped.includes(value));
-  const wanted = planFor(plan.hours, kept)?.id === plan.id ? kept : plan.services;
+  const wanted = planServices(form, plan);
   delete form.dataset.trimmed;
-  for (const item of services) item.checked = wanted.includes(item.value) || extras.includes(item.value);
+  for (const item of services) item.checked = wanted.includes(item.value);
   services[0].dispatchEvent(new Event('input', { bubbles: true }));
   hours.dispatchEvent(new Event('change', { bubbles: true }));
 }

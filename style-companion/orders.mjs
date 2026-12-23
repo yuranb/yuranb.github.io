@@ -1,10 +1,11 @@
 import {
-  renderBrief, renderSheet, validateSheet, validateImagePlan, validateDelivery, hasImagePlan, hasKeptPlan, exampleSheet, exampleImagePlan, conclusionsFor, briefNeeds,
-  sheetFields, sheetRequired, showOutfit, outfitPhotos, photoLook, matchingPhoto, bindPhoto, bindImageCard, outfitCopy,
+  renderBrief, renderSheet, validateSheet, validateImagePlan, validateDelivery, hasImagePlan, hasKeptPlan, briefNeeds,
+  sheetFields, sheetRequired, showOutfit, outfitPhotos, photoLook, matchingPhoto, bindPhoto, bindImageCard,
 } from './brief.mjs';
 import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX, IMAGE_FIELDS, OCCASIONS, SECOND_SUMMARY, planTitle } from './service-content.mjs';
 import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
 import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
+import { OUTFITS, selectedLook, setValue, sheetFiller, writeLook } from './sheet-fill.mjs';
 import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
 import { $, esc, yuan, option, options, meetingRows, checkedText, handleForm, liveModeration, liveValidation, clearErrors, clearNotice, fieldError } from './ui.mjs';
 
@@ -117,6 +118,7 @@ export function bindOrders(ctx) {
     const sheet = element.querySelector('.sheet-form');
     if (sheet) bindSheet(sheet, ctx, index);
     element.querySelectorAll('[data-action]').forEach(button => {
+      button.onfocus = () => keepAboveNotice(button);
       button.onclick = () => ctx.run(async () => {
         if (!button.isConnected || button.disabled) return;
         const position = index();
@@ -237,11 +239,21 @@ function focusOrder(id, selector = '.order-top h3') {
   target.focus();
 }
 
-// 两套共用一份选图和改单品，字段名靠前缀区分。copy 是选图时顺手填好的文字。
-const OUTFITS = {
-  look: { prefix: '', copy: { summary: 'summary', extras: 'extras', detail: 'detail' } },
-  secondLook: { prefix: 'second-', copy: { summary: SECOND_SUMMARY.id } },
-};
+// 提示条浮在页面底部。要点的按钮被它压住时，把页面往上滚一点。等浏览器自己滚完、提示条出来后再量。
+export const hiddenBy = (dock, control, gap = 12) => dock.height && control.bottom + gap > dock.top && control.top < dock.bottom
+  && control.right > dock.left && control.left < dock.right ? Math.ceil(control.bottom + gap - dock.top) : 0;
+
+function keepAboveNotice(control, last = NaN, frames = 0) {
+  requestAnimationFrame(() => {
+    if (!control?.isConnected) return;
+    if (window.scrollY !== last && frames < 90) {
+      keepAboveNotice(control, window.scrollY, frames + 1);
+      return;
+    }
+    const top = hiddenBy($('#notice-dock').getBoundingClientRect(), control.getBoundingClientRect());
+    if (top) window.scrollBy({ top, behavior: 'instant' });
+  });
+}
 
 function outfitPicker(key, title, brief, saved, required = brief.services.includes('outfit')) {
   const { prefix } = OUTFITS[key];
@@ -299,31 +311,6 @@ function sheetForm(order, person) {
       + '" maxlength="' + CARD_DETAIL_MAX + '">' + esc(saved[CARD_DETAIL.id]) + '</textarea></label></details>',
     '<button type="submit" class="quiet">暂存卡片</button></fieldset></form>',
   ].join('');
-}
-
-function selectedLook(form, key) {
-  const { prefix } = OUTFITS[key];
-  const look = {};
-  for (const slot of SLOTS) {
-    const item = form.elements[prefix + slot].value;
-    if (item) look[slot] = [item, form.elements[prefix + slot + 'Color'].value];
-  }
-  return Object.keys(look).length ? look : undefined;
-}
-
-function setValue(input, value) {
-  if (input.value === value) return;
-  input.value = value;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
-function writeLook(form, key, look) {
-  const { prefix } = OUTFITS[key];
-  for (const slot of SLOTS) {
-    const [item, color] = look[slot] || ['', Object.keys(COLORS)[0]];
-    setValue(form.elements[prefix + slot], item);
-    setValue(form.elements[prefix + slot + 'Color'], color);
-  }
 }
 
 function clearLookError(section) {
@@ -397,13 +384,11 @@ function keepClear(section, preview, last = NaN, frames = 0) {
   });
 }
 
-function bindOutfit(form, section, brief, changed) {
+function bindOutfit(form, section, brief, filler) {
   const key = section.dataset.outfit;
-  const second = key === 'secondLook';
-  const { prefix, copy } = OUTFITS[key];
+  const { prefix } = OUTFITS[key];
   const target = section.querySelector('[data-preview]');
   const picks = [...section.querySelectorAll('[data-pick]')];
-  let previous = selectedLook(form, key);
   const sync = event => {
     const look = selectedLook(form, key);
     const photo = matchingPhoto(brief, look);
@@ -414,21 +399,7 @@ function bindOutfit(form, section, brief, changed) {
       return;
     }
     clearLookError(section);
-    const picked = event?.type === 'click';
-    if (picked || (event && previous)) {
-      const before = previous ? outfitCopy(brief, previous, second) : {};
-      const after = outfitCopy(brief, look, second);
-      // 上一版示例写的是照片自带的那句，也算示例文字。
-      const older = matchingPhoto(brief, previous)?.lines[0];
-      for (const [from, to] of Object.entries(copy)) {
-        const input = form.elements[to];
-        // 只更新示例自带的文字；点照片时顺手填上空着的。
-        const sample = [before[from], from === 'summary' && older].includes(input.value);
-        if (input.value ? sample : picked) setValue(input, after[from] || '');
-      }
-    }
-    previous = look;
-    if (event) changed();
+    if (event) filler.follow(key, event.type === 'click');
     if (photo) target.textContent = '';
     else showOutfit(target, look);
     if (event) keepClear(section, target);
@@ -452,21 +423,8 @@ function bindSheet(form, ctx, index) {
   const { brief } = order;
   const image = hasImagePlan(order);
   liveModeration(form, [...sheetFields, ...(image || hasKeptPlan(order) ? [...IMAGE_FIELDS, SECOND_SUMMARY] : [])].map(field => field.id));
-  const syncs = [...form.querySelectorAll('[data-outfit]')].map(section => bindOutfit(form, section, brief, () => follow()));
-  // 换了哪一套，示例写的颜色和版型跟着换。搭配师自己写的不动。
-  const conclude = () => {
-    const looks = ['look', 'secondLook'].map(key => selectedLook(form, key));
-    return looks.every(look => look && !lookProblem(look)) ? conclusionsFor(brief, ...looks) : null;
-  };
-  let sample = image ? conclude() : null;
-  const follow = () => {
-    const next = image && conclude();
-    if (!next) return;
-    for (const [id, text] of Object.entries(next)) {
-      if (sample && form.elements[id].value === sample[id]) setValue(form.elements[id], text);
-    }
-    sample = next;
-  };
+  const filler = sheetFiller(form, { id: order.id, brief, image });
+  const syncs = [...form.querySelectorAll('[data-outfit]')].map(section => bindOutfit(form, section, brief, filler));
   // 开始补填后，缺项提示就不用再挡着表单；字段旁的提示还在。
   form.addEventListener('input', () => {
     if ($('#notice')?.textContent.startsWith('请补全形象卡片')) clearNotice();
@@ -480,23 +438,12 @@ function bindSheet(form, ctx, index) {
     ctx.notify('已清空，点“暂存卡片”或“保存并结束”后生效。');
   };
   form.querySelector('[data-example]').onclick = () => {
-    const fill = (sample, lookKey) => {
-      if (!selectedLook(form, lookKey)) writeLook(form, lookKey, sample[lookKey]);
-      for (const [id, value] of Object.entries(sample)) {
-        if (id !== lookKey && !form.elements[id].value) setValue(form.elements[id], value);
-      }
-    };
-    const chosen = selectedLook(form, 'look');
-    const photo = matchingPhoto(brief, chosen);
-    // 改过单品就按改过的那套写，不套用照片的话。
-    const drawn = chosen && !photo && !lookProblem(chosen);
-    fill({ ...exampleSheet(brief, photo?.id), ...(drawn && { ...outfitCopy(brief, chosen), detail: '' }) }, 'look');
-    if (image) {
-      const second = selectedLook(form, 'secondLook');
-      fill(exampleImagePlan(brief, selectedLook(form, 'look'), second && !lookProblem(second) ? second : undefined), 'secondLook');
-      sample = conclude();
-    }
+    const partial = filler.example();
     for (const sync of syncs) sync();
+    if (partial.length) {
+      ctx.notify((image ? partial.map(key => key === 'look' ? '第一套' : '第二套').join('和') : '这一套')
+        + '还没选好。选好后，程序会接着写它的理由' + (image ? '，还有颜色和版型。' : '。'));
+    }
   };
   form.onsubmit = event => {
     event.preventDefault();
@@ -511,6 +458,7 @@ function bindSheet(form, ctx, index) {
       ctx.render();
       focusOrder(current.id, '.sheet-form [type=submit]');
       ctx.notify('卡片已暂存，客户还看不到。');
+      keepAboveNotice([...document.querySelectorAll('[data-order]')].find(card => card.dataset.order === current.id)?.querySelector('[data-action=end]'));
     });
   };
 }

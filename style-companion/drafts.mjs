@@ -1,5 +1,7 @@
 const tracked = new WeakMap();
 let restoring = false;
+// 恢复草稿时也会发 input，不是有人在改。
+export const isRestoring = () => restoring;
 
 function group(form, name) {
   return [...form.elements].filter(el => el.name === name);

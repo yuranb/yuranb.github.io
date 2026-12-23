@@ -6,7 +6,7 @@ import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } fro
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
 import { book, transition } from './rules.mjs';
-import { coveredBy, orderCard } from './orders.mjs';
+import { coveredBy, hiddenBy, orderCard } from './orders.mjs';
 import { isBlank } from './moderation.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { applyPlan, clearBookingDraft, detail, followHours, stickyStep } from './detail.mjs';
@@ -525,6 +525,58 @@ test('dropping a core service turns the plan into 自定义, and clicking the pl
   }
   assert.deepEqual([page.elements.plan.value, page.picked()], ['full', PLANS[1].services]);
 }));
+
+test('changing only the hours never brings back what the customer dropped; clicking the plan does', () => withPage(() => {
+  const page = mountDetail('s1', { state: freshState() });
+  const all = plan => PLANS.find(entry => entry.id === plan).services;
+  const hours = value => {
+    page.elements.hours.value = value;
+    page.elements.hours.onchange();
+    const total = page.nodes['#total'].innerHTML;
+    assert.ok(total.includes('¥' + value * 200 + '.00') && total.includes(' · ' + value + ' 小时'), total);
+    assert.ok(total.includes(planTitle(Number(value), page.picked())), total);
+  };
+  page.plan('image');
+  page.toggle('hair');
+  const kept = all('image').filter(id => id !== 'hair');
+  for (const [value, plan, services] of [
+    ['4', 'custom', kept], ['3', 'image', kept], ['2', 'custom', all('full').filter(id => id !== 'hair')], ['3', 'image', kept],
+    ['1', 'focus', all('focus')], ['2', 'custom', all('full').filter(id => id !== 'hair')],
+  ]) {
+    hours(value);
+    assert.deepEqual([page.elements.plan.value, page.picked()], [plan, services], value);
+  }
+  page.plan('full');
+  assert.deepEqual([page.elements.plan.value, page.picked()], ['full', all('full')]);
+  hours('3');
+  assert.deepEqual([page.elements.plan.value, page.picked()], ['image', all('image')]);
+}));
+
+test('a second reason without a second look is listed on its own, so the customer reads what the desk promised', () => {
+  const services = IMAGE.services.filter(id => id !== 'outfit');
+  const order = { ...filled({ services }), imagePlan: { secondSummary: '第二套选<b>风衣</b>' } };
+  assert.equal(hasKeptPlan(order), true);
+  assert.match(orderCard({ state: freshState(), role: 'stylist' }, order), /留着，结束后客户会看到/);
+  const row = /outfit-card-shared">.*第二套为什么适合<\/dt><dd>第二套选&lt;b&gt;风衣&lt;\/b&gt;<\/dd>/;
+  for (const look of [order.sheet.look, undefined]) {
+    const ended = { ...order, sheet: { ...order.sheet, look }, status: '待确认', endedAt: 3 };
+    for (const role of ['customer', 'stylist']) assert.match(renderSheet(ended, role), row);
+  }
+  // 有第二套图时，这句就在图旁边，不重复列。
+  const whole = { ...filled(), status: '待确认', endedAt: 3 };
+  assert.doesNotMatch(renderSheet(whole, 'customer'), /第二套为什么适合/);
+  const blank = { ...order, imagePlan: { colors: '藏蓝', secondSummary: ' ' }, status: '待确认', endedAt: 3 };
+  assert.doesNotMatch(renderSheet(blank, 'customer'), /第二套为什么适合/);
+});
+
+test('a button only counts as covered when the notice really overlaps it', () => {
+  const dock = { top: 766, bottom: 828, left: 16, right: 374, height: 62 };
+  const button = { top: 729, bottom: 775, left: 16, right: 134 };
+  assert.equal(hiddenBy(dock, button), 21);
+  assert.equal(hiddenBy({ ...dock, height: 0, top: 0, bottom: 0 }, button), 0);
+  assert.equal(hiddenBy({ ...dock, left: 1167, right: 1420 }, button), 0);
+  assert.equal(hiddenBy(dock, { ...button, top: 700, bottom: 746 }), 0);
+});
 
 test('a time that is free again asks for one more pick instead of saying it is taken', () => withPage(() => {
   const session = { 'style-companion-filters': JSON.stringify({ time: '19' }) };
