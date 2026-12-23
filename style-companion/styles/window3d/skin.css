@@ -1,0 +1,21 @@
+html[data-skin="window3d"] {
+  color-scheme: dark;
+  --danger: #ffaaa4;
+  --danger-wash: #421e21;
+  --font-serif: var(--font-sans);
+  --bg-paper: #111214;
+  --bg-surface: #1c1d20;
+  --bg-stone: #292b2e;
+  --bg-cotton: #222327;
+  --ink-primary: #f7f8f9;
+  --ink-secondary: #c4c6cd;
+  --ink-tertiary: #b6b9bf;
+  --line-hairline: #494b50;
+  --line-strong: #878b94;
+  --brand-deep: #d9fa62;
+  --brand-hover: #e9ff9e;
+  --ink-on-dark: #111214;
+  --accent-light-ui: #d9fa62;
+  --accent-ink: #e5ff86;
+  --accent-wash: #303523;
+}

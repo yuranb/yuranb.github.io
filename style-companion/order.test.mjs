@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hasImagePlan, hasKeptPlan, exampleSheet, exampleImagePlan, renderSheet, validateDelivery, validateImagePlan, sheetFields, outfitPhotos } from './brief.mjs';
 import { planChoice } from './plan-choice.mjs';
+import { saveHandoff, readHandoff } from './handoff.mjs';
 import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } from './service-content.mjs';
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
@@ -154,7 +155,7 @@ test('plan name always agrees with hours and services', () => {
 const noBubble = () => assert.fail('不该弹气泡');
 
 // 只放详情页脚本真正用到的几个控件。
-function mountDetail(id, { state, session = {}, viewport = 844 }) {
+function mountDetail(id, { state, session = {}, viewport = 844, skin }) {
   const nodes = {};
   const slots = Array.from({ length: 11 }, (_, i) => ({ name: 'start', type: 'radio', value: String(i + 10), checked: false, focus() {} }));
   const located = [];
@@ -209,7 +210,7 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     getItem: key => session[key] ?? null, setItem: (key, value) => { session[key] = value; }, removeItem: key => { delete session[key]; },
   };
   let leave = () => {};
-  detail({ state, now: () => 0, onCleanup: fn => { leave = fn; } }, id);
+  detail({ state, skin, now: () => 0, onCleanup: fn => { leave = fn; } }, id);
   const fill = (name, value) => {
     elements[name].value = value;
     const event = new Event('change');
@@ -264,6 +265,30 @@ async function withPage(run) {
     }
   }
 }
+
+test('a skin imports only empty fields, ignores silk filters and clears only untouched answers', () => withPage(() => {
+  const session = { 'style-companion-filters': JSON.stringify({ time: '19' }), 'style-companion-scene': 'commute' };
+  const page = { state: freshState(), session, skin: { slug: 'magazine' } };
+  const first = mountDetail('s1', page);
+  first.fill('gender', '男');
+  first.fill('height', '');
+  first.leave();
+  saveHandoff({ hours: 3, occasion: 'travel', gender: '女', height: 167, note: '看雪' });
+  const next = mountDetail('s2', page);
+  assert.match(next.nodes['#main'].innerHTML, /已带入你刚才填的，可以改/);
+  assert.match(next.nodes['#main'].innerHTML, /name="date" min="[^"]+" value=""/);
+  assert.deepEqual([next.chosen(), next.elements.mall.value], [undefined, '']);
+  const values = () => ['occasion', 'gender', 'height', 'note'].map(key => next.elements[key].value);
+  assert.deepEqual(values(), ['travel', '男', '', '看雪']);
+  assert.deepEqual(next.picked(), IMAGE.services);
+  next.fill('note', '改成看海');
+  next.nodes['#clear-handoff'].parentNode = { remove() {} };
+  next.nodes['#clear-handoff'].onclick();
+  assert.deepEqual(values(), ['', '男', '', '改成看海']);
+  assert.deepEqual(next.picked(), PLANS[0].services);
+  assert.deepEqual(readHandoff().data, {});
+  assert.equal(planChoice.get(), null);
+}));
 
 test('the time filtered on the home page is preselected, and a conflict blocks payment instead of moving it', () => withPage(() => {
   const session = { 'style-companion-filters': JSON.stringify({ time: '19' }) };

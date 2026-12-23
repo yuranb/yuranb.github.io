@@ -260,7 +260,7 @@ test('the app only loads after the browser check, so an old browser never touche
   assert.match(html, /id="boot-status" role="status"><\/p>/, '停用脚本时不能一直说正在打开');
   assert.doesNotMatch(html.match(/<script>([\s\S]*?)<\/script>/)[1], /=>|\blet\b|\bconst\b|`|\?\./, '老浏览器读不了新写法');
   const fine = boot();
-  assert.deepEqual(fine.scripts.map(node => [node.type, node.src]), [['module', './app.mjs?v=3']]);
+  assert.deepEqual(fine.scripts.map(node => [node.type, node.src]), [['module', './app.mjs?v=4']]);
   assert.match(fine.status.textContent, /正在打开/);
   for (const missing of ['noModule', 'structuredClone', 'hasOwn']) {
     const old = boot({ missing });

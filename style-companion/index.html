@@ -8,8 +8,26 @@
   <title>陪逛搭配师 · 演示</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./app.css">
-  <link rel="stylesheet" href="./theme.css">
-  <link rel="stylesheet" href="./card.css">
+  <link rel="stylesheet" href="./theme.css?v=4">
+  <link rel="stylesheet" href="./card.css?v=4">
+  <script id="skin-start">
+    // 在解析正文前选好样式。即使浏览器不支持 blocking，也等样式到达再显示。
+    var bootSkin = typeof URLSearchParams === 'function' && new URLSearchParams(location.search).get('style');
+    if (['magazine', 'window3d', 'minimal'].indexOf(bootSkin) !== -1) {
+      var root = document.documentElement;
+      root.setAttribute('data-skin', bootSkin);
+      root.hidden = true;
+      var skinSheet = document.createElement('link');
+      skinSheet.rel = 'stylesheet';
+      skinSheet.setAttribute('blocking', 'render');
+      skinSheet.href = 'styles/' + bootSkin + '/skin.css';
+      skinSheet.onload = skinSheet.onerror = function () { root.hidden = false; };
+      document.head.appendChild(skinSheet);
+    } else {
+      bootSkin = null;
+    }
+  </script>
+  <style>html[data-skin] body[data-view="home"] { visibility: hidden; }</style>
 </head>
 <body data-view="home">
   <a class="skip" href="#main">跳到主要内容</a>
@@ -62,6 +80,12 @@
   <script>
     // 只用老浏览器也认识的写法。接口齐全才加载应用；缺接口时只留摘要和升级提示，不碰已存的订单。
     var bootStatus = document.getElementById('boot-status');
+    if (typeof bootSkin === 'string') {
+      document.body.setAttribute('data-view', 'loading');
+      var bootMain = document.getElementById('main');
+      bootMain.textContent = '';
+      bootMain.appendChild(bootStatus);
+    }
     var bootRetryKey = 'style-companion-boot-retry';
     // 发布后 10 分钟内，浏览器可能把缓存里的旧脚本和新脚本配在一起。先绕过缓存重取一遍，再刷新；最多等 8 秒。
     // 一个页面只跑一次，连点也不会重复下载。
@@ -127,14 +151,18 @@
     } else {
       bootStatus.textContent = '正在打开搭配师名录…';
       // 手机打开首页时，首屏图不等脚本，先放进占位里。图和 hero.mjs 的手机图是同一张。
-      if (/^#?(home)?$/.test(location.hash) && typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches) {
+      if (typeof bootSkin !== 'string' && /^#?(home)?$/.test(location.hash) && typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches) {
         document.getElementById('boot-looks').innerHTML = '<img class="hero-look hero-look-front" src="./assets/outfits/daily-f.webp" width="900" height="1200" alt=""><figcaption>AI 示意图</figcaption>';
       }
       var bootApp = document.createElement('script');
       bootApp.type = 'module';
       // 网页文件会缓存 10 分钟。改了 app.mjs 就换这个版本号，免得新页面配上旧脚本。
-      bootApp.src = './app.mjs?v=3';
-      bootApp.onload = bootReady;
+      bootApp.src = './app.mjs?v=4';
+      // 模块的 load 事件不等异步导入。首页下载完成后再检查摘要是否已被替换。
+      bootApp.onload = function () {
+        if (bootApp.pending) bootApp.pending.then(bootReady, bootLost);
+        else bootReady();
+      };
       bootApp.onerror = bootLost;
       document.body.appendChild(bootApp);
     }

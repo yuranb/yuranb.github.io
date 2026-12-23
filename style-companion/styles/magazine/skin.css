@@ -1,0 +1,17 @@
+html[data-skin="magazine"] {
+  --bg-paper: #f4f6f6;
+  --bg-surface: #ffffff;
+  --bg-stone: #e3e8ea;
+  --bg-cotton: #f0f2f3;
+  --ink-primary: #151617;
+  --ink-secondary: #4c5154;
+  --ink-tertiary: #585f62;
+  --line-hairline: #aab2b5;
+  --line-strong: #70797d;
+  --brand-deep: #741420;
+  --brand-hover: #151617;
+  --ink-on-dark: #ffffff;
+  --accent-light-ui: #741420;
+  --accent-ink: #741420;
+  --accent-wash: #f1e7e8;
+}
