@@ -443,12 +443,28 @@ test('payment shows only when time, occasion, services and consent are all there
   page.fill('note', '\u200d');
   assert.deepEqual(press(), ['填写需求', true, 'note'], '看不见的字符不算');
   page.fill('note', '去听音乐会');
-  assert.deepEqual(press(), ['填写需求', true, 'adult']);
+  assert.deepEqual(press(), ['还差：确认年满 18 岁', true, 'adult']);
   page.agree();
   assert.deepEqual(press().slice(0, 2), ['模拟支付并预约', false]);
   page.elements.adult.checked = false;
   page.fill('note', '去听音乐会');
-  assert.equal(main.textContent, '填写需求', '取消同意后支付也收回');
+  assert.equal(main.textContent, '还差：确认年满 18 岁', '取消同意后支付也收回');
+  page.agree();
+  // 只差一项时，每一项都写得出名字，底栏也一样。
+  Object.assign(page.at, { plans: { top: -300, bottom: 100 }, slots: { top: 300 } });
+  const only = (name, label, clear, restore) => {
+    clear();
+    assert.deepEqual([main.textContent, page.nodes['#sticky-pay'].textContent], ['还差：' + label, '还差：' + label], name);
+    restore();
+    assert.equal(main.textContent, '模拟支付并预约', name);
+  };
+  only('note', '写补充说明', () => page.fill('note', ''), () => page.fill('note', '去听音乐会'));
+  only('services', '选服务', () => page.toggle('outfit'), () => page.toggle('outfit'));
+  only('mall', '选商场', () => page.fill('mall', ''), () => page.fill('mall', '太古汇'));
+  only('occasion', '选场合', () => page.fill('occasion', ''), () => page.fill('occasion', 'daily'));
+  page.form.dataset.requested = '30';
+  page.elements.date.onchange();
+  assert.equal(main.textContent, '还差：选开始时间');
 }));
 
 test('assistive tech and Tab reach one payment button, never two with the same name', () => withPage(() => {

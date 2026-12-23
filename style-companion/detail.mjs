@@ -184,10 +184,9 @@ export function detail(ctx, id) {
   let hasValidSlot = false;
 
   // 没填齐就不出现“支付”两个字，点了带去缺的那一项。
-  const gap = () => bookingGap(form, hasValidSlot);
+  const gap = () => bookingGaps(form, hasValidSlot)[0] || '';
   const syncButtons = () => {
-    const missing = gap();
-    mainPay.textContent = !missing ? PAY : missing === 'start' ? '选时间' : '填写需求';
+    mainPay.textContent = payLabel(bookingGaps(form, hasValidSlot));
     mainPay.disabled = submitting;
     syncSticky();
   };
@@ -309,15 +308,25 @@ export function detail(ctx, id) {
   };
 }
 
-// 付款前还差哪一项，按表单从上往下的顺序给第一个。都齐了返回空。
-export function bookingGap(form, slotReady) {
+// 付款前可能缺的几项，按表单从上往下排。
+const GAPS = {
+  start: '选开始时间', mall: '选商场', occasion: '选场合', services: '选服务', note: '写补充说明', adult: '确认年满 18 岁',
+};
+
+// 付款前还差哪几项。都齐了返回空数组。
+export function bookingGaps(form, slotReady) {
   const { occasion, note, mall, adult } = form.elements;
-  if (!slotReady) return 'start';
-  if (!mall.value) return 'mall';
-  if (!occasion.value) return 'occasion';
-  if (!checkedServices(form).length) return 'services';
-  if (note.required && isBlank(note.value)) return 'note';
-  return adult.checked ? '' : 'adult';
+  const done = {
+    start: slotReady, mall: mall.value, occasion: occasion.value, services: checkedServices(form).length,
+    note: !note.required || !isBlank(note.value), adult: adult.checked,
+  };
+  return Object.keys(GAPS).filter(name => !done[name]);
+}
+
+// 只差一项就直接写出来。
+function payLabel(missing) {
+  if (missing.length === 1) return '还差：' + GAPS[missing[0]];
+  return !missing.length ? PAY : missing[0] === 'start' ? '选时间' : '填写需求';
 }
 
 // 带到缺的那一项，再让浏览器在旁边说明。
