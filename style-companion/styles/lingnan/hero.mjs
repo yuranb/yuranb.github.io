@@ -50,8 +50,14 @@ void main(){
   gl_FragColor=vec4(col,1.);}`;
 
 export function startHero(canvas, { still = false, onFail }) {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  // 四档：0 正常；1、2 降像素和帧率；3 只在换场合时画。只有软件渲染的设备直接从第 3 档开始
+  const TIERS = [[1, 30], [.75, 40], [.55, 60], [.55, 60]], opt = { antialias: false, alpha: false, powerPreference: 'low-power' };
+  let tier = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4 ? 1 : 0, sum = 0, count = -4, clock = 6;
+  const every = () => Math.max(TIERS[tier][1], innerWidth < 700 ? 40 : 0); // 手机每秒约 20 次，光走得慢，看不出差别
+  let gl = canvas.getContext('webgl', { ...opt, failIfMajorPerformanceCaveat: true });
+  if (!gl) { gl = canvas.getContext('webgl', opt); tier = 3; }
   if (!gl) { onFail(); return null; }
+  const info = gl.getExtension('WEBGL_debug_renderer_info'); if (/swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) tier = 3;
   let U, tex, dead = false, ready = false, raf = 0, seen = true, last = 0, scroll = 0;
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 }, pat = document.createElement('canvas'); pat.width = pat.height = 512; const pg = pat.getContext('2d');
   let from = GLASS.daily, to = GLASS.daily, now = GLASS.daily, t0 = -1e9;
@@ -66,16 +72,22 @@ export function startHero(canvas, { still = false, onFail }) {
     drawWindow(pg, 512, now); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pat); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     const s = [0, 0, 0]; for (const c of now) for (let k = 0; k < 3; k++) s[k] += (parseInt(c.slice(1 + k * 2, 3 + k * 2), 16) / 255) ** 2 / 8; gl.uniform3f(U.avg, ...s);
   };
-  const size = () => { const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, r.width < 700 ? 2 : 1.5), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); return [w, h]; };
+  const size = () => { const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.5) * TIERS[tier][0], w = Math.round(r.width * dpr), h = Math.round(r.height * dpr); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h); return [w, h]; };
   function draw(ms) {
     const k = still ? 1 : Math.min(1, (ms - t0) / 900); if (now !== to) { const e = k * k * (3 - 2 * k); now = k >= 1 ? to : from.map((c, i) => mix(c, to[i], e)); upload(); }
-    const [w, h] = size(), wide = w / h > 1, s = wide ? Math.min(h * 1.06, w * .74) : Math.min(h * .70, w * 1.30), t = still ? 6 : ms / 1000;
+    const [w, h] = size(), wide = w / h > 1, s = wide ? Math.min(h * 1.06, w * .74) : Math.min(h * .70, w * 1.30), t = still ? 6 : tier === 3 ? clock : clock = ms / 1000;
     ptr.x += (ptr.tx - ptr.x) * .06; ptr.y += (ptr.ty - ptr.y) * .06;
     gl.uniform2f(U.R, w, h); gl.uniform2f(U.C, wide ? w * .705 : w * .53, wide ? h * .455 : h * .655); gl.uniform1f(U.S, s); gl.uniform1f(U.T, t); gl.uniform1f(U.K, wide ? 1.02 : 1.0);
     gl.uniform2f(U.sun, (wide ? .10 : .06) + Math.sin(t * .13) * .035 + ptr.x * .10 + scroll * .10, .0 + Math.cos(t * .10) * .02 - ptr.y * .06 - scroll * .22);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const loop = ms => { raf = 0; if (dead || !ready) return; if (ms - last > 30) { last = ms; draw(ms); } if (!still && seen && !document.hidden) raf = requestAnimationFrame(loop); };
+  const step = n => { tier = n; sum = 0; count = -4; canvas.dataset.tier = tier; };
+  const loop = ms => {
+    raf = 0; if (dead || !ready) return; const gap = ms - last;
+    if (gap > every()) { last = ms; draw(ms); if (!still && tier < 3 && gap < 600 && ++count > 0) { sum += gap; if (count === 24 || sum > 900) { const avg = sum / count; if (avg > every() * 1.7) step(avg > 120 ? 3 : tier + 1); else sum = count = 0; } } }
+    if (!still && seen && !document.hidden && (tier < 3 || now !== to)) raf = requestAnimationFrame(loop);
+  };
+  canvas.dataset.tier = tier;
   const kick = () => { if (!raf && !dead && ready) raf = requestAnimationFrame(loop); };
   const im = new Image(); im.onload = () => { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, im); upload(); ready = true; draw(performance.now()); canvas.classList.add('on'); kick(); }; im.onerror = () => onFail(); im.src = new URL('./img/shirt.webp', import.meta.url).href;
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) kick(); }).observe(canvas);

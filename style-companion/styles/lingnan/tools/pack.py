@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
-NAMES = 'shirt tee knit cardigan blazer coat jacket puffer cn trousers jeans skirt dress sneaker loafer derby heel tote saddle backpack handbag beanie bucket scarf necklace mirror watch comb'.split()
+NAMES = 'shirt tee knit cardigan blazer coat jacket puffer cn trousers jeans skirt dress sneaker loafer derby heel tote saddle messenger backpack handbag beanie bucket scarf necklace mirror watch comb'.split()
 COLS, W, H = 7, 320, 400
 only = sys.argv[2:] or NAMES
 def one(n):

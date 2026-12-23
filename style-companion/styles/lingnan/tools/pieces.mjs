@@ -140,6 +140,16 @@ const saddle = [
   ...[19, 81].map(x => ({ poly: ell(x, 64, 3, 3), r: 1.4, h: 1.6, z: 9.6, t: 3 })),
   { poly: rrect(45, 92, 10, 14, 2), r: 1.6, h: 1.6, z: 10, t: 3 }, { poly: rrect(47.6, 95, 4.8, 8, 1), r: .8, h: -1.4, z: 11, t: 3 },
 ];
+// 长肩带松松绕一圈摊开，分两段，交叉处一上一下
+const web = (z, p) => ({ tube: smooth(p, 10, false), w: 2.1, r: 1, h: 1.3, z, t: 1, detail(X, Y, r, T, d) { r.h += T.stitch(d + .7, X + Y) * 5; } });
+const messenger = [
+  web(0, [[13, 74], [4, 56], [5, 32], [20, 12], [44, 5], [66, 13], [71, 31], [58, 45], [40, 43], [32, 30], [42, 19]]),
+  web(1.1, [[40, 43], [32, 30], [42, 19], [64, 18], [86, 30], [96, 52], [87, 74]]),
+  { poly: rrect(83, 26, 8.4, 9, 1.2), r: 1, h: 1.2, z: 1.6, t: 3 },
+  { poly: smooth([[12, 68], [50, 67.4], [88, 68], [89, 90], [87.4, 113], [84, 116], [50, 117], [16, 116], [12.6, 113], [11, 90]], 5), r: 4, h: 5, detail(X, Y, r, T, d) { grain(X, Y, r, T, .12); r.h += T.stitch(d + 1.5, X + Y) * 5; } },
+  { poly: [[10.5, 67], [13, 65], [87, 65], [89.5, 67], [90, 96], [87, 99], [13, 99], [10, 96]], r: 2.4, h: 2.6, z: 4.6, detail(X, Y, r, T, d) { grain(X, Y, r, T, .14); r.h += T.stitch(d + 1.5, X + Y) * 6 + .8 * (T.noise(X * .05, Y * .07) - .5); } },
+  ...[30, 70].flatMap(x => [{ poly: rrect(x - 3, 82, 6, 27, 1), r: 1, h: 1.2, z: 7, t: 1 }, { poly: rrect(x - 4.4, 99, 8.8, 6.6, 1), cut: rrect(x - 2.6, 100.8, 5.2, 3, .4), r: .9, h: 1.3, z: 8, t: 3 }]),
+];
 const backpack = [
   { tube: smooth([[42, 14], [43, 6], [50, 4], [57, 6], [58, 14]], 8, false), w: 1.8, r: 1.8, h: 1.8, t: 1 },
   { tube: smooth([[20, 40], [8, 60], [9, 92], [20, 108]], 8, false), w: 3.2, r: 2.4, h: 2, t: 1 }, { tube: smooth([[80, 40], [92, 60], [91, 92], [80, 108]], 8, false), w: 3.2, r: 2.4, h: 2, t: 1 },
@@ -188,4 +198,4 @@ const comb = [
 const mirror = [
   { poly: rrect(45, 74, 10, 44, 5), r: 5, h: 5 }, { poly: ell(50, 45, 33, 36, 60), r: 5, h: 6 }, { poly: ell(50, 45, 27, 30, 60), r: 2, h: -2, z: 5, t: 2, detail(X, Y, r, T) { const q = (X - 50) * .7 + (Y - 45) * .7; r.h += .5 * T.step(q - 4, .3) - .5 * T.step(q - 11, .3) + .4 * T.step(q - 13, .3) - .4 * T.step(q - 15, .3); } }, { poly: ell(50, 112, 1.8, 1.8), r: 1, h: -1.6, z: 4, t: 1 },
 ];
-export const RELIEF = { comb, mirror, sneaker, loafer, derby, heel, tote, saddle, backpack, handbag, beanie, bucket, scarf, necklace, belt, watch };
+export const RELIEF = { comb, mirror, sneaker, loafer, derby, heel, tote, saddle, messenger, backpack, handbag, beanie, bucket, scarf, necklace, belt, watch };
