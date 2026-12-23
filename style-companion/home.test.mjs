@@ -327,6 +327,28 @@ test('modules that load but do not fit together count as a failure, and are fetc
   assert.deepEqual([second.reloads(), second.buttons.length], [0, 1], '还是不行就给按钮，不反复刷新');
 });
 
+test('pressing reload again and again fetches each module once and reloads once', async () => {
+  const fetched = [];
+  let release;
+  const slow = new Promise(resolve => { release = resolve; });
+  const storage = memoryStorage();
+  storage.setItem('style-companion-boot-retry', '1');
+  const page = boot({ storage, page: {
+    performance: { getEntriesByType: () => ['https://x/ui.mjs', 'https://x/looks.mjs', 'https://x/ui.mjs'].map(name => ({ name })) },
+    fetch: url => { fetched.push(url); return slow; },
+    setTimeout() {},
+  } });
+  page.scripts[0].onerror();
+  const button = page.buttons[0];
+  for (let i = 0; i < 4; i++) button.onclick();
+  assert.deepEqual([button.disabled, button.textContent], [true, '正在重新加载…']);
+  assert.deepEqual(fetched, ['https://x/ui.mjs', 'https://x/looks.mjs']);
+  assert.equal(page.reloads(), 0);
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(page.reloads(), 1);
+});
+
 test('without session storage a failed download never reloads by itself', () => {
   const blocked = { getItem() { throw new Error('blocked'); }, setItem() {}, removeItem() {} };
   const full = { getItem: () => null, setItem() { throw new Error('full'); }, removeItem() {} };
@@ -406,6 +428,8 @@ test('modules cached from the last release still work with the new page', () => 
   for (const name of modules) assert.doesNotMatch(read(name), /(?:from|import)\s*\(?\s*['"]\.\/app\.mjs/, name);
   // 旧 looks.mjs 的返回值没有 band。
   assert.match(read('home.mjs'), /visual\.band\?\.length/);
+  // 旧 looks.mjs 切场合时要靠它数人数。
+  assert.match(read('home.mjs'), /mountLookbook\([^{]*\{[\s\S]*?getStylists: \(\) => currentCtx\.state\.stylists/);
   // 旧 home.mjs 会把这两项直接写进页面。
   const visual = getStylistVisual(seedStylists[0]);
   assert.deepEqual([typeof visual.motifSvg, typeof visual.materialLabel], ['string', 'string']);

@@ -408,6 +408,8 @@ export function home(ctx) {
   const destroyServiceOverview = mountServiceOverview($('#service-overview'));
   const destroySampleCards = mountSampleCards($('#sample-cards-grid'));
   const lookbook = mountLookbook($('#lookbook'), {
+    // 新 looks.mjs 不用这项；缓存里的旧版切场合时靠它数人数，缺了会显示 0 位。
+    getStylists: () => currentCtx.state.stylists,
     initialScene: initialLookScene,
     initialGender: initialLook,
     onSelectGender: look => writeSavedLook(storage, look),

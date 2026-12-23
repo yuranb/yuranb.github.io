@@ -64,7 +64,11 @@
     var bootStatus = document.getElementById('boot-status');
     var bootRetryKey = 'style-companion-boot-retry';
     // 发布后 10 分钟内，浏览器可能把缓存里的旧脚本和新脚本配在一起。先绕过缓存重取一遍，再刷新；最多等 8 秒。
+    // 一个页面只跑一次，连点也不会重复下载。
+    var bootReloading = false;
     function bootReload() {
+      if (bootReloading) return;
+      bootReloading = true;
       var gone = false;
       function go() {
         if (gone) return;
@@ -72,12 +76,14 @@
         location.reload();
       }
       try {
-        var loaded = performance.getEntriesByType('resource').filter(function (entry) {
-          return entry.name.split('?')[0].slice(-4) === '.mjs';
+        var urls = performance.getEntriesByType('resource').map(function (entry) {
+          return entry.name;
+        }).filter(function (url, index, all) {
+          return url.split('?')[0].slice(-4) === '.mjs' && all.indexOf(url) === index;
         });
         setTimeout(go, 8000);
-        Promise.all(loaded.map(function (entry) {
-          return fetch(entry.name, { cache: 'reload' }).catch(function () {});
+        Promise.all(urls.map(function (url) {
+          return fetch(url, { cache: 'reload' }).catch(function () {});
         })).then(go);
       } catch (error) {
         go();
@@ -99,7 +105,11 @@
       button.type = 'button';
       button.id = 'boot-reload';
       button.textContent = '重新加载';
-      button.onclick = bootReload;
+      button.onclick = function () {
+        button.disabled = true;
+        button.textContent = '正在重新加载…';
+        bootReload();
+      };
       bootStatus.parentNode.appendChild(button);
     }
     function bootReady() {
