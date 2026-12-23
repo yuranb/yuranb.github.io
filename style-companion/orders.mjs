@@ -6,8 +6,8 @@ import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX, IMAGE_FIELDS, OCCASIONS, S
 import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
 import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
 import { OUTFITS, selectedLook, setValue, sheetFiller, writeLook } from './sheet-fill.mjs';
-import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
-import { $, esc, yuan, option, options, meetingRows, checkedText, handleForm, liveModeration, liveValidation, clearErrors, clearNotice, fieldError } from './ui.mjs';
+import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, orderRule, REPORT_REASONS, recognized } from './rules.mjs';
+import { $, esc, yuan, option, options, meetingRows, checkedText, handleForm, liveModeration, liveValidation, clearErrors, clearNotice, getNoticeVersion, fieldError } from './ui.mjs';
 
 const customerActions = {
   '待接单': [['cancel', '取消并退款']],
@@ -49,7 +49,7 @@ export function orderCard(ctx, order) {
     order.refund ? '<p class="warning">已模拟退款 ' + yuan(order.refund) + (order.refund === order.money.paid ? '（全额）' : '（部分）') + '</p>' : '',
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
-    '<p class="subtle">' + REFUND_COPY + '。签到后只能通过投诉处理。</p>',
+    '<p class="subtle">' + orderRule(order.status) + (order.status === '已完成' ? '' : '签到后只能通过投诉处理。') + '</p>',
     order.status === '待接单' && ctx.role === 'customer' ? '<p>等待搭配师接单（演示：把右上角角色切到‘搭配师’即可接单）</p>' : '',
     delivers ? '<p class="deliver-note">暂存的卡片只有你能看到。结束后，客户就能看到。</p>' : '',
     '<div class="actions">' + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '') + ' data-action="' + action + '">'
@@ -109,6 +109,19 @@ export function orderCard(ctx, order) {
   return html.join('');
 }
 
+// 办成了的提示，读完就收，不一直压着客户的卡片。报错和缺项不走这里。正停在提示条上时先不收。
+export function notifyDone(ctx, message, wait = 4000) {
+  ctx.notify(message);
+  const version = getNoticeVersion();
+  const close = () => {
+    if (getNoticeVersion() !== version || !globalThis.document) return;
+    if ($('#notice-dock')?.matches?.(':hover, :focus-within')) later();
+    else clearNotice();
+  };
+  const later = () => setTimeout(close, wait)?.unref?.();
+  later();
+}
+
 export function bindOrders(ctx) {
   document.querySelectorAll('[data-order]').forEach(element => {
     const index = () => ctx.state.orders.findIndex(order => order.id === element.dataset.order);
@@ -132,7 +145,7 @@ export function bindOrders(ctx) {
         await ctx.save();
         ctx.render();
         focusOrder(order.id);
-        ctx.notify('订单已更新为' + ctx.state.orders[index()].status + '。');
+        notifyDone(ctx, '订单已更新为' + ctx.state.orders[index()].status + '。');
       });
     });
     const reviewForm = element.querySelector('.review');
@@ -146,7 +159,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = review(ctx.state.orders[position], ctx.role, text, Number(reviewForm.elements.stars.value));
           await ctx.save();
           ctx.render();
-          ctx.notify('评价已保存。');
+          notifyDone(ctx, '评价已保存。');
         }, 'text');
       };
     }
@@ -161,7 +174,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = complain(ctx.state.orders[position], ctx.role, complaintForm.elements.category.value, reason, ctx.now());
           await ctx.save();
           ctx.render();
-          ctx.notify(ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
+          notifyDone(ctx, ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
         }, 'reason');
       };
     }
@@ -259,9 +272,13 @@ function outfitPicker(key, title, brief, saved, required = brief.services.includ
   const { prefix } = OUTFITS[key];
   const photos = outfitPhotos(brief);
   const both = new Set(photos.map(photo => photo.gender)).size > 1;
-  const picks = photos.map(photo => '<button type="button" class="outfit-pick" data-pick="' + esc(photo.id) + '" aria-pressed="false" aria-label="'
-    + esc(photo.title) + '"><img src="' + esc(photo.src) + '" width="900" height="1200" alt="" loading="lazy" decoding="async"><span>'
-    + esc(OCCASIONS.find(entry => entry.id === photo.occasion).label) + (both ? (photo.gender === 'm' ? ' · 男' : ' · 女') : '') + '</span></button>').join('');
+  const picks = photos.map(photo => {
+    const label = OCCASIONS.find(entry => entry.id === photo.occasion).label + (both ? (photo.gender === 'm' ? ' · 男' : ' · 女') : '');
+    // 读屏名称先念看得见的字，再念照片标题。
+    return '<button type="button" class="outfit-pick" data-pick="' + esc(photo.id) + '" aria-pressed="false" aria-label="'
+      + esc(label + '，' + photo.title) + '"><img src="' + esc(photo.src) + '" width="900" height="1200" alt="" loading="lazy" decoding="async"><span>'
+      + esc(label) + '</span></button>';
+  }).join('');
   const pieces = SLOTS.map(slot => {
     const { label, items } = GARMENTS[slot];
     const [item, color] = saved?.[slot] || [];

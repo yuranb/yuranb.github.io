@@ -2,7 +2,7 @@ import { PLANS, PLAN_NOTE, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOA
 import { readBrief, briefNeeds } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { isBlank } from './moderation.mjs';
-import { MEETING_POINTS, MEETING_NOTE } from './meeting.mjs';
+import { MEETING_POINTS, MEETING_NOTE, meetingPlace } from './meeting.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
 import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, notify, handleForm, liveModeration } from './ui.mjs';
@@ -16,7 +16,7 @@ const PAY = '模拟支付并预约';
 // 方案、时长和服务不在这里，和首页共用 plan-choice.mjs 那一份。
 // 场合和时间还可能来自首页，各自记住填的时候首页选的是什么；首页换了哪一项，只有那一项改用新的。
 const SOURCES = { occasion: 'scene', start: 'time' };
-const CARRIED = ['date', 'meet', 'occasion', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
+const CARRIED = ['date', 'mall', 'meet', 'occasion', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
 let carried = null;
 
 export function clearBookingDraft() {
@@ -63,6 +63,9 @@ export function detail(ctx, id) {
   const gallery = getStylistGallery(person, index);
   const mainImg = gallery[0];
   const secondaryImgs = gallery.slice(1);
+  const malls = CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name);
+  // 商场没有默认值，只带客户自己选过的。上次选的这位不去，就空着写明原因。
+  const lostMall = carried?.mall && !malls.includes(carried.mall) ? carried.mall : '';
   const ratingClass = person.rating === null ? 'status is-new' : 'status';
 
   $('#main').innerHTML = [
@@ -126,7 +129,8 @@ export function detail(ctx, id) {
     '<fieldset class="full slot-options" id="slots"><legend class="slot-label">选开始时间（划掉的时间约不了）</legend>',
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),
     '<span id="slot-problem" class="field-error full" role="alert"></span></fieldset>',
-    '<label>公共商场<select name="mall" required>' + options(CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name)) + '</select></label>',
+    '<label>公共商场 *<select name="mall" required>' + option('', '请选择商场') + options(malls) + '</select>'
+      + (lostMall ? '<small class="field-hint" id="mall-lost"></small>' : '') + '</label>',
     '<label>汇合点<select name="meet">' + options(MEETING_POINTS) + '</select><small class="field-hint">' + MEETING_NOTE + '</small></label>',
     profileMarkup(),
     '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已年满 18 岁，同意公共区域陪逛及服务边界</label>',
@@ -142,7 +146,7 @@ export function detail(ctx, id) {
 
   const form = $('#booking');
   liveModeration(form, ['note', 'size', 'avoid']);
-  const { occasion, note, hours, date: dateInput } = form.elements;
+  const { occasion, note, hours, mall, meet, date: dateInput } = form.elements;
   const hint = () => {
     note.placeholder = OCCASIONS.find(entry => entry.id === occasion.value)?.hint || '';
     note.required = occasion.value === 'other';
@@ -151,6 +155,7 @@ export function detail(ctx, id) {
   };
   const choices = homeChoices();
   restoreCarried(form, choices);
+  if (lostMall) mall.value = '';
   showChoice(form, planChoice.get());
   const wanted = Number(hours.value);
   if (!carried?.date && wanted > 1 && person.available[1] - person.available[0] >= wanted) {
@@ -179,10 +184,9 @@ export function detail(ctx, id) {
   let hasValidSlot = false;
 
   // 没填齐就不出现“支付”两个字，点了带去缺的那一项。
-  const gap = () => bookingGap(form, hasValidSlot);
+  const gap = () => bookingGaps(form, hasValidSlot)[0] || '';
   const syncButtons = () => {
-    const missing = gap();
-    mainPay.textContent = !missing ? PAY : missing === 'start' ? '选时间' : '填写需求';
+    mainPay.textContent = payLabel(bookingGaps(form, hasValidSlot));
     mainPay.disabled = submitting;
     syncSticky();
   };
@@ -207,9 +211,11 @@ export function detail(ctx, id) {
     const { amount, durationLabel } = bookingTotal(duration, services, ctx.state.config);
     syncPlan(form, duration, services, amount);
     rememberChoice(form);
+    if (lostMall) $('#mall-lost').textContent = mall.value ? '' : person.name + '不去' + lostMall + '，请重选商场。';
     const summary = [
       durationLabel,
       selected ? selectedDate + ' · ' + range : reason || '这天没有连续 ' + duration + ' 小时的空档，换一天看看',
+      mall.value ? meetingPlace({ mall: mall.value, meet: meet.value }) : '还没选商场',
       services.length ? briefNeeds({ occasion: 'daily', services })[1] : '',
     ].filter(Boolean).join('\n');
     if (lastTotal === amount && lastSummary === summary) return;
@@ -224,7 +230,8 @@ export function detail(ctx, id) {
     lastTotal = amount;
     lastSummary = summary;
     $('#sticky-total').textContent = amount;
-    $('#sticky-summary').textContent = duration + ' 小时 · ' + (selected ? selectedDate.slice(5) + ' ' + range : '请重选时间');
+    $('#sticky-summary').textContent = duration + ' 小时 · ' + (selected ? selectedDate.slice(5) + ' ' + range : '请重选时间')
+      + '\n' + (mall.value || '还没选商场');
   }
   form.addEventListener('change', event => {
     if (event.target.name !== 'services') return;
@@ -259,13 +266,14 @@ export function detail(ctx, id) {
   $('#slots').addEventListener('change', selectSlot);
   $('#slots').addEventListener('click', selectSlot);
   form.addEventListener('restorebooking', refresh);
-  dateInput.onchange = refresh;
+  dateInput.onchange = mall.onchange = meet.onchange = refresh;
   hours.onchange = () => {
     followHours(form);
     refresh();
   };
   refresh();
-  const remember = event => carry(form, event.target.name, choices);
+  // 点一下只有时段算选过；下拉框点开没选，不算改。
+  const remember = event => { if (event.type !== 'click' || event.target.name === 'start') carry(form, event.target.name, choices); };
   for (const type of ['input', 'change', 'click']) form.addEventListener(type, remember);
   for (const type of ['input', 'change']) form.addEventListener(type, syncButtons);
   bindBookingValidation(form, ctx, person);
@@ -301,17 +309,29 @@ export function detail(ctx, id) {
   };
 }
 
-// 付款前还差哪一项，按表单从上往下的顺序给第一个。都齐了返回空。
-export function bookingGap(form, slotReady) {
-  const { occasion, note, adult } = form.elements;
-  if (!slotReady) return 'start';
-  if (!occasion.value) return 'occasion';
-  if (!checkedServices(form).length) return 'services';
-  if (note.required && isBlank(note.value)) return 'note';
-  return adult.checked ? '' : 'adult';
+// 付款前可能缺的几项，按表单从上往下排。
+const GAPS = {
+  date: '选日期', start: '选开始时间', mall: '选商场', occasion: '选场合', services: '选服务', note: '写补充说明', adult: '确认年满 18 岁',
+};
+
+// 付款前还差哪几项。都齐了返回空数组。
+export function bookingGaps(form, slotReady) {
+  const { date, occasion, note, mall, adult } = form.elements;
+  const done = {
+    // 没有日期就谈不上时段，只说缺日期。
+    date: date.value, start: slotReady || !date.value, mall: mall.value, occasion: occasion.value, services: checkedServices(form).length,
+    note: !note.required || !isBlank(note.value), adult: adult.checked,
+  };
+  return Object.keys(GAPS).filter(name => !done[name]);
 }
 
-// 带到缺的那一项，再让浏览器在旁边说明。
+// 只差一项就直接写出来。
+function payLabel(missing) {
+  if (missing.length === 1) return '还差：' + GAPS[missing[0]];
+  return !missing.length ? PAY : { date: '选日期', start: '选时间' }[missing[0]] || '填写需求';
+}
+
+// 只带到缺的那一项。这里不弹浏览器气泡，它会遮住下面的内容；真正提交时才报错。
 function goToGap(form, name) {
   const target = name === 'start' ? null : controls(form, name)[0];
   if (!target) {
@@ -323,7 +343,6 @@ function goToGap(form, name) {
   if (name === 'note') $('#more').open = true;
   (target.closest('label, fieldset') || target).scrollIntoView({ behavior: 'instant', block: 'center' });
   target.focus({ preventScroll: true });
-  target.reportValidity();
 }
 
 export function updateSlots(slots, selection, person, orders, date, hours, now) {
