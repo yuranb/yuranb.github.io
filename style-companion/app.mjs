@@ -5,9 +5,9 @@ import { freshState, loadStateInfo, serializeState, STORAGE_KEY } from './store.
 import { mergeStates, writeSingleTab } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
-import { getSkin } from './skins.mjs';
-import { detail, clearBookingDraft } from './detail.mjs?v=4';
-import { clearHandoff } from './handoff.mjs';
+import { getSkin } from './skins.mjs?v=5';
+import { detail, clearBookingDraft } from './detail.mjs?v=5';
+import { clearHandoff } from './handoff.mjs?v=5';
 import { orders } from './orders.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
@@ -20,10 +20,6 @@ let home;
 if (skin) {
   document.querySelector('meta[name="theme-color"]').content = skin.themeColor;
   $('#brand').href = skin.home;
-} else {
-  const loading = import('./home.mjs');
-  if (window.bootApp) window.bootApp.pending = loading;
-  ({ home } = await loading);
 }
 
 function readLatest() {
@@ -437,11 +433,16 @@ setInterval(() => {
   updateTimeouts().catch(error => notify(error.message));
 }, 30000);
 
-render();
-if (freshEntry && isAnchorPath(location.hash.slice(1))) {
-  document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'start' });
+export function start(homeView) {
+  home = homeView;
+  render();
+  if (freshEntry && isAnchorPath(location.hash.slice(1))) {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
+  syncInitialState();
 }
-(async () => {
+
+async function syncInitialState() {
   try {
     if (initial.recovered) {
       await recoverIfNeeded();
@@ -452,4 +453,11 @@ if (freshEntry && isAnchorPath(location.hash.slice(1))) {
   } catch (error) {
     notify(error.message);
   }
-})();
+}
+
+if (skin) start();
+else if (window.bootApp && !window.bootApp.silkEntry) {
+  // 缓存里的旧 index.html 直接加载 app.mjs。等首页画好再让旧入口检查启动结果。
+  const { onload, onerror } = window.bootApp;
+  window.bootApp.onload = () => import('./home.mjs').then(module => start(module.home)).then(onload, onerror);
+}

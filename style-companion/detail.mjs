@@ -9,7 +9,7 @@ import { $, esc, yuan, option, options, times, verification, boundary, mallDiscl
 import { getStylistGallery, coverMarkup } from './looks.mjs';
 import { STYLIST_COPY } from './stylist-copy.mjs';
 import { planChoice } from './plan-choice.mjs';
-import { readHandoff, rememberEdit, clearHandoff } from './handoff.mjs';
+import { readHandoff, rememberEdit, clearHandoff, importedFields, clearImported } from './handoff.mjs?v=5';
 import { isRestoring } from './drafts.mjs';
 
 const PAY = '模拟支付并预约';
@@ -70,7 +70,8 @@ export function detail(ctx, id) {
   const lostMall = carried?.mall && !malls.includes(carried.mall) ? carried.mall : '';
   const ratingClass = person.rating === null ? 'status is-new' : 'status';
   const handoff = ctx.skin && readHandoff();
-  const imported = handoff && (Object.keys(handoff.data).length || handoff.plan);
+  const untouched = new Set(handoff ? importedFields(handoff) : []);
+  const imported = untouched.size > 0;
 
   $('#main').innerHTML = [
     '<a class="back-link" href="#home">← 返回全部搭配师</a>',
@@ -301,8 +302,9 @@ export function detail(ctx, id) {
     if (event.type === 'click' && name !== 'start') return;
     carry(form, name, choices);
     if (ctx.skin && !isRestoring()) {
-      if (['hours', 'services', 'plan'].includes(name)) rememberEdit('plan');
-      else rememberEdit(name, carried?.[name]);
+      const field = ['hours', 'services'].includes(name) ? 'plan' : name;
+      rememberEdit(field, carried?.[field]);
+      if (untouched.delete(field) && !untouched.size) $('#clear-handoff').parentNode.remove();
     }
   };
   for (const type of ['input', 'change', 'click']) form.addEventListener(type, remember);
@@ -310,16 +312,16 @@ export function detail(ctx, id) {
   bindBookingValidation(form, ctx, person);
   if (imported) $('#clear-handoff').onclick = () => {
     // 只撤掉带入的值。用户改过的格子、日期和商场不跟着清空。
-    const clearPlan = handoff.plan && !readHandoff().edited.includes('plan');
-    clearHandoff(clearPlan);
-    for (const name of Object.keys(handoff.data)) {
-      if (Object.hasOwn(carried || {}, name)) continue;
+    const names = clearImported();
+    untouched.clear();
+    for (const name of names) {
+      if (name === 'plan' || Object.hasOwn(carried || {}, name)) continue;
       for (const input of controls(form, name)) {
         if (input.type === 'checkbox') input.checked = false;
         else input.value = '';
       }
     }
-    if (clearPlan) {
+    if (names.includes('plan')) {
       delete form.dataset.extras;
       delete form.dataset.dropped;
       delete form.dataset.trimmed;

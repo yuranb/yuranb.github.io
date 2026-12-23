@@ -8,10 +8,10 @@
   <title>陪逛搭配师 · 演示</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./app.css">
-  <link rel="stylesheet" href="./theme.css?v=4">
-  <link rel="stylesheet" href="./card.css?v=4">
+  <link rel="stylesheet" href="./theme.css?v=5">
+  <link rel="stylesheet" href="./card.css?v=5">
   <script id="skin-start">
-    // 在解析正文前选好样式。即使浏览器不支持 blocking，也等样式到达再显示。
+    // 先隐藏正文等皮肤，最多等 3 秒。让浏览器能在样式仍未到达时绘制页面。
     var bootSkin = typeof URLSearchParams === 'function' && new URLSearchParams(location.search).get('style');
     if (['magazine', 'window3d', 'minimal'].indexOf(bootSkin) !== -1) {
       var root = document.documentElement;
@@ -19,9 +19,12 @@
       root.hidden = true;
       var skinSheet = document.createElement('link');
       skinSheet.rel = 'stylesheet';
-      skinSheet.setAttribute('blocking', 'render');
-      skinSheet.href = 'styles/' + bootSkin + '/skin.css';
-      skinSheet.onload = skinSheet.onerror = function () { root.hidden = false; };
+      skinSheet.href = 'styles/' + bootSkin + '/skin.css?v=5';
+      skinSheet.onload = skinSheet.onerror = function () {
+        clearTimeout(skinTimer);
+        root.hidden = false;
+      };
+      var skinTimer = setTimeout(skinSheet.onload, 3000);
       document.head.appendChild(skinSheet);
     } else {
       bootSkin = null;
@@ -157,12 +160,10 @@
       var bootApp = document.createElement('script');
       bootApp.type = 'module';
       // 网页文件会缓存 10 分钟。改了 app.mjs 就换这个版本号，免得新页面配上旧脚本。
-      bootApp.src = './app.mjs?v=4';
-      // 模块的 load 事件不等异步导入。首页下载完成后再检查摘要是否已被替换。
-      bootApp.onload = function () {
-        if (bootApp.pending) bootApp.pending.then(bootReady, bootLost);
-        else bootReady();
-      };
+      bootApp.silkEntry = typeof bootSkin !== 'string';
+      if (bootApp.silkEntry) bootApp.src = './silk-entry.mjs?v=5';
+      else bootApp.src = './app.mjs?v=5';
+      bootApp.onload = bootReady;
       bootApp.onerror = bootLost;
       document.body.appendChild(bootApp);
     }
