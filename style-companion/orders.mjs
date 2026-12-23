@@ -127,7 +127,7 @@ export function bindOrders(ctx) {
         if (action === 'cancel' && !window.confirm('确认取消订单？将全额模拟退款 ' + yuan(order.money.paid) + '。')) return;
         const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
         if (ctx.role === 'stylist' && person.status !== 'approved') throw new Error('账号待审核或已暂停。');
-        const current = action === 'end' && sheet ? { ...order, ...readSheet(sheet, order, true) } : order;
+        const current = action === 'end' && sheet ? { ...order, ...readSheet(sheet, order, true), filled: undefined } : order;
         ctx.state.orders[position] = transition(current, action, ctx.role, ctx.now());
         await ctx.save();
         ctx.render();
@@ -279,13 +279,16 @@ function outfitPicker(key, title, brief, saved, required = brief.services.includ
     + '<details><summary>改单品（不改也行）</summary>' + pieces + '</details></section>';
 }
 
+// 换了搭配，手写的字不改，只在旁边提示。
+const checkNote = field => '<span class="line-check" data-check="' + field.id + '" hidden>搭配换了，请核对这一格</span>';
+
 function sheetForm(order, person) {
   const saved = order.sheet || {};
   const plan = order.imagePlan || {};
   const image = hasImagePlan(order);
   const row = (field, value, required) => '<label class="image-sheet-row">' + esc(field.label) + (required ? ' *' : '')
     + '<input name="' + field.id + '" placeholder="' + esc(field.placeholder) + '" maxlength="' + CARD_LINE_MAX
-    + '" value="' + esc(value) + '"></label>';
+    + '" value="' + esc(value) + '">' + checkNote(field) + '</label>';
   const { note, goals, avoid } = order.brief;
   // 写理由时不用往上翻，客户说过的就在旁边。
   const asked = '<p class="sheet-asked"><b>客户备注</b>' + esc(note || '没写') + '<small>' + esc(['场合：' + briefNeeds(order.brief)[0],
@@ -308,7 +311,7 @@ function sheetForm(order, person) {
       + '<button type="button" class="quiet" data-clear-kept>清掉这几项</button></section>' : '',
     '<details><summary>再补几句（选填）</summary>' + optional.map(field => row(field, saved[field.id], false)).join(''),
     '<label class="image-sheet-row">' + esc(CARD_DETAIL.label) + '<textarea name="' + CARD_DETAIL.id + '" placeholder="' + esc(CARD_DETAIL.placeholder)
-      + '" maxlength="' + CARD_DETAIL_MAX + '">' + esc(saved[CARD_DETAIL.id]) + '</textarea></label></details>',
+      + '" maxlength="' + CARD_DETAIL_MAX + '">' + esc(saved[CARD_DETAIL.id]) + '</textarea>' + checkNote(CARD_DETAIL) + '</label></details>',
     '<button type="submit" class="quiet">暂存卡片</button></fieldset></form>',
   ].join('');
 }
@@ -384,7 +387,7 @@ function keepClear(section, preview, last = NaN, frames = 0) {
   });
 }
 
-function bindOutfit(form, section, brief, filler) {
+function bindOutfit(form, section, brief, filler, changed) {
   const key = section.dataset.outfit;
   const { prefix } = OUTFITS[key];
   const target = section.querySelector('[data-preview]');
@@ -394,12 +397,15 @@ function bindOutfit(form, section, brief, filler) {
     const photo = matchingPhoto(brief, look);
     const problem = look && lookProblem(look);
     for (const pick of picks) pick.setAttribute('aria-pressed', String(pick.dataset.pick === photo?.id));
+    if (event) {
+      filler.follow(key, event.type === 'click');
+      changed();
+    }
     if (!look || problem) {
       target.textContent = problem || '';
       return;
     }
     clearLookError(section);
-    if (event) filler.follow(key, event.type === 'click');
     if (photo) target.textContent = '';
     else showOutfit(target, look);
     if (event) keepClear(section, target);
@@ -423,8 +429,27 @@ function bindSheet(form, ctx, index) {
   const { brief } = order;
   const image = hasImagePlan(order);
   liveModeration(form, [...sheetFields, ...(image || hasKeptPlan(order) ? [...IMAGE_FIELDS, SECOND_SUMMARY] : [])].map(field => field.id));
-  const filler = sheetFiller(form, { id: order.id, brief, image });
-  const syncs = [...form.querySelectorAll('[data-outfit]')].map(section => bindOutfit(form, section, brief, filler));
+  const notes = [...form.querySelectorAll('[data-check]')];
+  const filler = sheetFiller(form, { order, image, show: stale => {
+    for (const note of notes) {
+      const old = note.hidden;
+      note.hidden = !stale.includes(note.dataset.check);
+      // 折起来的那格也要看得到。
+      if (old && !note.hidden && note.closest('details')) note.closest('details').open = true;
+    }
+  } });
+  // 还没选好的提示，选好就撤。只动自己发出的那一条。
+  let told = '';
+  const tell = () => {
+    const partial = filler.partial();
+    const message = partial.length ? (image ? partial.map(key => key === 'look' ? '第一套' : '第二套').join('和') : '这一套')
+      + '还没选好。选好后，程序会接着写它的理由' + (image ? '，还有颜色和版型。' : '。') : '';
+    if (message) ctx.notify(message);
+    else if (told && $('#notice')?.textContent === told) clearNotice();
+    told = message;
+  };
+  const retell = () => { if (told && $('#notice')?.textContent === told) tell(); };
+  const syncs = [...form.querySelectorAll('[data-outfit]')].map(section => bindOutfit(form, section, brief, filler, retell));
   // 开始补填后，缺项提示就不用再挡着表单；字段旁的提示还在。
   form.addEventListener('input', () => {
     if ($('#notice')?.textContent.startsWith('请补全形象卡片')) clearNotice();
@@ -438,12 +463,9 @@ function bindSheet(form, ctx, index) {
     ctx.notify('已清空，点“暂存卡片”或“保存并结束”后生效。');
   };
   form.querySelector('[data-example]').onclick = () => {
-    const partial = filler.example();
+    filler.example();
     for (const sync of syncs) sync();
-    if (partial.length) {
-      ctx.notify((image ? partial.map(key => key === 'look' ? '第一套' : '第二套').join('和') : '这一套')
-        + '还没选好。选好后，程序会接着写它的理由' + (image ? '，还有颜色和版型。' : '。'));
-    }
+    tell();
   };
   form.onsubmit = event => {
     event.preventDefault();
@@ -453,7 +475,8 @@ function bindSheet(form, ctx, index) {
       const current = ctx.state.orders[position];
       const person = ctx.state.stylists.find(entry => entry.id === current.stylistId);
       if (current.status !== '服务中' || person.status !== 'approved') throw new Error('当前不能修改形象卡片。');
-      ctx.state.orders[position] = { ...current, ...readSheet(form, current) };
+      const card = readSheet(form, current);
+      ctx.state.orders[position] = { ...current, ...card, filled: filler.record({ ...current, ...card }) };
       await ctx.save();
       ctx.render();
       focusOrder(current.id, '.sheet-form [type=submit]');

@@ -1,9 +1,8 @@
 // 填形象卡片时由程序写的字：一键示例、点照片、换单品后跟着改的理由、颜色和版型。
-// 每一格单独记着“这是程序写的”。搭配师一动过就划掉，以后换图也不再改它。不靠比较文字来猜。
+// 每一格单独记着是不是程序写的。搭配师一动过就算手写，换图时不改它，只提示核对。
 import { conclusionsFor, exampleImagePlan, exampleSheet, matchingPhoto, outfitCopy } from './brief.mjs';
 import { isRestoring } from './drafts.mjs';
 import { COLORS, SLOTS, lookProblem } from './outfit-library.mjs';
-import { sessionStore } from './plan-choice.mjs';
 import { IMAGE_FIELDS, SECOND_SUMMARY } from './service-content.mjs';
 
 // 两套共用一份选图和改单品，字段名靠前缀区分。copy 是选图时顺手填好的文字。
@@ -11,7 +10,6 @@ export const OUTFITS = {
   look: { prefix: '', copy: { summary: 'summary', extras: 'extras', detail: 'detail' } },
   secondLook: { prefix: 'second-', copy: { summary: SECOND_SUMMARY.id } },
 };
-const FILL_STORAGE_KEY = 'style-companion-filled';
 
 export function selectedLook(form, key) {
   const { prefix } = OUTFITS[key];
@@ -44,30 +42,58 @@ export function writeLook(form, key, look) {
   }
 }
 
-// 记录只在这个标签页里，暂存或刷新后还认得；订单里不存，旧页面不认识多出来的字段。
-let records;
-function loadRecords() {
-  if (records) return records;
-  try {
-    records = JSON.parse(sessionStore().getItem(FILL_STORAGE_KEY));
-  } catch { /* 读不出来就当都是搭配师写的，不去改。 */ }
-  if (!records || typeof records !== 'object' || Array.isArray(records)) records = {};
-  return records;
-}
-function saveRecords() {
-  try {
-    sessionStore().setItem(FILL_STORAGE_KEY, JSON.stringify(records));
-  } catch { /* 存不下时，刷新后这些字就当成搭配师写的。 */ }
+// 记录跟着草稿存在订单最外层的 filled，暂存时才写。旧页面不认识它但会原样留着，
+// 所以连同当时的草稿一起记：草稿被别处改过就对不上，全部当手写。
+const stamp = ({ sheet, imagePlan }) => JSON.stringify([sheet ?? null, imagePlan ?? null]);
+
+export function savedMarks(order) {
+  const { filled } = order;
+  const fits = filled && Array.isArray(filled.auto) && filled.base && typeof filled.base === 'object' && filled.draft === stamp(order);
+  return fits ? { auto: filled.auto, base: filled.base } : { auto: [], base: {} };
 }
 
-export function sheetFiller(form, { id, brief, image }) {
-  const all = loadRecords();
-  if (!Object.hasOwn(all, id) || !all[id] || typeof all[id] !== 'object') all[id] = {};
-  const written = all[id];
+// show 收到要核对的格子名：文字是手写或来源不明的，而它说的那套已经换了。
+export function sheetFiller(form, { order, image, show = () => {} }) {
+  const { brief } = order;
   let writing = false;
   const value = name => form.elements[name].value;
-  // 另一个标签页改过、存下的内容对不上记录，也不算程序写的。
-  const owns = name => Object.hasOwn(written, name) && written[name] === value(name);
+  // auto 是程序写的格子，base 是其余格子写下时对着哪一套。放在表单上，异步重画时跟草稿一起恢复。
+  const marks = () => JSON.parse(form.dataset.filled);
+  const keep = next => { form.dataset.filled = JSON.stringify(next); };
+  const owns = name => marks().auto.includes(name);
+
+  // 这一格说的是哪套搭配。还没选好时不知道，返回 undefined。
+  function about(name) {
+    const looks = ['look', 'secondLook'].map(key => form.elements[OUTFITS[key].prefix + 'top'] && selectedLook(form, key));
+    if (looks.some(look => look && lookProblem(look))) return undefined;
+    if (IMAGE_FIELDS.some(field => field.id === name)) return image && !(looks[0] && looks[1]) ? undefined : JSON.stringify(looks.map(look => look ?? null));
+    // 发型只看男装还是女装。
+    if (name === 'hairNow') return matchingPhoto(brief, looks[0])?.gender;
+    const look = looks[name === SECOND_SUMMARY.id ? 1 : 0];
+    return look && JSON.stringify(look);
+  }
+
+  const checked = [...Object.values(OUTFITS.look.copy), 'hairNow', SECOND_SUMMARY.id, ...IMAGE_FIELDS.map(field => field.id)]
+    .filter(name => form.elements[name]);
+
+  // 找出要核对的格子。第一次选好搭配不算换。
+  function check() {
+    const next = marks();
+    const stale = checked.filter(name => {
+      if (next.auto.includes(name) || !value(name)) {
+        delete next.base[name];
+        return false;
+      }
+      const now = about(name);
+      if (now === undefined) return false;
+      next.base[name] ??= now;
+      return next.base[name] !== now;
+    });
+    keep(next);
+    show(stale);
+    return stale;
+  }
+
   const write = (name, text = '') => {
     writing = true;
     try {
@@ -75,34 +101,44 @@ export function sheetFiller(form, { id, brief, image }) {
     } finally {
       writing = false;
     }
-    written[name] = text;
-    saveRecords();
+    const next = marks();
+    keep({ ...next, auto: [...new Set([...next.auto, name])] });
   };
+
   form.addEventListener('input', event => {
-    if (writing || isRestoring() || !Object.hasOwn(written, event.target.name)) return;
-    delete written[event.target.name];
-    saveRecords();
+    if (writing) return;
+    const { name } = event.target;
+    if (!isRestoring() && checked.includes(name)) {
+      const next = marks();
+      delete next.base[name];
+      keep({ ...next, auto: next.auto.filter(entry => entry !== name) });
+    }
+    if (checked.includes(name)) check();
   });
 
   // 换了哪一套，程序写的字跟着换。点照片时顺手填上空着的。
   function follow(key, picked = false) {
     const look = wholeLook(form, key);
-    if (!look) return;
-    const second = key === 'secondLook';
-    const text = outfitCopy(brief, look, second);
-    for (const [from, to] of Object.entries(OUTFITS[key].copy)) {
-      if (owns(to) || (picked && !value(to))) write(to, text[from]);
+    if (look) {
+      const second = key === 'secondLook';
+      const text = outfitCopy(brief, look, second);
+      for (const [from, to] of Object.entries(OUTFITS[key].copy)) {
+        if (owns(to) || (picked && !value(to))) write(to, text[from]);
+      }
+      if (!second && text.hairNow && owns('hairNow')) write('hairNow', text.hairNow);
+      const looks = image ? ['look', 'secondLook'].map(name => wholeLook(form, name)) : [undefined];
+      if (!looks.includes(undefined)) {
+        for (const [name, line] of Object.entries(conclusionsFor(brief, ...looks))) if (owns(name)) write(name, line);
+      }
     }
-    if (!second && text.hairNow && owns('hairNow')) write('hairNow', text.hairNow);
-    const looks = image ? ['look', 'secondLook'].map(name => wholeLook(form, name)) : [];
-    if (!looks.length || looks.includes(undefined)) return;
-    for (const [name, line] of Object.entries(conclusionsFor(brief, ...looks))) {
-      if (owns(name)) write(name, line);
-    }
+    check();
   }
 
-  // 一键示例：空着的才填。某一套只选了几件时，靠它才能写的先空着，选齐后由 follow 补上。
-  // 返回还没选齐的那几套。
+  const keys = image ? ['look', 'secondLook'] : ['look'];
+  // 还没选好的那几套。
+  const partial = () => keys.filter(key => !wholeLook(form, key));
+
+  // 一键示例：空着的才填。某一套只选了几件时，靠它才能写的先空着，选好后由 follow 补上。
   function example() {
     if (!selectedLook(form, 'look')) writeLook(form, 'look', exampleSheet(brief).look);
     if (image && !selectedLook(form, 'secondLook')) {
@@ -110,12 +146,21 @@ export function sheetFiller(form, { id, brief, image }) {
     }
     const hair = exampleSheet(brief, matchingPhoto(brief, selectedLook(form, 'look'))?.id).hairNow;
     if (hair && !value('hairNow')) write('hairNow', hair);
-    const keys = image ? ['look', 'secondLook'] : ['look'];
     const names = [...keys.flatMap(key => Object.values(OUTFITS[key].copy)), ...(image ? IMAGE_FIELDS.map(field => field.id) : [])];
     for (const name of names) if (!value(name)) write(name);
     for (const key of keys) follow(key);
-    return keys.filter(key => !wholeLook(form, key));
+    return partial();
   }
 
-  return { follow, example };
+  // 和这次要存的草稿配成一份。没核对的也记下，重开后还会提示。
+  function record(card) {
+    const stale = check();
+    const { auto, base } = marks();
+    if (!auto.length && !stale.length) return undefined;
+    return { auto, base: Object.fromEntries(stale.map(name => [name, base[name]])), draft: stamp(card) };
+  }
+
+  keep(savedMarks(order));
+  check();
+  return { follow, example, partial, record };
 }

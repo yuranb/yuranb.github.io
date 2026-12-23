@@ -149,6 +149,9 @@
 .sheet-asked b { margin-right: 8px; font-weight: 600; }
 .sheet-asked small { display: block; color: #5c6662; font-size: 13px; }
 
+/* 搭配换了、文字没跟着改的那一格，提示放在输入框下面。 */
+.line-check:not([hidden]) { display: block; grid-column: -2; color: #8a5a12; font-size: 14px; line-height: 1.5; }
+
 /* 旧单早先写过、现在不用填的几项。 */
 .kept-plan { margin: 20px 0; padding: 4px 14px 14px; border: 1px dashed #b9beb8; }
 .kept-plan > p { max-width: none; margin: 0 0 8px; font-size: 14px; }

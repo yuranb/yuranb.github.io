@@ -10,12 +10,19 @@ const brief = {
   size: '', styles: [], goals: [], avoid: '', budget: '', note: '',
 };
 const [firstColor, nextColor] = Object.keys(COLORS);
-let count = 0;
+
+// 存下的草稿 → 表单里的值，和页面渲染时一样。
+function values({ sheet = {}, imagePlan = {} }) {
+  const { look = {}, ...lines } = sheet;
+  const { secondLook = {}, ...more } = imagePlan;
+  const pieces = (prefix, picked) => Object.entries(picked).flatMap(([slot, [item, color]]) => [[prefix + slot, item], [prefix + slot + 'Color', color]]);
+  return { ...lines, ...more, ...Object.fromEntries([...pieces('', look), ...pieces('second-', secondLook)]) };
+}
 
 // 只放填卡片时用到的那些格子；真表单在浏览器里另走一遍。
-function mount({ image = true, id = 'order-' + ++count, saved = {} } = {}) {
+function mount({ image = true, order = {}, saved = values(order) } = {}) {
   const listeners = [];
-  const form = { elements: {}, addEventListener: (type, listener) => type === 'input' && listeners.push(listener) };
+  const form = { dataset: {}, elements: {}, addEventListener: (type, listener) => type === 'input' && listeners.push(listener) };
   const add = (name, value = '') => {
     const input = { name, value: saved[name] ?? value, dispatchEvent: () => listeners.forEach(listener => listener({ target: input })) };
     form.elements[name] = input;
@@ -25,10 +32,21 @@ function mount({ image = true, id = 'order-' + ++count, saved = {} } = {}) {
     add(prefix + slot);
     add(prefix + slot + 'Color', firstColor);
   }
-  const filler = sheetFiller(form, { id, brief, image });
+  let stale;
+  const filler = sheetFiller(form, { order: { ...order, brief }, image, show: names => { stale = names; } });
+  const get = name => form.elements[name].value;
   return {
-    id, form, ...filler,
-    get: name => form.elements[name].value,
+    form, ...filler, stale: () => stale,
+    // 暂存：和订单页一样，把草稿和记录一起存下，再经过一次 JSON。
+    save: () => {
+      const lines = fields => Object.fromEntries(fields.map(({ id }) => [id, get(id)]).filter(entry => entry[1]));
+      const card = {
+        sheet: { ...lines(sheetFields), look: selectedLook(form, 'look') },
+        imagePlan: { ...lines([...IMAGE_FIELDS, SECOND_SUMMARY]), secondLook: selectedLook(form, 'secondLook') },
+      };
+      return JSON.parse(JSON.stringify({ ...card, filled: filler.record(card) }));
+    },
+    get,
     all: () => Object.fromEntries(Object.values(form.elements).map(input => [input.name, input.value])),
     type: (name, text) => {
       form.elements[name].value = text;
@@ -137,17 +155,93 @@ test('hair on an example follows a photo of another gender unless the stylist wr
   assert.equal(page.get('hairNow'), '剪短一点');
 });
 
-test('after saving, the program still knows its own lines, but not lines changed elsewhere or of unknown origin', () => {
+test('a saved draft carries its own record, so a new page or tab still follows the program lines only', () => {
   const page = mount();
   page.example();
-  page.type('cut', '我写的版型');
-  const again = mount({ id: page.id, saved: { ...page.all(), extras: '另一页改的鞋包' } });
-  again.pick('look', 'newyear-m');
-  assert.equal(again.get('summary'), outfitCopy(brief, wholeLook(again.form, 'look')).summary);
-  assert.deepEqual([again.get('cut'), again.get('extras')], ['我写的版型', '另一页改的鞋包']);
-  const unknown = mount({ saved: page.all() });
-  unknown.pick('look', 'newyear-m');
-  assert.equal(unknown.get('summary'), page.get('summary'));
+  page.type('extras', '鞋包都选容易打理的款');
+  page.type('hairNow', '保持发长');
+  const again = mount({ order: page.save() });
+  assert.deepEqual(again.stale(), []);
+  again.pick('look', 'travel-m');
+  again.pick('secondLook', 'date-m');
+  const [first, second] = ['look', 'secondLook'].map(key => wholeLook(again.form, key));
+  assert.deepEqual(['colors', 'cut'].map(again.get), Object.values(conclusionsFor(brief, first, second)));
+  assert.equal(again.get('summary'), outfitCopy(brief, first).summary);
+  assert.deepEqual(['extras', 'hairNow'].map(again.get), ['鞋包都选容易打理的款', '保持发长']);
+  assert.deepEqual(again.stale(), ['extras', 'hairNow']);
+});
+
+test('edits that were given up change nothing about the saved draft', () => {
+  // 手写的字，放弃的那次编辑里恰好被程序填出过。
+  const page = mount();
+  page.example();
+  page.type('colors', '松绿、黑色、鼠尾草绿、牛仔蓝');
+  page.type('hairNow', '两侧和后颈修干净');
+  const order = page.save();
+  const dropped = mount({ order });
+  dropped.type('colors', '');
+  dropped.type('hairNow', '');
+  dropped.pick('look', 'travel-m');
+  dropped.example();
+  assert.deepEqual(['colors', 'hairNow'].map(dropped.get), ['松绿、黑色、鼠尾草绿、牛仔蓝', '两侧和后颈修干净'], '这一步正好同文');
+  const back = mount({ order });
+  back.pick('look', 'newyear-f');
+  back.pick('secondLook', 'date-f');
+  assert.deepEqual(['colors', 'hairNow'].map(back.get), ['松绿、黑色、鼠尾草绿、牛仔蓝', '两侧和后颈修干净']);
+  // 反过来：放弃的编辑动过程序写的字，回来后照样跟着换。
+  const example = mount();
+  example.example();
+  const saved = example.save();
+  const typed = mount({ order: saved });
+  typed.type('summary', '改了又不要');
+  const restored = mount({ order: saved });
+  restored.pick('look', 'travel-m');
+  restored.pick('secondLook', 'date-m');
+  assertMatches(restored);
+});
+
+test('no record, a broken one, or one from another draft all count as written by hand', () => {
+  const page = mount();
+  page.example();
+  const order = page.save();
+  const changed = structuredClone(order);
+  changed.sheet.extras = '旧版页面改的鞋包';
+  for (const entry of [{ ...order, filled: undefined }, changed, ...[null, 'x', {}, { auto: 1 }, { ...order.filled, base: null }].map(filled => ({ ...order, filled }))]) {
+    const again = mount({ order: entry });
+    const before = again.all();
+    assert.deepEqual(again.stale(), []);
+    again.pick('look', 'newyear-m');
+    for (const name of ['summary', 'extras', 'detail', 'colors', 'cut', 'hairNow']) assert.equal(again.get(name), before[name], name);
+    assert.deepEqual(again.stale(), ['summary', 'extras', 'detail', 'hairNow', 'colors', 'cut']);
+  }
+});
+
+test('a kept line asks to be checked after a swap, until it is edited or the look is picked again', () => {
+  const page = mount();
+  page.type('summary', '先写的理由');
+  page.pick('look', 'commute-f');
+  page.pick('secondLook', 'daily-f');
+  page.type('secondSummary', '第二套的理由');
+  page.type('colors', '我写的颜色');
+  assert.deepEqual(page.stale(), [], '第一次选好不算换');
+  page.pick('secondLook', 'date-f');
+  assert.deepEqual(page.stale(), ['secondSummary', 'colors']);
+  page.pick('secondLook', 'daily-f');
+  assert.deepEqual(page.stale(), []);
+  page.pick('look', 'travel-f');
+  assert.deepEqual(page.stale(), ['summary', 'colors']);
+  page.type('summary', '改过的理由');
+  page.type('colors', '');
+  assert.deepEqual(page.stale(), []);
+  // 没核对就暂存，重开后还在；选回去才消失。
+  page.pick('look', 'commute-f');
+  const again = mount({ order: page.save() });
+  assert.deepEqual(again.stale(), ['summary']);
+  again.pick('look', 'travel-f');
+  assert.deepEqual(again.stale(), []);
+  // 换单品也算换。
+  again.piece('look', 'bag', 'tote');
+  assert.deepEqual(again.stale(), ['summary']);
 });
 
 test('an order without two looks only fills the first one, and its colour lines are left alone', () => {

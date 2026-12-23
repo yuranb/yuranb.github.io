@@ -569,6 +569,20 @@ test('a second reason without a second look is listed on its own, so the custome
   assert.doesNotMatch(renderSheet(blank, 'customer'), /第二套为什么适合/);
 });
 
+test('the record of program-written lines stays on the order, never on a page, and is not needed to read it', () => {
+  const order = filled();
+  const marked = { ...order, filled: { auto: ['summary-mark'], base: {}, draft: 'draft-mark' } };
+  const saved = load(marked);
+  assert.equal(saved.recovered, false);
+  assert.deepEqual(JSON.parse(serializeState(saved.state)).orders[0].filled, marked.filled);
+  for (const broken of [null, 5, 'x', { auto: 5 }]) assert.equal(load({ ...order, filled: broken }).recovered, false);
+  const ended = { ...marked, status: '待确认', endedAt: 3 };
+  for (const role of ['customer', 'stylist', 'admin']) for (const entry of [marked, ended]) {
+    assert.doesNotMatch(orderCard({ state: freshState(), role }, entry), /summary-mark|draft-mark/);
+  }
+  assert.doesNotMatch(orderCard({ state: freshState(), role: 'customer' }, ended), /请核对这一格/);
+});
+
 test('a button only counts as covered when the notice really overlaps it', () => {
   const dock = { top: 766, bottom: 828, left: 16, right: 374, height: 62 };
   const button = { top: 729, bottom: 775, left: 16, right: 134 };

@@ -31,6 +31,7 @@ export function captureDrafts(root) {
       slotDate: form.dataset.slotDate,
       extras: form.dataset.extras,
       dropped: form.dataset.dropped,
+      filled: form.dataset.filled,
       reselect: form.dataset.reselect,
       picked: form.dataset.picked,
       folds: [...(form.querySelectorAll?.('details') || [])].map(fold => fold.open),
@@ -63,6 +64,8 @@ export function restoreDrafts(root, snapshot) {
     if (draft.picked) form.dataset.picked = draft.picked;
     if (draft.extras) form.dataset.extras = draft.extras;
     if (draft.dropped) form.dataset.dropped = draft.dropped;
+    // 只跟着没暂存的内容走；没改过的表单以刚读到的草稿为准。
+    if (draft.filled && draft.controls.length) form.dataset.filled = draft.filled;
     if (draft.reselect) form.dataset.reselect = draft.reselect;
     if ((form.id === 'pricing' || form.id.startsWith('sheet-')) && draft.controls.length
       && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) {
