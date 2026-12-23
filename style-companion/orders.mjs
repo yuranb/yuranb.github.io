@@ -259,9 +259,13 @@ function outfitPicker(key, title, brief, saved, required = brief.services.includ
   const { prefix } = OUTFITS[key];
   const photos = outfitPhotos(brief);
   const both = new Set(photos.map(photo => photo.gender)).size > 1;
-  const picks = photos.map(photo => '<button type="button" class="outfit-pick" data-pick="' + esc(photo.id) + '" aria-pressed="false" aria-label="'
-    + esc(photo.title) + '"><img src="' + esc(photo.src) + '" width="900" height="1200" alt="" loading="lazy" decoding="async"><span>'
-    + esc(OCCASIONS.find(entry => entry.id === photo.occasion).label) + (both ? (photo.gender === 'm' ? ' · 男' : ' · 女') : '') + '</span></button>').join('');
+  const picks = photos.map(photo => {
+    const label = OCCASIONS.find(entry => entry.id === photo.occasion).label + (both ? (photo.gender === 'm' ? ' · 男' : ' · 女') : '');
+    // 读屏名称先念看得见的字，再念照片标题。
+    return '<button type="button" class="outfit-pick" data-pick="' + esc(photo.id) + '" aria-pressed="false" aria-label="'
+      + esc(label + '，' + photo.title) + '"><img src="' + esc(photo.src) + '" width="900" height="1200" alt="" loading="lazy" decoding="async"><span>'
+      + esc(label) + '</span></button>';
+  }).join('');
   const pieces = SLOTS.map(slot => {
     const { label, items } = GARMENTS[slot];
     const [item, color] = saved?.[slot] || [];

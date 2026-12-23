@@ -110,6 +110,11 @@ test('the card form starts from photos and keeps every piece select folded', () 
   assert.doesNotMatch(form.replace(/<details>.*?<\/details>/gs, ''), /<select/);
   assert.equal(html.match(/data-pick=/g).length, outfitPhotos(brief()).length * 2);
   assert.match(html, /一键填示例/);
+  for (const gender of ['', '女']) {
+    const picks = [...orderCard({ role: 'stylist', state }, serve(booking({ gender }))).matchAll(/data-pick="([^"]+)"[^>]*aria-label="([^"]+)".*?<span>([^<]+)<\/span>/g)];
+    assert.ok(picks.length);
+    for (const [, id, name, seen] of picks) assert.equal(name, seen + '，' + outfitPhotos(brief({ gender })).find(photo => photo.id === id).title);
+  }
   assert.match(html, /全面形象分析 · 3 小时 · ¥600\.00/);
 });
 
