@@ -378,7 +378,7 @@ test('the chosen mall follows to the next stylist, and is asked for again when t
   // 跨商圈：空着，付不了款，不替客户换。
   const other = visit('s3');
   assert.deepEqual(other.places(), ['', '还没选商场', '还没选商场']);
-  assert.match(other.nodes['#main'].innerHTML, /木木不去太古汇，请重选商场/);
+  assert.equal(other.nodes['#mall-lost'].textContent, '木木不去太古汇，请重选商场。');
   other.fill('occasion', 'daily');
   other.agree();
   assert.notEqual(other.nodes['#pay'].textContent, '模拟支付并预约');
@@ -392,7 +392,7 @@ test('the chosen mall follows to the next stylist, and is asked for again when t
   again.fill('occasion', 'daily');
   again.agree();
   assert.equal(again.nodes['#pay'].textContent, '模拟支付并预约');
-  assert.equal(again.nodes['#mall-lost'].hidden, true);
+  assert.equal(again.nodes['#mall-lost'].textContent, '');
   assert.deepEqual(visit('s4').places(), ['广州K11购物艺术中心', '广州K11购物艺术中心 · 一楼主扶梯旁', '广州K11购物艺术中心']);
 }));
 

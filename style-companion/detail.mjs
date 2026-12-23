@@ -130,7 +130,7 @@ export function detail(ctx, id) {
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),
     '<span id="slot-problem" class="field-error full" role="alert"></span></fieldset>',
     '<label>公共商场<select name="mall" required>' + (lostMall ? option('', '请选择商场') : '') + options(malls) + '</select>'
-      + (lostMall ? '<small class="field-hint" id="mall-lost">' + esc(person.name) + '不去' + esc(lostMall) + '，请重选商场。</small>' : '') + '</label>',
+      + (lostMall ? '<small class="field-hint" id="mall-lost"></small>' : '') + '</label>',
     '<label>汇合点<select name="meet">' + options(MEETING_POINTS) + '</select><small class="field-hint">' + MEETING_NOTE + '</small></label>',
     profileMarkup(),
     '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已年满 18 岁，同意公共区域陪逛及服务边界</label>',
@@ -212,7 +212,7 @@ export function detail(ctx, id) {
     const { amount, durationLabel } = bookingTotal(duration, services, ctx.state.config);
     syncPlan(form, duration, services, amount);
     rememberChoice(form);
-    if (lostMall) $('#mall-lost').hidden = Boolean(mall.value);
+    if (lostMall) $('#mall-lost').textContent = mall.value ? '' : person.name + '不去' + lostMall + '，请重选商场。';
     const summary = [
       durationLabel,
       selected ? selectedDate + ' · ' + range : reason || '这天没有连续 ' + duration + ' 小时的空档，换一天看看',
