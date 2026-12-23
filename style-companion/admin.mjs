@@ -24,7 +24,7 @@ export function admin(ctx) {
       '<article class="panel"><h3>' + esc(person.name) + '</h3>',
       '<p>' + esc(person.city) + ' · ' + esc(person.area) + ' · ' + esc(person.styles) + '</p>',
       '<p>' + esc(person.bio) + '</p><p>' + person.available[0] + ':00–' + person.available[1] + ':00 · ' + esc(person.languages) + '</p>',
-      '<p class="subtle">实名状态：演示，未核验<br>学生认证状态：演示，未核验</p>',
+      '<p class="subtle">示例人物，未做实名核验</p>',
       '<p>状态：' + ({ approved: '已审核', pending: '待审核', suspended: '已暂停' })[person.status] + '</p>',
       person.suspensionReason ? '<p class="warning">暂停理由：' + esc(person.suspensionReason) + '</p>' : '',
       person.status !== 'approved' ? '<button data-approve="' + esc(person.id) + '">' + (person.status === 'pending' ? '通过演示入驻审核' : '恢复账号') + '</button>' : '',
@@ -93,7 +93,7 @@ export function admin(ctx) {
       person.suspensionReason = '';
       await ctx.save();
       ctx.render();
-      ctx.notify('演示入驻状态已更新；实名及学生认证仍未核验。');
+      ctx.notify('演示入驻状态已更新；示例人物，未做实名核验。');
     });
   });
   document.querySelectorAll('.suspend').forEach(form => {

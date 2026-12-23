@@ -6,16 +6,23 @@ import { shanghaiDate, startInstant, nextDate } from './time.mjs';
 export { moderate };
 
 export const HOUR = 3600000;
-export const REFUND_COPY = '搭配师签到前取消，全额退款（演示）';
+export const REFUND_COPY = '搭配师到场签到前取消，全额退款（演示）';
 const ACCEPT_HOURS = 2;
 const CONFIRM_HOURS = 24;
 const TIMEOUT_COPY = {
-  '待接单': '下单满 ' + ACCEPT_HOURS + ' 小时没接单，自动取消，全额退款。',
-  '待确认': '结束满 ' + CONFIRM_HOURS + ' 小时没确认，自动完成。',
+  '待接单': '下单满 ' + ACCEPT_HOURS + ' 小时没人接单，自动取消，全额退款（演示）。',
+  '待确认': '结束满 ' + CONFIRM_HOURS + ' 小时没确认，自动完成（演示）。',
 };
-// 邀约函和订单页写同样的规则，跟着订单状态走。
-export const orderRule = status => status === '已完成' ? '有问题可以在订单里投诉（演示）。'
-  : (TIMEOUT_COPY[status] || '') + REFUND_COPY + '。';
+// 预约单和订单页写同样的规则，跟着订单状态走。
+export function orderRule(status, role) {
+  const complaint = role === 'admin' ? '' : role ? '有问题在这里投诉。' : '有问题可以在订单里投诉（演示）。';
+  if (status === '已完成') return '有问题可以在订单里投诉（演示）。';
+  if (['服务中', '待确认'].includes(status)) {
+    return (TIMEOUT_COPY[status] || '') + '已经签到，不能取消了。' + complaint;
+  }
+  if (status === '已接单' && role === 'stylist') return '你已接单，不能取消了。' + complaint;
+  return (TIMEOUT_COPY[status] || '') + REFUND_COPY + '。';
+}
 export const RESOLVED = ['投诉已裁决·全额退款', '投诉已裁决·部分退款', '投诉已裁决·不退款'];
 export const REPORT_REASONS = ['未按约提供服务', '不当言行', '要求私下交易', '其他服务问题'];
 
@@ -139,7 +146,7 @@ const transitions = {
 export function transition(order, action, role, now = 0) {
   ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
   const next = transitions[order.status]?.[action];
-  ensure(next && next[0] === role, '非法状态跳转或角色无权操作。', 'status');
+  ensure(next && next[0] === role, '现在不能这样操作，请看看订单状态和体验角色。', 'status');
   ensure(!(order.status === '待接单' && ['accept', 'reject'].includes(action)
     && now - order.createdAt >= ACCEPT_HOURS * HOUR), '订单已超时，请刷新查看自动取消结果。', 'status');
   ensure(action !== 'cancel' || order.checkedInAt === null, '搭配师已签到，请通过投诉处理。', 'status');
