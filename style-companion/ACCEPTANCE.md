@@ -1,5 +1,7 @@
 # 第二轮验收记录
 
+本记录保留第二轮功能验收；后续独立审查指出的 8 项已全部修复，当前测试为 **77/77**，逐条修法、修复前失败证据、浏览器实测及提交号见 [REVIEW_FIXES.md](./REVIEW_FIXES.md)。最新验收以该修复记录及 PR 描述为准，以下 27 项结果是第二轮的历史基线。
+
 验收日期：2026-12-23。同一分支 `yuranb/style-companion-demo`、同一 [PR #7](https://github.com/yuranb/yuranb.github.io/pull/7)，不合并。
 
 ## 完成与接入入口
