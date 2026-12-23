@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>形象卡片 · 平铺图册</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="card.css">
+<style>
+  body { margin: 0 auto; max-width: 1320px; padding: 0 3vw 6vw; background: #e9e9e4; color: #20362f; font: 14px system-ui; }
+  h1, h2 { margin: 2rem 0 1rem; font: 600 24px "Songti SC",serif; }
+  section { display: grid; align-items: start; gap: 12px; }
+  #cards { grid-template-columns: repeat(2,1fr); max-width: 1100px; margin: auto; }
+  #sets { grid-template-columns: repeat(4,1fr); }
+  #pieces { grid-template-columns: repeat(7,1fr); }
+  figure { margin: 0; padding: 10px; background: #faf9f5; text-align: center; }
+  figure svg { display: block; width: 100%; }
+  figcaption { padding: 5px 0; }
+  @media (max-width: 900px) {
+    #pieces { grid-template-columns: repeat(4,1fr); }
+    #sets { grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width: 680px) {
+    #cards, #sets { grid-template-columns: 1fr; }
+    #pieces { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+<h1>形象卡片</h1>
+<section id="cards"></section>
+<h2>五个场合</h2>
+<section id="sets"></section>
+<h2>单品款式</h2>
+<section id="pieces"></section>
+<script type="module">
+  import { renderCard, renderOutfit, renderPiece } from './outfit-art.mjs';
+  import { SAMPLE_CARDS } from './service-content.mjs';
+  import { GARMENTS } from './outfit-library.mjs';
+  import { esc } from './ui.mjs';
+
+  const looks = [
+    ['日常 · 女', {dress:['knitdress','camel'], shoes:['flats','brown']}],
+    ['日常 · 男', {top:['hoodie','grey'], bottom:['shorts','navy'], shoes:['runner','white'], hat:['cap','navy'], bag:['backpack','olive']}],
+    ['通勤 · 女', {outer:['trench','camel'], top:['blouse','cream'], bottom:['wide','charcoal'], shoes:['loafer','black'], bag:['tote','brown'], accessory:['earrings','gold']}],
+    ['通勤 · 男', {outer:['blazer','navy'], top:['shirt','sky'], bottom:['trousers','grey'], shoes:['derby','brown'], accessory:['belt','brown']}],
+    ['旅行 · 女', {dress:['shirtdress','sky'], shoes:['sneaker','white'], hat:['bucket','cream'], bag:['crossbody','camel'], accessory:['bracelet','silver']}],
+    ['旅行 · 男', {top:['tee','cream'], bottom:['jeans','denim'], shoes:['sneaker','brown']}],
+    ['过年 · 女', {outer:['cardigan','red'], top:['knit','oat'], bottom:['aline','cream'], shoes:['ankleboot','brown'], hat:['beret','brown'], bag:['shoulder','wine'], accessory:['necklace','gold']}],
+    ['过年 · 男', {outer:['coat','black'], top:['knit','grey'], bottom:['straight','charcoal'], shoes:['derby','black'], accessory:['scarf','wine']}],
+    ['约会 · 女', {outer:['coat','cream'], dress:['slip','wine'], shoes:['flats','black'], bag:['shoulder','black'], accessory:['earrings','gold']}],
+    ['约会 · 女 · 外搭', {outer:['jacket','black'], dress:['slip','pink'], shoes:['ankleboot','black']}],
+    ['通勤 · 女 · 换季', {outer:['blazer','grey'], dress:['knitdress','cream'], shoes:['loafer','brown'], hat:['beret','wine'], bag:['tote','camel'], accessory:['scarf','wine']}],
+    ['约会 · 男', {top:['polo','forest'], bottom:['wide','oat'], shoes:['loafer','brown'], accessory:['watch','brown']}],
+  ];
+  const tile = (svg, name) => `<figure>${svg}<figcaption>${esc(name)}</figcaption></figure>`;
+  document.querySelector('#cards').innerHTML = SAMPLE_CARDS.map(renderCard).join('');
+  document.querySelector('#sets').innerHTML = looks.map(([title, look]) => tile(renderOutfit(look,{ title }),title)).join('');
+  const colors = ['oat','navy','camel','grey','forest','wine','white','sky','cream','denim','olive','pink'];
+  let i = 0;
+  document.querySelector('#pieces').innerHTML = Object.entries(GARMENTS).flatMap(([slot,{ items }]) =>
+    Object.entries(items).map(([item, name]) => {
+      const color = ['necklace','bracelet','earrings'].includes(item) ? 'gold' : colors[i++ % colors.length];
+      return tile(renderPiece(slot,item,color), name);
+    })).join('');
+</script>
+</html>

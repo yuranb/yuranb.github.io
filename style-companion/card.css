@@ -1,0 +1,119 @@
+/* A self-contained print card. Scale type and spacing with its host column. */
+.outfit-card {
+  box-sizing: border-box;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 540px;
+  margin-inline: auto;
+  color: #20362f;
+  background: #fffefa;
+  border: 1px solid #dddcd2;
+  font: 400 14px/1.45 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  overflow-wrap: anywhere;
+  text-align: left;
+  print-color-adjust: exact;
+}
+
+.outfit-card .oc-heading {
+  display: grid;
+  align-items: center;
+  gap: 1cqw 2cqw;
+  padding: 3.2cqw 5.2cqw 2.4cqw;
+}
+
+.outfit-card h3 {
+  color: inherit;
+  font: 600 6.3cqw/1.18 "Songti SC", "STSong", "SimSun", serif;
+  letter-spacing: .03em;
+  margin: 0;
+}
+
+.outfit-card .oc-badge {
+  grid-area: 1 / 2;
+  justify-self: end;
+  color: #79613e;
+  font-size: max(11px, 2.7cqw);
+  white-space: nowrap;
+  max-width: 36cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.outfit-card .oc-facts {
+  grid-column: 1 / -1;
+  font-size: max(12px, 3.1cqw);
+  color: #53635b;
+}
+
+.outfit-card .oc-art {
+  background: #f4f2ed;
+  padding: 2cqw 2.5cqw;
+}
+
+.outfit-card .oc-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.outfit-card .oc-colors {
+  display: flex;
+  justify-content: center;
+  gap: 6cqw;
+  padding: 2cqw 0;
+  font-size: max(12px, 3cqw);
+}
+
+.outfit-card .oc-colors span {
+  display: flex;
+  align-items: center;
+  gap: 1.5cqw;
+}
+
+.outfit-card .oc-colors i {
+  width: 6cqw;
+  height: 3.6cqw;
+  box-shadow: inset 0 0 0 1px #1c282322;
+}
+
+.outfit-card .oc-heading:not(:has(> *)) { display: none; }
+
+.outfit-card dl {
+  border-top: 1px solid #e1e1d8;
+  margin: 0 5.2cqw;
+  padding: 1.7cqw 0 1.8cqw;
+  font-size: max(13px, 3.55cqw);
+}
+
+.outfit-card dl > div {
+  display: grid;
+  grid-template-columns: 19cqw 1fr;
+  line-height: 1.48;
+}
+
+.outfit-card dd { margin: 0; }
+.outfit-card dt {
+  font-weight: 500;
+  color: #786442;
+  font-size: .9em;
+  align-self: baseline;
+  padding-top: .09em;
+}
+
+.outfit-card details {
+  border-top: 1px solid #e1e1d8;
+  margin: 0 5.2cqw;
+  font-size: max(12px, 3.1cqw);
+  color: #53635b;
+}
+
+.outfit-card summary {
+  cursor: pointer;
+  font-weight: 400;
+  padding: 1.8cqw 0;
+  list-style: none;
+}
+.outfit-card summary::-webkit-details-marker { display: none; }
+.outfit-card summary::after { content: "＋"; float: right; }
+.outfit-card details[open] summary::after { content: "−"; }
+.outfit-card details div { padding-bottom: 4cqw; white-space: pre-line; }
