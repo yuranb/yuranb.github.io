@@ -1,6 +1,6 @@
 import { CONFIG } from './config.mjs';
-import { apply, newId } from './rules.mjs';
-import { $, esc, yuan, options, option, verification, checkedText, handleForm, liveModeration } from './ui.mjs';
+import { allocation, apply, newId, price } from './rules.mjs';
+import { $, esc, yuan, options, option, verification, checkedText, handleForm, liveModeration, meetingRows } from './ui.mjs';
 import { orderCard, bindOrders } from './orders.mjs';
 
 export function defaultStylist(state) {
@@ -39,10 +39,26 @@ export function desk(ctx) {
   }
 }
 
+// 钱都用下单和裁决的同一套算法来算，规则改了这里跟着变。
+export function payTerms(config) {
+  const money = cents => cents / 100 + ' 元';
+  const one = price(1, config);
+  return '<section class="meeting-plan"><h2>逛一单到手多少</h2>'
+    + meetingRows([1, 2, 3].map(hours => [hours + ' 小时', money(price(hours, config).stylist)]))
+    + '<p class="subtle">这是演示默认值，不保证有单。每单按客户预约时的价格算，之后改价不影响。</p></section>'
+    + '<section class="meeting-plan"><h2>取消和投诉怎么算</h2>' + meetingRows([
+      ['你没接单', '你拒单，或者 2 小时没接、自动取消，都全额退给客户，你到手 0 元。'],
+      ['客户取消', '你签到前，客户可以取消，全额退款，你到手 0 元。签到后不能取消，想退款要走投诉。'],
+      ['你要取消', '接单后你不能自己取消，有问题走投诉。'],
+      ['投诉结果', '由管理员裁决。不退款，你照常到手；全额退款，你到手 0 元；退一部分，剩下的钱按原来的比例给你。比如 1 小时的单退一半，你到手 '
+        + money(allocation(one, Math.floor(one.paid / 2)).stylist) + '。'],
+    ]) + '</section>';
+}
+
 export function application(ctx) {
   $('#main').innerHTML = [
-    '<div class="application"><p class="eyebrow">成为陪逛搭配师</p><h1>把搭配经验，变成一份可能。</h1>',
-    '<p>演示默认到手 ' + yuan(ctx.state.config.stylistCents) + '/小时，不保证单量。</p>',
+    '<div class="application"><p class="eyebrow">成为陪逛搭配师</p><h1>会搭衣服，就来陪人逛</h1>',
+    payTerms(ctx.state.config),
     '<div class="panel"><form id="application" class="form-grid">',
     '<label>昵称（虚构）<input name="name" required maxlength="20"></label>',
     '<label>城市<select name="city">' + options(CONFIG.openCities) + '</select></label>',
