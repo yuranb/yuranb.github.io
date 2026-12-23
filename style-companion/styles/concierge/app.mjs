@@ -1,5 +1,5 @@
 // 页面交互。资料只在内存里，刷新即清空。
-import { CONFIG, SCENES, seedStylists } from '../../config.mjs';
+import { CONFIG, SCENES, seedStylists } from '../config.mjs';
 import {
   OCCASIONS, SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE,
   GENDERS, AGE_RANGES, STYLES, GOODS_BUDGETS,

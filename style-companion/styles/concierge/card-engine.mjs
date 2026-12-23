@@ -1,5 +1,5 @@
 // 形象卡与价格的计算，全部在内存里完成。
-import { CONFIG } from '../../config.mjs';
+import { CONFIG } from '../config.mjs';
 import { OCCASIONS, PLANS } from '../../service-content.mjs';
 import { pickPhoto } from '../../outfit-photos.mjs';
 

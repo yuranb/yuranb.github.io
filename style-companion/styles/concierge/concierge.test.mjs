@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CONFIG, seedStylists } from '../../config.mjs';
+import { CONFIG, seedStylists } from '../config.mjs';
 import { AGE_RANGES, OCCASIONS, SERVICES } from '../../service-content.mjs';
 import { OUTFIT_PHOTOS } from '../../outfit-photos.mjs';
 import {
