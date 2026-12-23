@@ -294,14 +294,14 @@ function fillAnswers() {
   $('services').append(...SERVICES.map((item, index) => el('li', { className: item.id, style: '--n:' + index },
     el('span', { className: 'thing' }, picture(things[item.id], { loading: 'lazy' })), el('h3', { textContent: item.label }), el('p', { textContent: short[item.id] }))));
 
-  // 价目用照片：一件外套、一整套、同一位客人的两套。
+  // 价目用共用照片的小图（plans/，宽 600）：一件外套、一整套、同一位客人的两套。
   const shots = { focus: [['commute', '男']], full: [['date', '女']], image: [['daily', '女'], ['commute', '女']] };
   $('plans').append(...PLANS.map(plan => el('div', { className: 'plan ' + plan.id },
     el('p', { className: 'sum' }, el('b', { textContent: yuan(plan.hours) }), el('span', { textContent: ' 元 / ' + plan.hours + ' 小时' })),
     el('div', { className: 'shots' }, ...shots[plan.id].map(([occasion, gender]) => {
       const photo = pickPhoto(occasion, gender);
       const alt = plan.id === 'focus' ? '平铺的' + photo.items[0] : photo.alt;
-      return el('span', {}, el('img', { src: photo.src, alt, loading: 'lazy', decoding: 'async', width: 900, height: 1200 }));
+      return el('span', {}, el('img', { src: new URL('./plans/' + photo.id + '.webp', import.meta.url).href, alt, loading: 'lazy', decoding: 'async', width: 600, height: 800 }));
     })),
     el('div', { className: 'plan-text' }, el('h3', { textContent: plan.title }), el('p', { textContent: plan.text })))));
   $('plan-note').textContent = PLAN_NOTE + '照片由 AI 生成，只作示意。';

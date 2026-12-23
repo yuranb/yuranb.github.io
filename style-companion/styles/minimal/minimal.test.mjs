@@ -88,7 +88,9 @@ test('极简版：每个有场景的场合都能推荐到人，换场合推荐�
 
 test('极简版：图片总量不超过 1.2 MB，没有用不到的图', () => {
   const dir = new URL('./img/', import.meta.url), files = readdirSync(dir);
-  const total = files.reduce((sum, file) => sum + statSync(new URL(file, dir)).size, 0);
+  const plans = new URL('./plans/', import.meta.url);
+  assert.deepEqual(readdirSync(plans).sort(), ['commute-f.webp', 'commute-m.webp', 'daily-f.webp', 'date-f.webp']);
+  const total = [dir, plans].flatMap(base => readdirSync(base).map(file => new URL(file, base))).reduce((sum, url) => sum + statSync(url).size, 0);
   assert.ok(total <= 1.2 * 1024 * 1024, String(total));
   const code = ['./looks.mjs', './app.mjs', './stylists.mjs', './index.html'].map(file => readFileSync(new URL(file, import.meta.url), 'utf8')).join('');
   for (const file of files) assert.ok(code.includes(file.replace('.webp', '')), file);
