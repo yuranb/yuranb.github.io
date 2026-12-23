@@ -1,6 +1,7 @@
 import { CONFIG, SCENES } from './config.mjs';
 import { REFUND_COPY, price } from './rules.mjs';
 import { planChoice, sessionStore as safeSessionStorage } from './plan-choice.mjs';
+import { sceneReason } from './stylist-copy.mjs';
 import { $, esc, yuan, option, options, boundary, mallDisclaimer } from './ui.mjs';
 import { renderHeroMarkup, mountHero, updateHeroPrice } from './hero.mjs';
 import { renderLookbookMarkup, mountLookbook, getStylistVisual, coverMarkup, LOOK_GENDERS } from './looks.mjs';
@@ -178,29 +179,37 @@ export function emptyText(filters, saved) {
   return '没有合适的人，放宽一点筛选试试。';
 }
 
-export function stylistCard(person, index, config, saved = null) {
+export function directoryPrice(config) {
+  return '都是 ' + yuan(config.hourlyCents) + ' / 小时';
+}
+
+export function stylistCard(person, index, sceneId = '') {
   const visual = getStylistVisual(person, index);
+  const scene = SCENES.find(entry => entry.id === sceneId);
   const ratingMarkup = person.rating === null
     ? '<span class="stylist-rating is-new">新入驻</span>'
     : '<span class="stylist-rating">★ ' + esc(person.rating) + ' · 示例评分</span>';
   return [
-    '<article class="stylist-card" data-stylist-id="' + esc(person.id) + '" style="--stylist-accent:' + esc(visual.accentColor) + '">',
+    '<article class="stylist-card" data-stylist-id="' + esc(person.id) + '" style="--stylist-accent:' + esc(visual.fabric) + '">',
     '<figure class="look-plate">',
+    '<div class="look-fabric" data-weave="' + esc(visual.weave) + '">',
+    '<span class="look-mark" aria-hidden="true">' + esc(visual.mark) + '</span>',
     coverMarkup(visual, ' loading="lazy"'),
+    '</div>',
+    visual.band.length ? '<div class="look-band" aria-hidden="true">' + visual.band.map(color => '<i style="background:' + esc(color) + '"></i>').join('') + '</div>' : '',
     '<figcaption class="look-plate-caption">' + esc(visual.caption) + '</figcaption>',
     '</figure>',
     '<div class="stylist-card-body">',
     '<div class="stylist-card-top"><h3>' + esc(person.name) + '</h3>' + ratingMarkup + '</div>',
-    '<p class="stylist-area">广州 · ' + esc(person.area) + '</p>',
-    '<p class="stylist-signature"><span class="stylist-swatch-dot" aria-hidden="true"></span><span class="stylist-motif" aria-hidden="true">' + visual.motifSvg + '</span><span>' + esc(visual.materialLabel) + '</span></p>',
     '<p class="stylist-bio">' + esc(person.bio) + '</p>',
-    '<div class="pills"><span class="tag">' + esc(person.styles) + '</span><span class="tag">' + esc(person.languages) + '</span></div>',
-    '<p class="stylist-meta">擅长：' + esc(person.scene) + '<br>买衣服的预算：' + esc(person.budget) + '</p>',
+    scene ? '<p class="stylist-reason"><b>' + esc(scene.label) + '：</b>' + esc(sceneReason(person, scene.id)) + '</p>' : '',
+    '<dl class="stylist-facts">',
+    '<div><dt>商圈</dt><dd>' + esc(person.area) + '</dd></div>',
+    '<div><dt>买衣预算</dt><dd>' + esc(person.budget) + '</dd></div>',
+    '</dl>',
+    '<p class="stylist-meta">' + esc(person.styles) + ' · ' + esc(person.languages) + '</p>',
     '</div>',
-    '<div class="stylist-foot">',
-    '<div class="price">' + yuan(price(saved?.hours || 1, config).paid) + '<small> / ' + (saved ? saved.hours + ' ' : '') + '小时</small></div>',
     '<a class="button stylist-link" data-stylist-link="' + esc(person.id) + '" href="#detail/' + esc(person.id) + '" aria-label="查看并预约' + esc(person.name) + '">查看并预约 <span aria-hidden="true">→</span></a>',
-    '</div>',
     '</article>',
   ].join('');
 }
@@ -219,7 +228,7 @@ export function home(ctx) {
     renderLookbookMarkup(ctx.state.stylists, initialLookScene, initialLook),
     '<section id="discover" class="discover-section" aria-label="寻找搭配师">',
     '<p class="section-eyebrow">搭配师 · 广州</p>',
-    '<div class="section-head"><h2 id="results-heading" tabindex="-1">挑一个合适的人</h2><small id="count" role="status"></small></div>',
+    '<div class="section-head"><h2 id="results-heading" tabindex="-1">挑一个合适的人</h2><p class="directory-count"><span id="count" role="status"></span><span id="directory-price">' + directoryPrice(ctx.state.config) + '</span></p></div>',
     '<div id="active-plan-bar" class="active-scene-bar" aria-live="polite"></div>',
     '<div class="filters-bar" id="filters-bar">',
     '<span class="filters-summary" id="filters-summary">全部搭配师</span>',
@@ -237,7 +246,7 @@ export function home(ctx) {
     '<label>可约时间<select name="time">' + option('', '不限时段') + option('10', '10:00 开始') + option('14', '14:00 开始') + option('19', '19:00 开始') + '</select></label>',
     '</form>',
     '<div id="active-scene-bar" class="active-scene-bar" aria-live="polite"></div>',
-    '<p class="directory-verify-note">人物和评价都是虚构示例，配图不是本人照片。实名和学生认证只是「演示，未核验」，也不收集真实身份信息。</p>',
+    '<p class="directory-verify-note">人物和评价都是虚构示例，配图不是本人照片。实名和学生认证只是「演示，未核验」。</p>',
     '<div id="results" class="grid"></div>',
     '</section>',
     '<section class="trust">',
@@ -313,7 +322,7 @@ export function home(ctx) {
     const saved = planChoice.get();
     $('#count').textContent = countText(found.length, filters, saved);
     $('#results').innerHTML = found.length
-      ? found.map((person, index) => stylistCard(person, index, currentCtx.state.config, saved)).join('')
+      ? found.map((person, index) => stylistCard(person, index, filters.scene)).join('')
       : '<p class="empty">' + emptyText(filters, saved) + '</p>';
   };
 
@@ -324,7 +333,7 @@ export function home(ctx) {
     target?.focus?.({ preventScroll: true });
   };
 
-  // 方案提示、三张价格卡的选中状态和名录里的价格一起更新。
+  // 方案提示和三张价格卡的选中状态一起更新。
   const renderPlan = () => {
     const saved = planChoice.get();
     const bar = $('#active-plan-bar');
@@ -401,6 +410,7 @@ export function home(ctx) {
     currentCtx = nextCtx;
     updateHeroPrice($('#hero-stage'), currentCtx.state.config);
     updateServicePlanPrices($('#service-overview'), currentCtx.state.config);
+    $('#directory-price').textContent = directoryPrice(currentCtx.state.config);
     lookbook.refresh();
     renderPlan();
     filter();

@@ -4,6 +4,7 @@ import { REFUND_COPY, RESOLVED } from './rules.mjs';
 import { esc, yuan, mallDisclaimer } from './ui.mjs';
 import { briefNeeds } from './brief.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
+import { STYLIST_COPY } from './stylist-copy.mjs';
 
 // 标题、颜色、单品和短句都取自 outfit-photos.mjs 的同一条照片，图文不各写一套。
 export const LOOK_SCENES = [
@@ -39,57 +40,46 @@ export function getSceneStylistCount(source, sceneId) {
   return countStylistsForScene(source, sceneId);
 }
 
-const MOTIFS = {
-  s1: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3 15 L15 3 M3 9 L9 3 M9 15 L15 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
-  s2: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><circle cx="6" cy="6" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="6" r="1.4" fill="currentColor" opacity="0.55"/><circle cx="6" cy="12" r="1.4" fill="currentColor" opacity="0.55"/></svg>',
-  s3: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M4 2 V16 M9 2 V16 M14 2 V16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/></svg>',
-  s4: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><rect x="3" y="3" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 9 H15 M9 3 V15" fill="none" stroke="currentColor" stroke-width="1" opacity="0.6"/></svg>',
-  s5: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M2 6 Q5.5 2 9 6 T16 6 M2 12 Q5.5 8 9 12 T16 12" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>',
-  s6: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><polygon points="9,2.5 15.5,9 9,15.5 2.5,9" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>',
-  s7: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3 5 H15 M3 9 H15 M3 13 H11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>',
-  s8: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M2 12 L12 2 M6 16 L16 6 M2 6 L6 2 M12 16 L16 12" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
-};
-
 // 8 位示例搭配师各有一张平铺封面 assets/covers/<id>.webp，详情页两张副图是同一张封面的局部，不借别人的，也不借首页的。
 const STYLIST_VISUAL_PROFILES = {
   s1: {
-    styleFamily: 'commute', accentColor: '#3A3B3F', materialLabel: '炭灰 · 双排扣西装',
+    styleFamily: 'commute',
     alt: '平铺搭配：炭灰双排扣西装、白衬衫、炭灰西裤、黑色乐福鞋和皮带', details: ['西装领口', '黑色乐福鞋'],
   },
   s2: {
-    styleFamily: 'casual', accentColor: '#A08C70', materialLabel: '燕麦色 · 连帽卫衣',
+    styleFamily: 'casual',
     alt: '平铺搭配：燕麦色连帽卫衣、灰色运动裤、灰蓝棒球帽、帆布包和白色板鞋', details: ['卫衣帽子', '棒球帽和帆布包'],
   },
   s3: {
-    styleFamily: 'retro', accentColor: '#4A2E1E', materialLabel: '深棕 · 灯芯绒',
+    styleFamily: 'retro',
     alt: '平铺搭配：深棕灯芯绒西装、酒红毛衣、格纹百褶裙、棕色雕花皮鞋和邮差包', details: ['灯芯绒领口', '棕色邮差包'],
   },
   s4: {
-    styleFamily: 'commute', accentColor: '#16181A', materialLabel: '米白配黑 · 长衬衫',
+    styleFamily: 'commute',
     alt: '平铺搭配：米白长衬衫、黑色西裤、黑色手提包和银色手镯', details: ['衬衫领口', '黑色手提包'],
   },
   s5: {
-    styleFamily: 'casual', accentColor: '#6F7D66', materialLabel: '灰绿 · 运动面料',
+    styleFamily: 'casual',
     alt: '平铺搭配：灰绿半拉链运动上衣、黑色短裤、橙色跑鞋、腰包和水壶', details: ['半拉链领口', '橙色跑鞋'],
   },
   s6: {
-    styleFamily: 'retro', accentColor: '#B4822F', materialLabel: '驼色配姜黄 · 羊毛',
+    styleFamily: 'retro',
     alt: '平铺搭配：驼色系带大衣、姜黄毛衣、琥珀色项链、墨绿围巾和棕色短靴', details: ['姜黄毛衣和项链', '棕色短靴'],
   },
   s7: {
-    styleFamily: 'commute', accentColor: '#8FA9C4', materialLabel: '浅蓝配米白 · 半裙',
+    styleFamily: 'commute',
     alt: '平铺搭配：浅蓝衬衫、米白长裙、裸粉平底鞋、灰褐手提包和珍珠耳钉', details: ['衬衫领口', '平底鞋和手提包'],
   },
   s8: {
-    styleFamily: 'casual', accentColor: '#3F5D75', materialLabel: '丹宁蓝 · 牛仔',
+    styleFamily: 'casual',
     alt: '平铺搭配：水洗牛仔外套、白色 T 恤、黑色工装裤、黑色高帮帆布鞋和红色毛线帽', details: ['牛仔外套领口', '红色毛线帽'],
   },
 };
 
-const FAMILY_ACCENT = {
-  commute: { motif: 's1', accentColor: '#1B352D', materialLabel: '中性色 · 剪裁通勤' },
-  casual: { motif: 's2', accentColor: '#4A6B82', materialLabel: '柔和色 · 舒适休闲' },
-  retro: { motif: 's3', accentColor: '#6B4226', materialLabel: '大地色 · 复古层次' },
+const FAMILY_FABRIC = {
+  commute: { fabric: '#1B352D', weave: 'pinstripe' },
+  casual: { fabric: '#4A6B82', weave: 'mesh' },
+  retro: { fabric: '#6B4226', weave: 'herringbone' },
 };
 
 function inferFamily(person) {
@@ -105,26 +95,29 @@ function inferFamily(person) {
 
 function resolveProfile(person) {
   const known = STYLIST_VISUAL_PROFILES[person?.id];
-  if (known) return { ...known, cover: person.id };
+  if (known) return { ...known, ...STYLIST_COPY[person.id], cover: person.id };
   // 新入驻的搭配师还没有自己的图，用姓名、风格和配色占位，不借别人的。
   const family = inferFamily(person);
-  return { styleFamily: family, ...FAMILY_ACCENT[family], cover: '' };
+  return { styleFamily: family, ...FAMILY_FABRIC[family], band: [], cover: '' };
 }
 
 export function getStylistVisual(person, _index = 0) {
-  const { cover, motif, alt, accentColor, materialLabel, styleFamily } = resolveProfile(person);
+  const { cover, alt, fabric, weave, band, styleFamily } = resolveProfile(person);
+  const name = String(person?.name || '');
   return {
     src: cover && './assets/covers/' + cover + '.webp',
     width: 720,
     height: 960,
     alt,
-    name: String(person?.name || ''),
+    name,
+    // 像缝在衣服上的小标：编号跟着人走，筛选后也不变。
+    mark: (cover ? cover.replace('s', '0') + ' · ' : '') + [...name].at(-1),
     styles: String(person?.styles || ''),
     caption: cover ? 'AI 示意图 · 非本人照片' : '还没有搭配图',
-    accentColor,
-    materialLabel,
+    fabric,
+    weave,
+    band,
     styleFamily,
-    motifSvg: MOTIFS[cover || motif],
   };
 }
 
@@ -133,7 +126,7 @@ export function coverMarkup(visual, attrs = '') {
   if (visual.src) {
     return '<img src="' + esc(visual.src) + '" width="' + visual.width + '" height="' + visual.height + '" alt="' + esc(visual.alt) + '"' + attrs + ' decoding="async">';
   }
-  return '<div class="cover-blank" style="--stylist-accent:' + esc(visual.accentColor) + '"><strong>' + esc(visual.name) + '</strong><span>' + esc(visual.styles) + '</span></div>';
+  return '<div class="cover-blank" style="--stylist-accent:' + esc(visual.fabric) + '"><strong>' + esc(visual.name) + '</strong><span>' + esc(visual.styles) + '</span></div>';
 }
 
 export function getStylistGallery(person, index = 0) {
