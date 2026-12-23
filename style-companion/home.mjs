@@ -242,6 +242,18 @@ export function stylistCard(person, index, sceneId = '') {
   ].join('');
 }
 
+// 首屏图一到，就先取前两张封面。等滑到了才取，弱网下会和途中的示例图抢，要三秒多才看得到人。
+export function loadFirstCovers(heroPhoto, getCovers) {
+  const load = () => {
+    for (const cover of [...getCovers()].slice(0, 2)) {
+      cover.fetchPriority = 'high';
+      cover.loading = 'eager';
+    }
+  };
+  if (heroPhoto.complete) load();
+  else heroPhoto.addEventListener('load', load, { once: true });
+}
+
 export function home(ctx) {
   const storage = safeSessionStorage();
   const savedFilters = readSavedFilters(storage);
@@ -445,6 +457,7 @@ export function home(ctx) {
   $('#join').onclick = () => currentCtx.setRole('stylist', 'apply');
   renderPlan();
   filter();
+  loadFirstCovers($('.hero-look-front'), () => document.querySelectorAll('.stylist-card img'));
 
   // 从详情页返回时恢复停在原来的卡片（晚于 app.mjs 的 scrollToTopAndFocus）。
   const lastCardId = detailReturn.take();

@@ -215,3 +215,8 @@
   .outfit-card { box-shadow: none; break-inside: avoid; }
   .outfit-card-more:not([open]) { display: none; }
 }
+
+/* 客户卡片下面的“保存成图片”。 */
+.save-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin: 0 0 16px; }
+.save-card [role="status"] { font-size: 14px; line-height: 1.5; }
+@media print { .save-card { display: none; } }

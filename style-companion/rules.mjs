@@ -221,6 +221,6 @@ export function apply(data) {
   ensure(data.available.every(Number.isInteger) && data.available[0] >= 10 && data.available[1] <= 21 && data.available[0] < data.available[1], '可约时间须在 10:00 至 21:00 内。', 'from');
   return {
     ...data, name, bio, styles, status: 'pending', rating: null, sampleReview: '',
-    scene: '日常穿搭', sceneIds: ['commute', 'weekend'], budget: '按需求沟通', suspensionReason: '',
+    scene: '通勤 · 日常', sceneIds: ['commute', 'weekend'], budget: '按需求沟通', suspensionReason: '',
   };
 }

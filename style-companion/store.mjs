@@ -126,7 +126,11 @@ export function loadState(raw, now = Number.MAX_SAFE_INTEGER) {
 export function refreshSeedDisplay(state) {
   for (const person of state.stylists) {
     const seed = seedStylists.find(entry => entry.id === person.id);
-    if (!seed) continue;
+    if (!seed) {
+      // 以前的入驻申请只写了“日常穿搭”，按通勤却也筛得到。
+      if (person.scene === '日常穿搭') person.scene = '通勤 · 日常';
+      continue;
+    }
     for (const key of ['styles', 'scene', 'sceneIds', 'budget', 'bio', 'sampleReview']) {
       person[key] = structuredClone(seed[key]);
     }

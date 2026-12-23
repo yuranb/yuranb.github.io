@@ -6,10 +6,12 @@ import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { PLANS, SAMPLE_CARDS, SERVICES } from './service-content.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
 import { PLAN_STORAGE_KEY, createPlanChoice, parseChoice, planChoice } from './plan-choice.mjs';
-import { FILTERS_STORAGE_KEY, bindHomeSession, countText, directoryPrice, emptyMarkup, emptyText, findStylists, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
+import { FILTERS_STORAGE_KEY, bindHomeSession, countText, directoryPrice, emptyMarkup, emptyText, findStylists, fitsHours, loadFirstCovers, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
 import { FULL_SAMPLE, renderSampleCardsMarkup, renderServiceOverviewMarkup } from './service-showcase.mjs';
 import { renderHeroMarkup } from './hero.mjs';
 import { STYLIST_COPY, sceneReason } from './stylist-copy.mjs';
+import { apply } from './rules.mjs';
+import { refreshSeedDisplay } from './store.mjs';
 import { getStylistGallery, getStylistVisual, renderLookbookMarkup } from './looks.mjs';
 
 const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -484,6 +486,19 @@ test('each stylist card has its own fabric, weave, mark and three colors, with a
   assert.match(stylistCard(seedStylists[4], 0, 'travel'), /05 · 岚/);
 });
 
+test('the first two covers download right after the hero photo, the rest wait until you scroll', () => {
+  const covers = [0, 1, 2].map(() => ({ loading: 'lazy' }));
+  const loading = () => covers.map(cover => cover.loading);
+  let arrive;
+  loadFirstCovers({ complete: false, addEventListener: (type, run) => { assert.equal(type, 'load'); arrive = run; } }, () => covers);
+  assert.deepEqual(loading(), ['lazy', 'lazy', 'lazy'], '不和首屏图抢');
+  arrive();
+  assert.deepEqual(loading(), ['eager', 'eager', 'lazy']);
+  const again = [{ loading: 'lazy' }];
+  loadFirstCovers({ complete: true }, () => again);
+  assert.equal(again[0].loading, 'eager');
+});
+
 test('filtering by any occasion gives every match a reason of its own', () => {
   assert.equal(SCENES.length, 5);
   for (const scene of SCENES) {
@@ -500,6 +515,19 @@ test('filtering by any occasion gives every match a reason of its own', () => {
   // 理由只写给真的会被筛出来的人。
   seedStylists.forEach(person => assert.deepEqual(Object.keys(STYLIST_COPY[person.id].reasons).sort(), [...person.sceneIds].sort()));
   assert.match(sceneReason({ id: 'new-1', styles: '简约通勤' }, 'date'), /简约通勤/);
+});
+
+test('anyone an occasion filter finds also lists that occasion under what they are good at', () => {
+  const applicant = { ...apply({ name: '小满', bio: '爱逛街', styles: '简约', city: '广州', area: '北京路', available: [10, 21], adult: true, code: true }), id: 'new-1', status: 'approved' };
+  // 旧版页面存下来的申请写的是“日常穿搭”。
+  const saved = refreshSeedDisplay({ stylists: structuredClone([...seedStylists, applicant, { ...applicant, id: 'old-1', scene: '日常穿搭' }]) }).stylists;
+  for (const scene of SCENES) {
+    const found = findStylists(saved, { scene: scene.id });
+    assert.ok(found.length, scene.label);
+    for (const person of saved) {
+      assert.equal(person.scene.includes(scene.label), found.includes(person), person.name + ' · ' + scene.label + '：' + person.scene);
+    }
+  }
 });
 
 test('each detail page has its own fictional example within 60 characters and no repeated four steps', () => {

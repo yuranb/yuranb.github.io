@@ -7,6 +7,7 @@ import {
 import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { freshState, loadState, validState } from './store.mjs';
 import { orderCard } from './orders.mjs';
+import { payTerms } from './stylist.mjs';
 
 const data = {
   city: '广州', stylistId: 's1', date: '2099-01-01', start: 10, hours: 1,
@@ -292,4 +293,25 @@ test('financial display follows customer, stylist and administrator visibility',
   const admin = orderCard({ state, role: 'admin' }, order);
   assert.match(admin, /平台收入/);
   assert.match(admin, /150\.00/);
+});
+
+test('the sign-up page states what the rules actually pay', () => {
+  const text = payTerms(CONFIG).replace(/<\/(?:dt|dd|p|h2)>/g, ' ').replace(/<[^>]+>/g, '');
+  assert.match(text, /1 小时 50 元 2 小时 100 元 3 小时 150 元 这是演示默认值/);
+  // 每句话都对着规则跑一遍。
+  assert.equal(expireOrders([make()], 2 * HOUR)[0].settlement.stylist, 0);
+  assert.equal(transition(make(), 'reject', 'stylist', 1).settlement.stylist, 0);
+  for (const order of [make(), accepted()]) assert.equal(transition(order, 'cancel', 'customer', 1).settlement.stylist, 0);
+  assert.throws(() => transition(serving(), 'cancel', 'customer', 3));
+  assert.throws(() => transition(accepted(), 'cancel', 'stylist', 2));
+  assert.equal(complain(accepted(), 'stylist', '其他服务问题', '临时有事', 2).status, '投诉处理中');
+  const ruled = (kind, refund) => adjudicate(disputed(), kind, refund, '已核实', 'admin', 6).settlement.stylist;
+  assert.deepEqual([ruled('none'), ruled('full'), ruled('partial', 10000)], [5000, 0, 2500]);
+  assert.match(text, /1 小时的单退一半，你到手 25 元/);
+  // 进入投诉后客户不能再取消，没签到的也一样。
+  assert.throws(() => transition(complain(accepted(), 'stylist', '其他服务问题', '临时有事', 2), 'cancel', 'customer', 3));
+  assert.match(text, /进入投诉后，客户也不能再自行取消。.*进入投诉后由平台裁决。/);
+  const changed = payTerms({ hourlyCents: 21000, stylistCents: 5550 });
+  assert.match(changed, /55\.5 元.*111 元.*166\.5 元.*这是当前的演示价/);
+  assert.doesNotMatch(changed, /默认/);
 });
