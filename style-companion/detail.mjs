@@ -479,6 +479,8 @@ export function bindStickyBar(ctx, form, stickyPay, mainPay, gap) {
     stickyPay.tabIndex = hide || echo ? -1 : 0;
     stickyPay.setAttribute('aria-hidden', String(echo));
   };
+  // 点它不拿焦点：焦点在上面时，浏览器会让 aria-hidden 失效，读屏又会听到两个支付。
+  stickyPay.onmousedown = event => event.preventDefault();
   stickyPay.onclick = event => {
     const step = currentStep();
     if (stickyPay.type === 'submit' && step === 'pay' && !gap()) return;

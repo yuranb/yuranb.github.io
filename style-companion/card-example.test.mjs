@@ -62,6 +62,7 @@ test('the reason uses what the customer wrote only when the look answers it', ()
   assert.match(why('commute-m', { note: '周五要见客户' }), /^要见客户，西装够正式/);
   assert.match(why('travel-f', { note: '那边很冷' }), /^要保暖.*羽绒服/);
   assert.match(why('travel-f', { note: '想每天不重样' }), /^想换着穿/);
+  assert.equal(why('date-f', { avoid: '高跟鞋' }), '不穿高跟，选了平底鞋');
   // 没说过，或这套对不上，就只说场合和衣服。
   for (const [id, patch] of [
     ['daily-f', {}], ['commute-f', { note: '不用见客户' }], ['daily-m', { note: '不想太正式' }],

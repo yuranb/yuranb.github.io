@@ -42,7 +42,7 @@ const says = (text, pattern) => String(text || '').split(/[，。；！？、,.;
 });
 
 // 客户说过什么 → 这套里有没有对得上的。从上往下取第一条两头都有的。
-const flatShoes = facts => facts.flat && '选了平底的' + facts.flat;
+const flatShoes = facts => facts.flat && '选了' + (facts.flat.startsWith('平底') ? '' : '平底的') + facts.flat;
 const formal = facts => facts.formal && facts.formal + '够正式';
 const NEEDS = [
   ['想换着穿', b => says(b.note, /[不别]重样|换着穿|换着搭|反复穿|多穿几次/), f => f.upper && f.lower && f.upper + '和' + f.lower + '能分开配'],
