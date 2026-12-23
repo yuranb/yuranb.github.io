@@ -6,8 +6,8 @@ import { mergeStates, writeSingleTab } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
 import { getSkin } from './skins.mjs?v=5';
-import { detail, clearBookingDraft } from './detail.mjs?v=5';
-import { clearHandoff } from './handoff.mjs?v=5';
+import { detail, clearBookingDraft, bookingChanged } from './detail.mjs?v=5';
+import { clearHandoff, readHandoff } from './handoff.mjs?v=5';
 import { orders } from './orders.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
@@ -426,6 +426,16 @@ window.addEventListener('hashchange', () => {
     restoringScroll = false;
   }
 });
+if (skin) {
+  let previous;
+  window.addEventListener('pagehide', () => {
+    previous = document.body.dataset.view === 'detail' ? readHandoff() : null;
+  });
+  window.addEventListener('pageshow', event => {
+    // 浏览器在 pageshow 之后还会回填旧表单值，等它完成再重画。
+    if (event.persisted && previous && bookingChanged(previous)) requestAnimationFrame(() => render());
+  });
+}
 window.addEventListener('storage', event => {
   if (event.key === STORAGE_KEY || event.key === null) receiveStorage();
 });
