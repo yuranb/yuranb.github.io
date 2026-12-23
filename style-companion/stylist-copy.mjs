@@ -8,7 +8,7 @@ export const STYLIST_COPY = {
   },
   s2: {
     fabric: '#CBB797', weave: 'fleece', band: ['#F4EFE6', '#9C9C9E', '#5F7186'],
-    reasons: { weekend: '卫衣配运动裤，省事不邋遢', travel: '几件衣服换着搭，箱子不重' },
+    reasons: { weekend: '卫衣配运动裤，舒服也精神', travel: '几件衣服换着搭，箱子不重' },
     example: ['去云南玩五天，只想带一个小箱子。', '早晚冷不冷，走路多不多？', '三件上衣配两条裤子，怎么换都搭。'],
   },
   s3: {
