@@ -13,7 +13,7 @@ export const LOOK_SCENES = [
   { id: 'newyear', occasion: 'newyear', code: '造型 05', label: '过年' },
 ];
 
-const LOOK_GENDERS = [{ id: 'f', label: '女' }, { id: 'm', label: '男' }];
+export const LOOK_GENDERS = [{ id: 'f', label: '女' }, { id: 'm', label: '男' }];
 
 // 确保与 config.mjs 中的 SCENES 保持一致顺序
 const ORDERED_SCENES = SCENES
@@ -240,14 +240,14 @@ export function renderLookbookMarkup(stylists = [], activeId = 'commute', active
   ].join('');
 }
 
-export function mountLookbook(container, { stylists = [], getStylists, onSelectScene, initialScene = 'commute' } = {}) {
+export function mountLookbook(container, { stylists = [], getStylists, onSelectScene, onSelectGender, initialScene = 'commute', initialGender = 'f' } = {}) {
   if (!container) return { setScene() {}, refresh() {}, destroy() {} };
   const tabs = [...container.querySelectorAll('[data-scene-tab]')];
   const genderButtons = [...container.querySelectorAll('[data-look-gender]')];
   const panel = container.querySelector('#look-panel');
   const readStylists = () => resolveStylistsList(getStylists || stylists);
   let activeSceneId = getLookScene(initialScene).id;
-  let activeGender = 'f';
+  let activeGender = initialGender;
 
   const bindFilterButton = scene => {
     const button = panel?.querySelector('[data-filter-scene]');
@@ -295,6 +295,7 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
     activeGender = gender;
     genderButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lookGender === gender)));
     applyScene(activeSceneId);
+    onSelectGender?.(gender);
   };
 
   const onTabKeyDown = event => {

@@ -2,11 +2,12 @@ import { CONFIG, SCENES } from './config.mjs';
 import { REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, boundary, mallDisclaimer } from './ui.mjs';
 import { renderHeroMarkup, mountHero, updateHeroPrice } from './hero.mjs';
-import { renderLookbookMarkup, mountLookbook, getStylistVisual } from './looks.mjs';
+import { renderLookbookMarkup, mountLookbook, getStylistVisual, LOOK_GENDERS } from './looks.mjs';
 import { renderServiceOverviewMarkup, mountServiceOverview, updateServicePlanPrices, renderSampleCardsMarkup } from './service-showcase.mjs';
 
 export const SCENE_STORAGE_KEY = 'style-companion-scene';
 export const FILTERS_STORAGE_KEY = 'style-companion-filters';
+export const LOOK_STORAGE_KEY = 'style-companion-look';
 
 const FILTER_KEYS = ['query', 'area', 'scene', 'style', 'language', 'budget', 'time'];
 
@@ -68,11 +69,30 @@ export function writeSavedFilters(storage, filters) {
   }
 }
 
+// 只记正在看女款还是男款照片，不代表客户性别，也不参与筛选和下单。
+export function readSavedLook(storage) {
+  try {
+    const saved = storage?.getItem(LOOK_STORAGE_KEY);
+    return LOOK_GENDERS.some(item => item.id === saved) ? saved : 'f';
+  } catch {
+    return 'f';
+  }
+}
+
+export function writeSavedLook(storage, look) {
+  try {
+    storage?.setItem(LOOK_STORAGE_KEY, look);
+  } catch {
+    // 忽略不可用存储
+  }
+}
+
 export function clearHomeSessionState(storage = safeSessionStorage()) {
   if (!storage) return;
   try {
     storage.removeItem(SCENE_STORAGE_KEY);
     storage.removeItem(FILTERS_STORAGE_KEY);
+    storage.removeItem(LOOK_STORAGE_KEY);
   } catch {
     // 忽略不可用存储
   }
@@ -171,13 +191,14 @@ export function home(ctx) {
   const storage = safeSessionStorage();
   const savedFilters = readSavedFilters(storage);
   const initialLookScene = SCENES.some(s => s.id === savedFilters.scene) ? savedFilters.scene : 'commute';
+  const initialLook = readSavedLook(storage);
 
   $('#main').innerHTML = [
     renderHeroMarkup(ctx.state.config),
     '<div class="home-interior">',
     renderServiceOverviewMarkup(ctx.state.config),
     renderSampleCardsMarkup(),
-    renderLookbookMarkup(ctx.state.stylists, initialLookScene),
+    renderLookbookMarkup(ctx.state.stylists, initialLookScene, initialLook),
     '<section id="discover" class="discover-section" aria-label="寻找搭配师">',
     '<p class="section-eyebrow">搭配师名录 · 广州开放商圈</p>',
     '<div class="filters-bar" id="filters-bar">',
@@ -290,7 +311,6 @@ export function home(ctx) {
   });
   $('#filters-clear-inline')?.addEventListener('click', () => {
     form?.reset();
-    clearHomeSessionState(storage);
     filter();
     toggleBtn?.focus({ preventScroll: true });
   });
@@ -300,6 +320,8 @@ export function home(ctx) {
   const lookbook = mountLookbook($('#lookbook'), {
     stylists: currentCtx.state.stylists,
     initialScene: initialLookScene,
+    initialGender: initialLook,
+    onSelectGender: look => writeSavedLook(storage, look),
     getStylists: () => currentCtx.state.stylists,
     onSelectScene(scene) {
       const activeForm = $('#filters');
