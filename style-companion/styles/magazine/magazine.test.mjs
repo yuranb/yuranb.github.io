@@ -49,6 +49,19 @@ test('回首页改成新值，就用新的', () => {
   assert.equal(planChoice.get().plan, 'image');
 });
 
+test('首页显示预约页最后的选择，再改回和当初一样的值也算数', () => {
+  fresh(); const start = { gender: '女', height: 165 }, touched = new Set(['gender', 'height', 'plan']);
+  carry(start, { id: 'focus', hours: 1 }, touched);
+  rememberEdit('height', 170); planChoice.pick('full'); rememberEdit('plan');
+  const back = restore(readHandoff().data);
+  assert.equal(back.height, 170);
+  assert.equal(planChoice.get().hours, 2);
+  carry({ ...back, height: 165 }, { id: 'focus', hours: 1 }, new Set(['height', 'plan']));
+  planChoice.load();
+  assert.equal(readHandoff().data.height, 165);
+  assert.equal(planChoice.get().hours, 1);
+});
+
 test('客户自己写的补充说明不会被冷热那句盖掉', () => {
   fresh(); carry(travel, null, all); rememberEdit('note', '膝盖不好，少走路');
   carry({ ...travel, climate: '不冷' }, null, new Set(['climate']));

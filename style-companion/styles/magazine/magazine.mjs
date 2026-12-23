@@ -245,10 +245,11 @@ const rows = seedStylists.map(person => {
   const [phrase, shot, x, y, zoom] = WHO[person.id] || [person.scene, 'daily-f', .5, .5, 1];
   const art = el('span', { className: 'row-art', 'aria-hidden': 'true' });
   const button = el('button', { type: 'button', className: 'row', 'aria-expanded': 'false', 'aria-controls': 'p-' + person.id },
-    el('span', { className: 'row-for', textContent: phrase }), el('span', { className: 'row-name', textContent: `${person.name}，${person.area}` }), art);
+    el('span', { className: 'row-name', textContent: person.name }), el('span', { className: 'row-for', textContent: phrase }),
+    el('span', { className: 'row-key' }, el('span', { textContent: person.area }), el('span', { textContent: `常配 ${person.budget}` })), art);
   const panel = el('div', { className: 'row-more', id: 'p-' + person.id }, el('div', {},
     el('p', { className: 'row-bio', textContent: person.bio }),
-    el('p', { className: 'row-facts', textContent: `${person.styles}。会说${person.languages.replace(' / ', '和')}，${person.available[0]} 点到 ${person.available[1]} 点可约。常配 ${person.budget}的衣服。` }),
+    el('p', { className: 'row-facts', textContent: `${person.styles}。会说${person.languages.replace(' / ', '和')}，${person.available[0]} 点到 ${person.available[1]} 点可约。` }),
     el('a', { className: 'link', href: bookingUrl('magazine', person.id), onclick: () => { keep(); touched.clear(); }, textContent: `约${person.name}` })));
   const li = el('li', {}, button, panel);
   button.onclick = () => pick(picked === person.id && matchMedia('(max-width: 899px)').matches ? null : person.id);
@@ -288,12 +289,25 @@ for (const item of PLANS) $('plans').append(el('li', { className: 'plan' },
   el('p', { className: 'plan-text' }, el('b', { textContent: item.title }), item.text),
   el('div', { className: 'plan-price' }, el('span', { className: 'num', textContent: yuan(item.hours) }),
     el('button', { type: 'button', className: 'plan-pick', 'data-plan': item.id, onclick: () => pickPlan(item) }))));
+/* 3 小时那档给两套。两张示意图摆在一起说清各自什么时候穿，点哪套看哪套 */
+const PAIR = [['第一套', '去冷的地方穿，帽沿盖住耳朵。', 'travel-f'], ['第二套', '回广州后穿，开衫热了可以脱。', 'daily-f']];
+{
+  const shots = PAIR.map(([, , id]) => { const { src, alt } = OUTFIT_PHOTOS.find(item => item.id === id); return el('img', { src, alt: 'AI 示意图：' + alt, width: 900, height: 1200, loading: 'lazy' }); });
+  const looks = PAIR.map(([name, use], i) => el('button', { type: 'button', className: 'pair-look', onclick: () => turn(i) }, el('small', { textContent: name }), el('span', {}, ...use.split(/(?<=，)/).map(part => el('span', { textContent: part })))));
+  const turn = at => { looks.forEach((look, i) => look.setAttribute('aria-pressed', String(i === at))); shots.forEach((shot, i) => { shot.hidden = i !== at; }); };
+  $('plans').lastElementChild.append(el('div', { className: 'pair' },
+    el('div', { className: 'pair-text' }, el('p', { textContent: '举个例子，去冷的地方旅行：' }), el('div', { role: 'group', 'aria-label': '两套搭配示例' }, ...looks), el('p', { className: 'small', textContent: '你的两套，由搭配师见面后按你的情况来配。' })),
+    el('figure', { className: 'pair-shot' }, ...shots, el('figcaption', { textContent: 'AI 示意图' }))));
+  turn(0);
+}
 function pickPlan(item) { plan = item; touched.add('plan'); keep(); showPlan(); }
 function showPlan() {
   for (const button of $('plans').querySelectorAll('.plan-pick')) {
     const { id, hours } = PLANS.find(p => p.id === button.dataset.plan), on = plan?.id === id;
     button.setAttribute('aria-pressed', String(on)); button.textContent = (on ? '已选 ' : '选 ') + hours + ' 小时'; button.closest('.plan').classList.toggle('on', on);
   }
+  // 选了哪档，“去选搭配师”就跟在哪档下面，不用翻过示例图去找。
+  $('plans').querySelector('.plan.on .plan-price')?.after($('plan-go'));
   $('plan-go').hidden = !plan; if (plan) $('plan-picked').textContent = `${plan.hours} 小时，${yuan(plan.hours)}。${plan.id ? '预约页会替你选好。' : '服务按你在预约页勾的。'}`;
 }
 // 预约页可以选到三档以外，那时没有 id，只有时长。
