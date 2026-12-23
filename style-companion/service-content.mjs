@@ -75,3 +75,38 @@ export const SAMPLE_SHEET = {
     next: '羊毛衫和直筒裤回广州还能穿，配一件薄外套就行。下次先添一双平时走路的鞋。',
   },
 };
+
+// 形象卡片：给客户看的一页小传单，10 秒看完。每行不超过 24 字，最多 5 行，加 3 个颜色和一张搭配图。
+// PLAN_SHEET_FIELDS 是旧的长版，不再直接展示给客户。
+export const CARD_LINE_MAX = 24;
+export const CARD_DETAIL_MAX = 300;
+export const CARD_FIELDS = [
+  { id: 'summary', label: '一句话', services: null, placeholder: '例如：上身利落，下身宽松，显高。' },
+  { id: 'hairNow', label: '头发现在', services: ['hair'], placeholder: '例如：太短先不动，两侧修干净。' },
+  { id: 'hairNext', label: '留长以后', services: ['hair'], optional: true, placeholder: '例如：留到眉毛，再约一次设计。' },
+  { id: 'extras', label: '鞋包配饰', services: ['shoes', 'bags', 'accessories'], placeholder: '例如：白色板鞋，深色斜挎包。' },
+  { id: 'next', label: '下次先添', services: null, optional: true, placeholder: '例如：一件深蓝薄外套。' },
+];
+// 选填，默认收起，客户想细看才展开。
+export const CARD_DETAIL = { id: 'detail', label: '想多了解一点', placeholder: '为什么这样搭、尺码提醒、哪些不用再买。' };
+
+export const SAMPLE_CARDS = [
+  {
+    id: 'travel-f', badge: '示例 · 人物虚构', title: '去哈尔滨玩五天', facts: ['旅行', '女', '162 cm'],
+    card: {
+      summary: '厚度留给外套，里面薄而暖。', hairNow: '扎低马尾，戴帽子也不乱。', hairNext: '想剪就到锁骨，摘帽好理顺。',
+      extras: '防滑短靴，斜挎包空出双手。', next: '一双平时走路的鞋。',
+      detail: '短靴大半码，给厚袜子留位置。项链会被围巾挡住，这次不用戴。羊毛衫和直筒裤回广州还能穿。',
+    },
+    look: { outer: ['puffer', 'oat'], top: ['knit', 'cream'], bottom: ['straight', 'charcoal'], shoes: ['ankleboot', 'brown'], bag: ['crossbody', 'forest'], hat: ['beanie', 'forest'], accessory: ['scarf', 'wine'] },
+  },
+  {
+    id: 'daily-m', badge: '示例 · 人物虚构', title: '平时上班也能穿', facts: ['日常', '男', '175 cm'],
+    card: {
+      summary: '颜色少一点，版型合身就精神。', hairNow: '现在偏短，先别再剪。', hairNext: '留到眉毛，再约一次设计。',
+      extras: '白色板鞋，深色双肩包。', next: '一件深蓝薄外套。',
+      detail: '刘海留到眉毛，才有长度做层次。留的时候每个月把两侧和后颈修干净，不会显得邋遢。',
+    },
+    look: { outer: ['jacket', 'navy'], top: ['tee', 'white'], bottom: ['straight', 'charcoal'], shoes: ['sneaker', 'white'], bag: ['backpack', 'black'], accessory: ['watch', 'black'] },
+  },
+];
