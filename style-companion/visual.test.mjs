@@ -13,15 +13,18 @@ import {
   getSceneStylistCount,
   getStylistVisual,
   getStylistGallery,
+  mountLookbook,
 } from './looks.mjs';
 import { renderHeroMarkup } from './hero.mjs';
 import { renderServiceOverviewMarkup, renderSampleCardsMarkup } from './service-showcase.mjs';
 import { SCENE_STORAGE_KEY, FILTERS_STORAGE_KEY, syncSceneStorage, readSavedFilters, writeSavedFilters, clearHomeSessionState, createDetailReturn, bindHomeSession, filterToggleText } from './home.mjs';
 import { syncNoticeDock, mountNoticeDock } from './notice-ui.mjs';
-import { SAMPLE_CARDS } from './service-content.mjs';
+import { SAMPLE_CARDS, SERVICES } from './service-content.mjs';
+import { HEAD_TO_TOE_SRC, OUTFIT_PHOTOS, pickPhoto } from './outfit-photos.mjs';
 import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocator } from './navigation.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const assetFile = src => fileURLToPath(new URL(src, import.meta.url));
 
 function makeOrder(overrides = {}) {
   const money = overrides.money || { paid: 20000, stylist: 5000, platform: 15000 };
@@ -236,13 +239,13 @@ test('stylist visual assets exist on disk, never reference removed linen, and st
     assert.deepEqual(v0, v7, `${person.id} visual must not change with filter index 7`);
     assert.ok(!v0.src.includes('linen'), `${person.id} must not use deleted linen swatch`);
 
-    const assetPath = path.join(HERE, v0.src.replace(/^\.\//, ''));
+    const assetPath = assetFile(v0.src);
     assert.ok(fs.existsSync(assetPath), `${person.id} asset missing: ${assetPath}`);
 
     const gallery = getStylistGallery(person, 0);
     assert.equal(gallery.length, 3);
     for (const item of gallery) {
-      const gPath = path.join(HERE, item.src.replace(/^\.\//, ''));
+      const gPath = assetFile(item.src);
       assert.ok(fs.existsSync(gPath), `${person.id} gallery asset missing: ${gPath}`);
       assert.ok(!item.src.includes('linen'), `${person.id} gallery must not use deleted linen swatch`);
     }
@@ -361,24 +364,54 @@ test('focusViewTarget focuses h1 with tabindex -1, falling back to main when abs
   assert.deepEqual(calls[1], ['main', { preventScroll: true }]);
 });
 
-test('lookbook includes 5 scenes including daily and newyear, with replaced SVG plates and no removed webps', () => {
+test('every scene shows the shared photo with its own title, colors, pieces and lines, for both genders', () => {
   assert.deepEqual(LOOK_SCENES.map(s => s.id), ['commute', 'weekend', 'date', 'travel', 'newyear']);
   assert.equal(LOOK_SCENES.find(s => s.id === 'weekend').label, '日常');
-  assert.equal(LOOK_SCENES.find(s => s.id === 'newyear').label, '过年');
-  assert.equal(LOOK_SCENES.find(s => s.id === 'date').image, './assets/look-date.svg');
-  assert.equal(LOOK_SCENES.find(s => s.id === 'travel').image, './assets/look-travel.svg');
-  assert.equal(LOOK_SCENES.find(s => s.id === 'newyear').image, './assets/look-newyear.svg');
-  assert.ok(!fs.existsSync(path.join(HERE, 'assets/look-date.webp')));
-  assert.ok(!fs.existsSync(path.join(HERE, 'assets/look-travel.webp')));
+  const seen = new Set();
   for (const scene of LOOK_SCENES) {
-    const file = path.join(HERE, scene.image.replace(/^\.\//, ''));
-    assert.ok(fs.existsSync(file), `missing look asset: ${file}`);
+    for (const gender of ['f', 'm']) {
+      const photo = pickPhoto(scene.occasion, gender);
+      assert.equal(photo.occasion, scene.occasion, '不能落到默认的日常照片');
+      const html = renderLookbookMarkup(seedStylists, scene.id, gender);
+      assert.deepEqual([...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map(m => m[1]), [photo.src], '只放当前这一张');
+      assert.match(html, /<img[^>]*loading="lazy"/);
+      for (const text of [photo.title, photo.alt, ...photo.items, ...photo.lines, ...photo.colors.map(c => c.label)]) {
+        assert.ok(html.includes(text), `${photo.id}: ${text}`);
+      }
+      assert.match(html, new RegExp(`aria-pressed="true"[^>]*data-look-gender="${gender}"`));
+      assert.match(html, /AI 示意图/);
+      seen.add(photo.id);
+    }
   }
-  const html = renderLookbookMarkup(seedStylists, 'newyear');
-  assert.match(html, /过年/);
-  assert.match(html, /日常/);
-  assert.match(html, /look-newyear\.svg/);
-  assert.doesNotMatch(html, /周末/);
+  assert.equal(seen.size, OUTFIT_PHOTOS.length);
+});
+
+test('gender switch keeps its choice when the scene changes', () => {
+  const make = dataset => Object.assign(new EventTarget(), { dataset, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, focus() {} });
+  const tabs = ['commute', 'travel'].map(id => make({ sceneTab: id }));
+  const genders = ['f', 'm'].map(id => make({ lookGender: id }));
+  const panel = { innerHTML: '', setAttribute() {}, classList: { add() {}, remove() {} }, querySelector: () => null };
+  const container = {
+    querySelector: () => panel,
+    querySelectorAll: selector => (selector === '[data-scene-tab]' ? tabs : genders),
+  };
+  const lookbook = mountLookbook(container, { stylists: seedStylists });
+  genders[1].dispatchEvent(new Event('click'));
+  assert.ok(panel.innerHTML.includes(pickPhoto('commute', 'm').src));
+  assert.deepEqual(genders.map(b => b.attrs['aria-pressed']), ['false', 'true']);
+  tabs[1].dispatchEvent(new Event('click'));
+  assert.ok(panel.innerHTML.includes(pickPhoto('travel', 'm').src));
+  lookbook.destroy();
+  genders[0].dispatchEvent(new Event('click'));
+  assert.ok(panel.innerHTML.includes(pickPhoto('travel', 'm').src), '销毁后不再响应');
+});
+
+test('replaced look plates are gone from disk and code', () => {
+  const left = fs.readdirSync(path.join(HERE, 'assets')).filter(name => name.startsWith('look-'));
+  assert.deepEqual(left, []);
+  for (const name of fs.readdirSync(HERE).filter(n => /\.(mjs|css|html)$/.test(n) && !n.endsWith('.test.mjs'))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(HERE, name), 'utf8'), /assets\/look-/, name);
+  }
 });
 
 test('stylist visual profiles are distinct and s2-s8 galleries never reuse s1 tailor suit', () => {
@@ -423,24 +456,38 @@ test('hero and service showcase compute prices dynamically and never leak stylis
   assert.doesNotMatch(html, /¥90\.00|¥210\.00|¥50\.00|¥150\.00|到手|分成/);
 });
 
-test('sample cards section reserves renderCard injection point and defaults to SAMPLE_CARDS placeholders', () => {
-  const defaultHtml = renderSampleCardsMarkup();
-  for (const sample of SAMPLE_CARDS) {
-    assert.ok(defaultHtml.includes(sample.title), sample.id);
-    assert.ok(defaultHtml.includes(sample.badge), sample.id);
+test('head-to-toe photo is lazy and its numbers match the service list', () => {
+  const html = renderServiceOverviewMarkup(CONFIG);
+  assert.ok(html.includes(HEAD_TO_TOE_SRC));
+  assert.match(html, /<img[^>]*loading="lazy"/);
+  assert.doesNotMatch(html, /<svg/);
+  const pins = [...html.matchAll(/data-service-pin="(\w+)"[^>]*>(\d\d)</g)];
+  for (const [, id, number] of pins) {
+    assert.equal(number, `0${SERVICES.findIndex(item => item.id === id) + 1}`, id);
   }
-  assert.doesNotMatch(defaultHtml, /待接入|预留|\.mjs/);
+  assert.deepEqual(new Set(pins.map(pin => pin[1])), new Set(SERVICES.map(item => item.id).filter(id => id !== 'analysis')));
+  assert.match(html, /AI 示意图/);
+});
 
-  const calls = [];
-  const injectedHtml = renderSampleCardsMarkup(SAMPLE_CARDS, {
-    renderCard(payload) {
-      calls.push(payload);
-      return `<div class="mock-card">${payload.title}</div>`;
-    },
+test('sample cards are one photo, three named colors and at most three short lines', () => {
+  const html = renderSampleCardsMarkup();
+  assert.doesNotMatch(html, /待接入|预留|\.mjs|<details/);
+  const cards = html.split('<article').slice(1);
+  assert.equal(cards.length, SAMPLE_CARDS.length);
+  cards.forEach((card, index) => {
+    const sample = SAMPLE_CARDS[index];
+    const [occasion, gender] = sample.id.split('-');
+    const photo = pickPhoto(occasion, gender);
+    assert.ok(card.includes(sample.title) && card.includes(sample.badge));
+    assert.deepEqual([...card.matchAll(/<img[^>]*src="([^"]+)"/g)].map(m => m[1]), [photo.src]);
+    assert.match(card, /<img[^>]*loading="lazy"/);
+    assert.equal(card.match(/class="sample-card-swatch"/g).length, 3);
+    photo.colors.forEach(color => assert.ok(card.includes(color.hex) && card.includes(color.label)));
+    const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
+    assert.ok(lines.length >= 2 && lines.length <= 3);
+    lines.forEach(line => assert.ok(line.length <= 24, line));
+    photo.lines.slice(0, 2).forEach(line => assert.ok(lines.includes(line)));
   });
-  assert.equal(calls.length, SAMPLE_CARDS.length);
-  assert.deepEqual(Object.keys(calls[0]).sort(), ['badge', 'card', 'facts', 'look', 'title']);
-  assert.match(injectedHtml, /mock-card/);
 });
 
 test('home sessionStorage helpers persist and clear filters and style-companion-scene', () => {

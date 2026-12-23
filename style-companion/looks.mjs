@@ -2,129 +2,18 @@
 import { SCENES } from './config.mjs';
 import { REFUND_COPY, RESOLVED } from './rules.mjs';
 import { esc, yuan, mallDisclaimer } from './ui.mjs';
+import { pickPhoto } from './outfit-photos.mjs';
 
+// 标题、颜色、单品和短句都取自 outfit-photos.mjs 的同一条照片，图文不各写一套。
 export const LOOK_SCENES = [
-  {
-    id: 'commute',
-    code: '造型 01',
-    label: '通勤',
-    subtitleTag: '职场日常',
-    title: '利落剪裁，从早会穿到傍晚。',
-    subtitle: '以挺括衬衫与中性色外套建立骨架，减少清晨搭配决策，适配广州室内冷气与户外温差。',
-    image: './assets/look-commute.webp',
-    width: 960,
-    height: 1200,
-    alt: '白色挺括衬衫悬挂于深色木质衣架的简约通勤造型示意图',
-    palette: [
-      { name: '象牙白', hex: '#EDEBE4' },
-      { name: '深墨绿', hex: '#132C24' },
-      { name: '胡桃木', hex: '#6A4E3B' },
-    ],
-    fabricNote: '高支棉府绸 + 精纺薄羊毛，垂顺不易皱。',
-    budgetHint: '参考置装 400–1,000 元 · 服装费用另计',
-    items: [
-      { part: '内搭', piece: '高支纯棉廓形衬衫', detail: '微落肩不紧绷，单穿或叠搭皆利落' },
-      { part: '外层', piece: '无衬里中性色西装或薄风衣', detail: '应对商场与写字楼冷气，脱下易收纳' },
-      { part: '下装', piece: '垂感直筒西裤', detail: '腰线自然抬高，久坐后折痕较浅' },
-    ],
-  },
-  {
-    id: 'weekend',
-    code: '造型 02',
-    label: '日常',
-    subtitleTag: '舒适日常',
-    title: '松弛有度，留足走街与试穿的空间。',
-    subtitle: '用低饱和棉麻与柔软针织营造呼吸感，适合上课、喝茶、逛展与平时出门。',
-    image: './assets/look-weekend.webp',
-    width: 960,
-    height: 1200,
-    alt: '米白与燕麦色针织棉质衣物整齐叠放的日常舒适造型示意图',
-    palette: [
-      { name: '燕麦米', hex: '#DDD5C7' },
-      { name: '雾灰白', hex: '#EAECE8' },
-      { name: '暖石色', hex: '#9E9689' },
-    ],
-    fabricNote: '水洗亚麻混纺 + 轻量针织，透气亲肤。',
-    budgetHint: '参考置装 200–700 元 · 服装费用另计',
-    items: [
-      { part: '上装', piece: '宽松针织开衫或卫衣', detail: '柔化肩线，活动自在不显拖沓' },
-      { part: '内衬', piece: '重磅圆领白 T 或棉质长袖', detail: '领口挺括耐洗，可与多色下装互搭' },
-      { part: '鞋履', piece: '低跟乐福或浅色软底休闲鞋', detail: '兼顾全天步行舒适度与比例收束' },
-    ],
-  },
-  {
-    id: 'date',
-    code: '造型 03',
-    label: '约会',
-    subtitleTag: '晚间赴约',
-    title: '克制柔和，在安静灯光里自有质感。',
-    subtitle: '以暖象牙坑条针织搭配墨绿短外套与细项链，轮廓干净舒展，适合晚餐与看展。',
-    image: './assets/look-date.svg',
-    width: 800,
-    height: 1000,
-    alt: '深炭棕暖暗调原创版画：暖象牙坑条针织、墨绿短外套、垂感裤、细项链与低跟单鞋示意图',
-    palette: [
-      { name: '暖象牙', hex: '#EDE7DC' },
-      { name: '浅驼灰', hex: '#B9AEA0' },
-      { name: '炭石黑', hex: '#26292B' },
-    ],
-    fabricNote: '细坑条精梳棉或羊毛混纺针织，垂感舒展不紧绷。',
-    budgetHint: '参考置装 400–1,000 元 · 服装费用另计',
-    items: [
-      { part: '上装', piece: '半高领坑条针织衫', detail: '柔化肩颈线条，单穿利落、叠穿不显厚' },
-      { part: '外搭', piece: '墨绿或炭灰短外套', detail: '微凉晚风下增加层次与色彩对比' },
-      { part: '鞋包配', piece: '低跟单鞋、手拿包与细项链', detail: '一两件点睛即可，克制不显用力' },
-    ],
-  },
-  {
-    id: 'travel',
-    code: '造型 04',
-    label: '旅行',
-    subtitleTag: '轻装出行',
-    title: '三件外套轮换，轻松搭出五日衣橱。',
-    subtitle: '围绕驼色风衣、橄榄绿夹克与牛仔外套的叠穿比例，兼顾防风耐走与行李轻便。',
-    image: './assets/look-travel.svg',
-    width: 800,
-    height: 1000,
-    alt: '暖米石纸底原创版画：木质衣架悬挂四件旅行外套，下方配低跟短靴、软帽与斜挎包示意图',
-    palette: [
-      { name: '驼色卡其', hex: '#AD8864' },
-      { name: '苔藓橄榄', hex: '#4F5948' },
-      { name: '水洗丹宁', hex: '#6A839B' },
-    ],
-    fabricNote: '防风斜纹棉 + 轻薄针织开衫，耐穿易卷叠。',
-    budgetHint: '参考置装 500–1,200 元 · 服装费用另计',
-    items: [
-      { part: '外层', piece: '中长款驼色风衣或橄榄外套', detail: '抵御温差与阵风，搭裙裤均协调' },
-      { part: '叠穿', piece: '米白针织开衫与牛仔夹克', detail: '室内外自由增减，拍照不单调' },
-      { part: '鞋帽包', piece: '舒适低跟短靴、软帽与斜挎包', detail: '统一中性色系，空出双手更省力' },
-    ],
-  },
-  {
-    id: 'newyear',
-    code: '造型 05',
-    label: '过年',
-    subtitleTag: '新春走亲',
-    title: '一抹暖红，走亲聚会都得体。',
-    subtitle: '用低饱和绛红搭配暖米白与深胡桃色，有节日气色又不张扬，平时也能拆开单穿。',
-    image: './assets/look-newyear.svg',
-    width: 800,
-    height: 1000,
-    alt: '现代绛红与暖米白双调原创版画：酒红毛呢大衣、米白针织内搭、深胡桃长裤、丝巾与细手链示意图',
-    palette: [
-      { name: '绛红', hex: '#8E2725' },
-      { name: '暖米白', hex: '#EDE5D7' },
-      { name: '深胡桃', hex: '#3C2F2A' },
-    ],
-    fabricNote: '双面羊毛呢 + 细支软糯针织，保暖且挺括。',
-    budgetHint: '参考置装 400–1,200 元 · 服装费用另计',
-    items: [
-      { part: '外层', piece: '绛红或酒红毛呢大衣', detail: '不挑肤色不俗气，开年聚会显精神' },
-      { part: '内搭', piece: '暖米白针织衫与深胡桃直筒裤', detail: '柔和提亮面部气色，坐卧久聊都舒适' },
-      { part: '配饰', piece: '浅金丝巾、小手提包与细手链', detail: '点到为止，见长辈与朋友聚餐两相宜' },
-    ],
-  },
+  { id: 'commute', occasion: 'commute', code: '造型 01', label: '通勤' },
+  { id: 'weekend', occasion: 'daily', code: '造型 02', label: '日常' },
+  { id: 'date', occasion: 'date', code: '造型 03', label: '约会' },
+  { id: 'travel', occasion: 'travel', code: '造型 04', label: '旅行' },
+  { id: 'newyear', occasion: 'newyear', code: '造型 05', label: '过年' },
 ];
+
+const LOOK_GENDERS = [{ id: 'f', label: '女' }, { id: 'm', label: '男' }];
 
 // 确保与 config.mjs 中的 SCENES 保持一致顺序
 const ORDERED_SCENES = SCENES
@@ -186,13 +75,13 @@ const MOTIFS = {
 // 8 位示例搭配师专属视觉档案：主色、材质、抽象织纹标识与同风格画廊配图一一绑定，杜绝串台。
 const STYLIST_VISUAL_PROFILES = {
   s1: { swatchKey: 'tailor', styleFamily: 'commute', accentColor: '#1B352D', materialLabel: '墨绿 · 精纺毛料', gallerySceneId: 'commute', galleryAltSwatch: 'atelier' },
-  s2: { swatchKey: 'casual', styleFamily: 'casual', accentColor: '#4A6B82', materialLabel: '雾蓝 · 轻磅棉', gallerySceneId: 'travel', galleryAltSwatch: 'denim' },
+  s2: { swatchKey: 'casual', styleFamily: 'casual', accentColor: '#4A6B82', materialLabel: '雾蓝 · 轻磅棉', gallerySceneId: 'travel', galleryGender: 'm', galleryAltSwatch: 'denim' },
   s3: { swatchKey: 'retro', styleFamily: 'retro', accentColor: '#6B4226', materialLabel: '焦糖棕 · 灯芯绒', gallerySceneId: 'date', galleryAltSwatch: 'earth' },
   s4: { swatchKey: 'atelier', styleFamily: 'commute', accentColor: '#8F6A4A', materialLabel: '暖驼 · 垂感衣橱', gallerySceneId: 'newyear', galleryAltSwatch: 'shirt' },
   s5: { swatchKey: 'knit', styleFamily: 'casual', accentColor: '#5C7263', materialLabel: '灰松绿 · 麻花针织', gallerySceneId: 'weekend', galleryAltSwatch: 'casual' },
-  s6: { swatchKey: 'earth', styleFamily: 'retro', accentColor: '#B07D2B', materialLabel: '姜黄 · 坑条羊毛', gallerySceneId: 'newyear', galleryAltSwatch: 'retro' },
-  s7: { swatchKey: 'shirt', styleFamily: 'commute', accentColor: '#7A7366', materialLabel: '亚麻米 · 府绸衬衫', gallerySceneId: 'commute', galleryAltSwatch: 'atelier' },
-  s8: { swatchKey: 'denim', styleFamily: 'casual', accentColor: '#3F5D75', materialLabel: '丹宁蓝 · 水洗斜纹', gallerySceneId: 'weekend', galleryAltSwatch: 'knit' },
+  s6: { swatchKey: 'earth', styleFamily: 'retro', accentColor: '#B07D2B', materialLabel: '姜黄 · 坑条羊毛', gallerySceneId: 'newyear', galleryGender: 'm', galleryAltSwatch: 'retro' },
+  s7: { swatchKey: 'shirt', styleFamily: 'commute', accentColor: '#7A7366', materialLabel: '亚麻米 · 府绸衬衫', gallerySceneId: 'commute', galleryGender: 'm', galleryAltSwatch: 'atelier' },
+  s8: { swatchKey: 'denim', styleFamily: 'casual', accentColor: '#3F5D75', materialLabel: '丹宁蓝 · 水洗斜纹', gallerySceneId: 'weekend', galleryGender: 'm', galleryAltSwatch: 'knit' },
 };
 
 const FAMILY_ACCENT = {
@@ -263,6 +152,7 @@ export function getStylistGallery(person, index = 0) {
   const profile = resolveProfile(person);
   const main = getStylistVisual(person, index);
   const sceneLook = getLookScene(profile.gallerySceneId);
+  const photo = pickPhoto(sceneLook.occasion, profile.galleryGender || 'f');
   const pool = FAMILY_POOLS[profile.styleFamily] || FAMILY_POOLS.commute;
   const altKey = pool.includes(profile.galleryAltSwatch) && profile.galleryAltSwatch !== profile.swatchKey
     ? profile.galleryAltSwatch
@@ -270,50 +160,46 @@ export function getStylistGallery(person, index = 0) {
   const altSwatch = SWATCH_POOL.find(item => item.key === altKey) || SWATCH_POOL.find(item => item.src !== main.src) || SWATCH_POOL[0];
   return [
     main,
-    { src: sceneLook.image, width: sceneLook.width, height: sceneLook.height, alt: sceneLook.alt, caption: sceneLook.label + '造型参考' },
+    { src: photo.src, width: 900, height: 1200, alt: photo.alt, caption: sceneLook.label + '造型参考 · AI 示意图' },
     { src: altSwatch.src, width: 800, height: 1000, alt: altSwatch.alt, caption: '同风格面料参考' },
   ];
 }
 
-function renderPanelInner(scene, matchCount) {
-  const swatches = scene.palette.map(swatch =>
-    '<li class="look-swatch"><span class="look-swatch-chip" style="background:' + esc(swatch.hex) + '" aria-hidden="true"></span><span>' + esc(swatch.name) + '</span></li>',
+function renderPanelInner(scene, gender, matchCount) {
+  const photo = pickPhoto(scene.occasion, gender);
+  const genderLabel = LOOK_GENDERS.find(item => item.id === photo.gender).label;
+  const swatches = photo.colors.map(color =>
+    '<li class="look-swatch"><span class="look-swatch-chip" style="background:' + esc(color.hex) + '" aria-hidden="true"></span><span>' + esc(color.label) + '</span></li>',
   ).join('');
-  const items = scene.items.map((item, idx) =>
-    '<li class="look-item">'
-    + '<span class="look-item-idx">0' + (idx + 1) + '</span>'
-    + '<span class="look-item-part">' + esc(item.part) + '</span>'
-    + '<div class="look-item-body"><strong>' + esc(item.piece) + '</strong><small>' + esc(item.detail) + '</small></div>'
-    + '</li>',
+  const items = photo.items.map((item, idx) =>
+    '<li class="look-item"><span class="look-item-idx">0' + (idx + 1) + '</span><span>' + esc(item) + '</span></li>',
   ).join('');
   return [
     '<div class="look-spread">',
     '<figure class="look-visual">',
     '<div class="look-frame">',
-    '<img src="' + esc(scene.image) + '" width="' + scene.width + '" height="' + scene.height + '" alt="' + esc(scene.alt) + '" loading="lazy" decoding="async">',
-    '<span class="look-badge">造型示意图 · 仅作风格方向参考</span>',
+    '<img src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt) + '" loading="lazy" decoding="async">',
     '</div>',
-    '<figcaption class="look-visual-meta"><span>' + esc(scene.code) + ' · ' + esc(scene.subtitleTag) + '</span><span>' + esc(scene.budgetHint) + '</span></figcaption>',
+    '<figcaption class="look-visual-meta"><span>AI 示意图 · 仅作风格参考</span><span>服装费用另计</span></figcaption>',
     '</figure>',
     '<div class="look-editorial">',
-    '<p class="look-index">' + esc(scene.code) + ' · ' + esc(scene.label) + '</p>',
-    '<h3 class="look-title">' + esc(scene.title) + '</h3>',
-    '<p class="look-subtitle">' + esc(scene.subtitle) + '</p>',
-    '<ul class="look-palette" aria-label="建议配色">' + swatches + '</ul>',
-    '<p class="look-fabric"><strong>面料建议：</strong>' + esc(scene.fabricNote) + '</p>',
-    '<ol class="look-ledger" aria-label="参考单品构成">' + items + '</ol>',
+    '<p class="look-index">' + esc(scene.code) + ' · ' + esc(scene.label) + ' · ' + genderLabel + '</p>',
+    '<h3 class="look-title">' + esc(photo.title) + '</h3>',
+    '<ul class="look-lines">' + photo.lines.map(line => '<li>' + esc(line) + '</li>').join('') + '</ul>',
+    '<ul class="look-palette" aria-label="主要配色">' + swatches + '</ul>',
+    '<ol class="look-ledger" aria-label="图中单品">' + items + '</ol>',
     '<div class="look-cta-row">',
     '<button type="button" class="look-filter-btn" data-filter-scene="' + esc(scene.id) + '">',
     '筛选擅长「' + esc(scene.label) + '」的 ' + matchCount + ' 位搭配师 <span aria-hidden="true">→</span>',
     '</button>',
-    '<span class="look-disclaimer">非搭配师真实作品，仅作风格沟通参考</span>',
+    '<span class="look-disclaimer">非搭配师真实作品</span>',
     '</div>',
     '</div>',
     '</div>',
   ].join('');
 }
 
-export function renderLookbookMarkup(stylists = [], activeId = 'commute') {
+export function renderLookbookMarkup(stylists = [], activeId = 'commute', activeGender = 'f') {
   const active = getLookScene(activeId);
   const tabs = ORDERED_SCENES.map(scene => {
     const selected = scene.id === active.id;
@@ -331,6 +217,10 @@ export function renderLookbookMarkup(stylists = [], activeId = 'commute') {
     ].join('');
   }).join('');
 
+  const genders = LOOK_GENDERS.map(({ id, label }) =>
+    '<button type="button" class="look-gender" aria-pressed="' + (id === activeGender) + '" data-look-gender="' + id + '">' + label + '</button>',
+  ).join('');
+
   return [
     '<section id="lookbook" class="lookbook" aria-labelledby="lookbook-heading">',
     '<div class="lookbook-head">',
@@ -338,10 +228,13 @@ export function renderLookbookMarkup(stylists = [], activeId = 'commute') {
     '<p class="section-eyebrow">选场景看造型 · 风格参考志</p>',
     '<h2 id="lookbook-heading" class="section-title">先定今天去哪，再找合拍的人。</h2>',
     '</div>',
+    '<div class="look-controls">',
     '<div class="look-tabs" role="tablist" aria-label="穿搭场景切换">' + tabs + '</div>',
+    '<div class="look-genders" role="group" aria-label="看女款或男款">' + genders + '</div>',
+    '</div>',
     '</div>',
     '<div id="look-panel" class="look-panel" role="tabpanel" aria-labelledby="look-tab-' + esc(active.id) + '">',
-    renderPanelInner(active, countStylistsForScene(stylists, active.id)),
+    renderPanelInner(active, activeGender, countStylistsForScene(stylists, active.id)),
     '</div>',
     '</section>',
   ].join('');
@@ -350,9 +243,11 @@ export function renderLookbookMarkup(stylists = [], activeId = 'commute') {
 export function mountLookbook(container, { stylists = [], getStylists, onSelectScene, initialScene = 'commute' } = {}) {
   if (!container) return { setScene() {}, refresh() {}, destroy() {} };
   const tabs = [...container.querySelectorAll('[data-scene-tab]')];
+  const genderButtons = [...container.querySelectorAll('[data-look-gender]')];
   const panel = container.querySelector('#look-panel');
   const readStylists = () => resolveStylistsList(getStylists || stylists);
   let activeSceneId = getLookScene(initialScene).id;
+  let activeGender = 'f';
 
   const bindFilterButton = scene => {
     const button = panel?.querySelector('[data-filter-scene]');
@@ -382,7 +277,7 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
     if (panel) {
       panel.setAttribute('aria-labelledby', 'look-tab-' + scene.id);
       panel.classList.remove('is-switching');
-      panel.innerHTML = renderPanelInner(scene, countStylistsForScene(readStylists(), scene.id));
+      panel.innerHTML = renderPanelInner(scene, activeGender, countStylistsForScene(readStylists(), scene.id));
       void panel.offsetWidth;
       panel.classList.add('is-switching');
       bindFilterButton(scene);
@@ -392,6 +287,14 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
   const onTabClick = event => {
     const id = event.currentTarget.dataset.sceneTab;
     applyScene(id);
+  };
+
+  const onGenderClick = event => {
+    const gender = event.currentTarget.dataset.lookGender;
+    if (gender === activeGender) return;
+    activeGender = gender;
+    genderButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lookGender === gender)));
+    applyScene(activeSceneId);
   };
 
   const onTabKeyDown = event => {
@@ -413,6 +316,8 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
     tab.addEventListener('keydown', onTabKeyDown);
   });
 
+  genderButtons.forEach(button => button.addEventListener('click', onGenderClick));
+
   bindFilterButton(getLookScene(activeSceneId));
 
   return {
@@ -423,6 +328,7 @@ export function mountLookbook(container, { stylists = [], getStylists, onSelectS
         tab.removeEventListener('click', onTabClick);
         tab.removeEventListener('keydown', onTabKeyDown);
       });
+      genderButtons.forEach(button => button.removeEventListener('click', onGenderClick));
     },
   };
 }
