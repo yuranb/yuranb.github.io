@@ -129,7 +129,7 @@ export function detail(ctx, id) {
     '<fieldset class="full slot-options" id="slots"><legend class="slot-label">选开始时间（划掉的时间约不了）</legend>',
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),
     '<span id="slot-problem" class="field-error full" role="alert"></span></fieldset>',
-    '<label>公共商场<select name="mall" required>' + option('', '请选择商场') + options(malls) + '</select>'
+    '<label>公共商场 *<select name="mall" required>' + option('', '请选择商场') + options(malls) + '</select>'
       + (lostMall ? '<small class="field-hint" id="mall-lost"></small>' : '') + '</label>',
     '<label>汇合点<select name="meet">' + options(MEETING_POINTS) + '</select><small class="field-hint">' + MEETING_NOTE + '</small></label>',
     profileMarkup(),
