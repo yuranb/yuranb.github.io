@@ -8,7 +8,7 @@ import {
   suggestPlan,
   suggestStylist,
 } from './card.mjs';
-import { CONFIG, seedStylists } from '../../config.mjs';
+import { CONFIG, seedStylists } from '../config.mjs';
 import { price } from '../../rules.mjs';
 import {
   SERVICES,

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AGE_RANGES, OCCASIONS, GENDERS, GOALS, GOODS_BUDGETS } from '../../service-content.mjs';
-import { CONFIG, seedStylists } from '../../config.mjs';
+import { CONFIG, seedStylists } from '../config.mjs';
 import { price } from '../../rules.mjs';
 import { LOOK_GENDERS, LOOK_OCCASIONS, MAX_LINE, PRESETS, buildCard, matchStylists, readNumber, resolveLook } from './card.mjs';
 

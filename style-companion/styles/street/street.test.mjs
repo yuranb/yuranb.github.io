@@ -9,7 +9,7 @@ import {
   suggestPlan,
   suggestStylist,
 } from './card.mjs';
-import { seedStylists } from '../../config.mjs';
+import { seedStylists } from '../config.mjs';
 import { AGE_RANGES, GOODS_BUDGETS, OCCASIONS, PLANS, STYLES } from '../../service-content.mjs';
 
 test('身高体重：空着可以，超出范围要提示', () => {

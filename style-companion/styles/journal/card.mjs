@@ -2,7 +2,7 @@
 // 纯函数，不碰页面；照片数据由调用方传入，缺照片时也能给出不提具体单品的卡片。
 
 import { AGE_RANGES, GOODS_BUDGETS, OCCASIONS } from '../../service-content.mjs';
-import { seedStylists } from '../../config.mjs';
+import { seedStylists } from '../config.mjs';
 
 export const MAX_LINE = 24;
 export const LOOK_OCCASIONS = ['daily', 'commute', 'travel', 'newyear', 'date'];

@@ -1,6 +1,6 @@
 // 温柔生活手账：资料只留在页面内存，不写存储、不联网。
 
-import { CONFIG, SCENES, seedStylists } from '../../config.mjs';
+import { CONFIG, SCENES, seedStylists } from '../config.mjs';
 import { price } from '../../rules.mjs';
 import {
   AGE_RANGES, GENDERS, GOALS, GOODS_BUDGETS, OCCASIONS, PLANS, PLAN_NOTE, SERVICES, SERVICE_STEPS, STYLES,
