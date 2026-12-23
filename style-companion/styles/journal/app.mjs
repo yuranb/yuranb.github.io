@@ -274,7 +274,7 @@ function renderCard() {
   const colors = card.colors ?? [];
   $('card-body').classList.toggle('no-colors', colors.length === 0);
   $('card-colors').innerHTML = colors.map(color => `<li><i style="background:${esc(color.hex)}" aria-hidden="true"></i>${esc(color.label)}</li>`).join('');
-  $('card-note').textContent = ask ? '' : [card.note, showPhoto ? '搭配示意图' : ''].filter(Boolean).join('，');
+  $('card-note').textContent = ask ? '' : [card.note, showPhoto ? 'AI 搭配示意图' : ''].filter(Boolean).join('，');
 
   // 改了哪句，就给哪句画上荧光笔。换一整套时不画。
   const look = ask ? '' : `${card.look.occasion}-${card.look.gender}`;
