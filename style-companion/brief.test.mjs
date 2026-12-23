@@ -9,6 +9,7 @@ import { book, transition, complain, adjudicate, REPORT_REASONS, RESOLVED } from
 import { OUTFIT_PHOTOS } from './outfit-photos.mjs';
 import { orderCard } from './orders.mjs';
 import { whyForYou } from './card-example.mjs';
+import { lookItems } from './outfit-library.mjs';
 
 const brief = (patch = {}) => ({
   occasion: 'travel', services: ['outfit'], gender: '女', age: '18–24 岁', height: 162, weight: 50.5,
@@ -131,7 +132,11 @@ test('all occasions and genders use the shared photo, its copy and colors, inclu
       validateSheet(sheet, b, true);
       assert.equal(matchingPhoto(b, sheet.look), photo);
       assert.equal(sheet.summary, whyForYou(b, sheet.look, photo));
-      assert.equal(sheet.extras, photo.lines[1]);
+      const wornExtras = new Set(lookItems(sheet.look).filter(item => ['shoes', 'bag', 'hat', 'accessory'].includes(item.slot)).map(item => item.text));
+      assert.ok(sheet.extras && sheet.extras.length <= CARD_LINE_MAX);
+      for (const item of sheet.extras.split('、')) assert.ok(wornExtras.has(item), photo.id + ': accessories describe items actually worn');
+      for (const line of photo.lines) assert.ok(sheet.detail.includes(line), photo.id + ': every wearing tip is kept');
+      assert.doesNotMatch(sheet.extras, /裤脚|袖口|衬衫领|烫线/);
       const order = transition({ ...start(booking({ brief: b })), sheet }, 'end', 'stylist', 3);
       const html = renderSheet(load(order).state.orders[0], 'customer');
       assert.ok(html.includes('data-photo="' + photo.id + '"'));

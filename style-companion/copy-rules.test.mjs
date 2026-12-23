@@ -6,6 +6,17 @@ import { freshState } from './store.mjs';
 import { orderCard } from './orders.mjs';
 import { book } from './rules.mjs';
 import { CONFIG, seedStylists } from './config.mjs';
+import { rating } from './ui.mjs';
+import { stylistCard } from './home.mjs';
+
+test('all eight fictional stylists use the same label without displaying their stored scores', () => {
+  for (const [index, person] of seedStylists.entries()) {
+    assert.equal(rating(person), '示例人物');
+    const html = stylistCard(person, index);
+    assert.match(html, /示例人物/);
+    assert.doesNotMatch(html, /示例评分|新入驻|★/);
+  }
+});
 
 for (const text of [
   '预算1500，1800，300都可以',
@@ -40,10 +51,10 @@ test('pending and refunded orders omit reviews, explain next step and secondary 
   for (const status of ['待接单', '已取消', '已拒单']) {
     const html = orderCard({ state, role: 'customer' }, { ...base, status });
     assert.doesNotMatch(html, /review-details/);
-    assert.match(html, /投诉入口在已接单/);
+    assert.doesNotMatch(html, /投诉入口在已接单|complaint-details|有问题在这里投诉/);
   }
   const pending = orderCard({ state, role: 'customer' }, base);
-  assert.match(pending, /等待搭配师接单/);
+  assert.match(pending, /等搭配师接单/);
   assert.match(pending, /class="quiet" data-action="cancel"/);
   assert.match(orderCard({ state, role: 'customer' }, { ...base, status: '已完成' }), /review-details/);
 });

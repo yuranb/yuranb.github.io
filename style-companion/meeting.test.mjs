@@ -69,8 +69,8 @@ test('the invitation and both order pages spell out the timeout that will really
   const placed = booking();
   const ended = { ...placed, status: '待确认', checkedInAt: 1, endedAt: 2 };
   for (const [order, since, hours, copy, after] of [
-    [placed, 0, 2, '下单满 2 小时没接单，自动取消，全额退款。', '已取消'],
-    [ended, 2, 24, '结束满 24 小时没确认，自动完成。', '已完成'],
+    [placed, 0, 2, '下单满 2 小时没人接单，自动取消，全额退款（演示）。', '已取消'],
+    [ended, 2, 24, '结束满 24 小时没确认，自动完成（演示）。', '已完成'],
   ]) {
     assert.equal(expireOrders([order], since + hours * hour - 1)[0].status, order.status);
     const [expired] = expireOrders([order], since + hours * hour);

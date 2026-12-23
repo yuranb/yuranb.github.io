@@ -214,9 +214,7 @@ export function directoryPrice(config) {
 export function stylistCard(person, index, sceneId = '') {
   const visual = getStylistVisual(person, index);
   const scene = SCENES.find(entry => entry.id === sceneId);
-  const ratingMarkup = person.rating === null
-    ? '<span class="stylist-rating is-new">新入驻</span>'
-    : '<span class="stylist-rating">★ ' + esc(person.rating) + ' · 示例评分</span>';
+  const ratingMarkup = '<span class="stylist-rating">示例人物</span>';
   return [
     '<article class="stylist-card" data-stylist-id="' + esc(person.id) + '" style="--stylist-accent:' + esc(visual.fabric) + '">',
     '<figure class="look-plate">',

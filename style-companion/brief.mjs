@@ -13,7 +13,7 @@ import { bindSaveCard, saveCardMarkup } from './card-image.mjs';
 const labels = {
   occasion: '场合', services: '服务', gender: '性别', age: '年龄段', height: '身高 cm',
   weight: '体重 kg', size: '平时尺码', styles: '喜欢的风格', goals: '想要的效果',
-  avoid: '不想要的', budget: '商品预算', note: '补充说明',
+  avoid: '不想要的', budget: '买衣服的预算', note: '补充说明',
 };
 const privateFields = ['height', 'weight', 'age', 'gender', 'size'];
 const freeText = ['size', 'avoid', 'note'];
@@ -201,9 +201,11 @@ export function matchingPhoto(brief, look) {
 export function exampleSheet(brief, photoId) {
   const photos = outfitPhotos(brief);
   const photo = photos.find(entry => entry.id === photoId) || photos[0];
-  const [wear, extras, tip] = photo.lines;
   const look = photoLook(photo);
-  const sheet = { summary: whyForYou(brief, look, photo), extras, detail: [wear, tip].filter(Boolean).join('。') + '。', look };
+  // 鞋包栏只放单品，裤脚、袖口等穿法留在展开的说明里。
+  const extras = lookItems(look).filter(item => ['shoes', 'bag', 'hat', 'accessory'].includes(item.slot)).map(item => item.text);
+  while (extras.join('、').length > CARD_LINE_MAX) extras.pop();
+  const sheet = { summary: whyForYou(brief, look, photo), extras: extras.join('、'), detail: photo.lines.join('。') + '。', look };
   if (brief.services.includes('hair')) {
     const sample = SAMPLE_CARDS.find(x => x.id === 'travel-f');
     // 不写“现在偏短”这类没见过面就不知道的话。

@@ -1,4 +1,4 @@
-// 按场合看搭配模块、搭配师风格示意映射与预约邀约函组件。
+// 按场合看搭配模块、搭配师风格示意映射与预约单组件。
 import { SCENES } from './config.mjs';
 import { orderRule, RESOLVED } from './rules.mjs';
 import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
@@ -315,7 +315,7 @@ export function describeInvitationOrder(order, name = '搭配师') {
     subtitle = '有问题可以去订单里投诉（演示）。';
   } else if (status === '待确认') {
     title = '逛完了，等你确认';
-    subtitle = '形象卡片在订单里。确认完成后可以写评价（演示）。';
+    subtitle = '形象卡片在订单里。确认逛完后可以写评价（演示）。';
   } else if (status === '已完成') {
     title = '这次陪逛已完成';
     subtitle = timeout
@@ -369,7 +369,7 @@ export function describeInvitationOrder(order, name = '搭配师') {
   };
 }
 
-// 棉纸双细线预约邀约函（实时读取 order.status 与实际退款，不显示平台分成）
+// 棉纸双细线预约单（实时读取 order.status 与实际退款，不显示平台分成）
 export function renderInvitationCard(order, person, malls = []) {
   const info = describeInvitationOrder(order, person?.name);
   const needs = order.brief ? briefNeeds(order.brief) : null;
@@ -383,19 +383,19 @@ export function renderInvitationCard(order, person, malls = []) {
     info.adjudicationReason ? '<p class="invitation-detail-line">裁决理由：' + esc(info.adjudicationReason) + '</p>' : '',
   ].join('');
   return [
-    '<article class="invitation-card" aria-label="预约邀约函">',
+    '<article class="invitation-card" aria-label="预约单">',
     '<div class="invitation-inner">',
     '<div class="invitation-top">',
-    '<span class="invitation-kicker">搭伴 · 预约邀约函（演示）</span>',
+    '<span class="invitation-kicker">搭伴 · 预约单（演示）</span>',
     '<div class="invitation-top-meta"><span class="status">' + esc(info.status) + '</span><span class="invitation-no">NO. ' + esc(code) + '</span></div>',
     '</div>',
     '<h1 class="invitation-title">' + esc(info.title) + '</h1>',
     '<p class="invitation-sub">' + esc(info.subtitle) + '</p>',
     '<dl class="invitation-grid">',
-    '<div><dt>搭配师</dt><dd>' + esc(person?.name || '示例搭配师') + '<span>' + esc(person?.styles || '') + ' · 实名状态：演示，未核验</span></dd></div>',
+    '<div><dt>搭配师</dt><dd>' + esc(person?.name || '示例搭配师') + '<span>' + esc(person?.styles || '') + ' · 演示人物，未做实名核验</span></dd></div>',
     '<div><dt>见面时间</dt><dd>' + esc(order.date) + ' ' + esc(slotRange) + '<span>共 ' + esc(order.hours) + ' 小时 · ' + esc(info.status) + '</span></dd></div>',
     '<div><dt>公共商场</dt><dd>' + esc(meetingPlace(order)) + '<span>' + esc(address) + '</span></dd></div>',
-    '<div><dt>本单服务费</dt><dd class="invitation-money">' + yuan(info.paidCents) + '<span>不含商品和交通费用</span></dd></div>',
+    '<div><dt>本单服务费</dt><dd class="invitation-money">' + yuan(info.paidCents) + '<span>不含衣服和交通费</span></dd></div>',
     '</dl>',
     meeting.length ? '<section class="meeting-plan"><h2>怎么碰头</h2>' + meetingRows(meeting) + '</section>' : '',
     info.showRefund ? '<div class="invitation-refund"><strong>退款</strong><p>' + esc(info.refundLabel) + '</p>' + refundExtras + '</div>' : '',
@@ -406,8 +406,8 @@ export function renderInvitationCard(order, person, malls = []) {
     '</div>',
     '<p class="invitation-foot">' + orderRule(order.status) + mallDisclaimer + '</p>',
     '<div class="invitation-actions">',
-    '<a class="button" href="#orders">前往我的订单</a>',
-    '<a class="button quiet" href="#home">返回首页继续浏览</a>',
+    '<a class="button" href="#orders">看我的订单</a>',
+    '<a class="button quiet" href="#home">看看其他搭配师</a>',
     '</div>',
     '</div>',
     '</article>',
