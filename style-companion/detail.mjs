@@ -1,11 +1,11 @@
-import { PLANS, PLAN_NOTE, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, PROFILE_COPY, planFor, planTitle } from './service-content.mjs';
+import { PLANS, PLAN_NOTE, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, PROFILE_COPY, givesTwoLooks, planFor, planTitle } from './service-content.mjs';
 import { readBrief, briefNeeds } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { isBlank } from './moderation.mjs';
 import { MEETING_POINTS, MEETING_NOTE, meetingPlace } from './meeting.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
 import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
-import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, notify, handleForm, liveModeration } from './ui.mjs';
+import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, notify, handleForm, liveModeration } from './ui.mjs';
 import { getStylistGallery, coverMarkup } from './looks.mjs';
 import { STYLIST_COPY } from './stylist-copy.mjs';
 import { planChoice } from './plan-choice.mjs';
@@ -68,7 +68,6 @@ export function detail(ctx, id) {
   const malls = CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name);
   // 商场没有默认值，只带客户自己选过的。上次选的这位不去，就空着写明原因。
   const lostMall = carried?.mall && !malls.includes(carried.mall) ? carried.mall : '';
-  const ratingClass = person.rating === null ? 'status is-new' : 'status';
   const handoff = ctx.skin && readHandoff();
   const untouched = new Set(handoff ? importedFields(handoff) : []);
   const imported = untouched.size > 0;
@@ -80,7 +79,6 @@ export function detail(ctx, id) {
     '<p class="section-eyebrow">广州 · ' + esc(person.area) + '</p>',
     '<h1 class="detail-title">' + esc(person.name) + '</h1>',
     '</div>',
-    '<span class="' + ratingClass + '">' + rating(person) + '</span>',
     '</div>',
     '<div class="detail-split">',
     '<section class="detail-showcase">',
@@ -101,7 +99,7 @@ export function detail(ctx, id) {
     '<p class="detail-bio">' + esc(person.bio) + '</p>',
     '<dl class="detail-facts">',
     '<div><dt>擅长场景</dt><dd>' + esc(person.scene) + '</dd></div>',
-    '<div><dt>商品预算参考</dt><dd>' + esc(person.budget) + '</dd></div>',
+    '<div><dt>买衣服的预算参考</dt><dd>' + esc(person.budget) + '</dd></div>',
     '<div><dt>服务单价</dt><dd>' + yuan(ctx.state.config.hourlyCents) + ' / 小时</dd></div>',
     '<div><dt>可约时段</dt><dd>每日 ' + person.available[0] + ':00–' + person.available[1] + ':00</dd></div>',
     '</dl>',
@@ -109,20 +107,17 @@ export function detail(ctx, id) {
     '<p class="detail-flow">' + SERVICE_FLOW + '</p>',
     verification,
     '<p class="warning">' + boundary + '。</p>',
-    '<div class="detail-reviews">',
-    '<h3>客户评价</h3>',
-    person.sampleReview ? '<blockquote>“' + esc(person.sampleReview) + '”<small>虚构示例评价</small></blockquote>' : '<p class="muted">新入驻，暂无评价。</p>',
-    reviews.map(order => '<p class="detail-review-row">★ ' + order.reviews.customer.stars + ' · ' + esc(order.reviews.customer.text) + '</p>').join(''),
-    '</div>',
+    reviews.length ? '<div class="detail-reviews"><h3>客户评价（本地演示）</h3>'
+      + reviews.map(order => '<p class="detail-review-row">★ ' + order.reviews.customer.stars + ' · ' + esc(order.reviews.customer.text) + '</p>').join('') + '</div>' : '',
     '</div>',
     '</section>',
     '<section class="panel booking-panel" aria-label="预约陪逛">',
     '<p class="section-eyebrow">预约陪逛 · 本地演示</p>',
-    '<h2>约个时间，一起逛</h2>',
+    '<h2>选个时间</h2>',
     '<p class="muted booking-hours">每天 ' + person.available[0] + ':00–' + person.available[1] + ':00 可约 · ' + yuan(ctx.state.config.hourlyCents) + ' / 小时</p>',
     '<form id="booking" class="form-grid">',
     imported ? '<div class="full handoff">已带入你刚才填的，可以改<button type="button" id="clear-handoff" class="quiet">清除带入内容</button></div>' : '',
-    '<fieldset class="plan-options full" id="plans"><legend>服务方案</legend>',
+    '<fieldset class="plan-options full" id="plans"><legend>这次约多久？</legend>',
     PLANS.map((plan, index) => [
       '<label class="plan-card"><input type="radio" name="plan" value="' + esc(plan.id) + '"' + (!index ? ' checked' : '') + '>',
       '<strong>' + esc(plan.title) + '</strong><span>' + plan.hours + ' 小时 · ' + yuan(price(plan.hours, ctx.state.config).paid) + '</span>',
@@ -139,9 +134,9 @@ export function detail(ctx, id) {
       + (lostMall ? '<small class="field-hint" id="mall-lost"></small>' : '') + '</label>',
     '<label>汇合点<select name="meet">' + options(MEETING_POINTS) + '</select><small class="field-hint">' + MEETING_NOTE + '</small></label>',
     profileMarkup(),
-    '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已年满 18 岁，同意公共区域陪逛及服务边界</label>',
+    '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已满 18 岁，同意只在公共商场见面</label>',
     '<div class="total full" id="total" aria-live="polite" aria-atomic="true"></div>',
-    '<p class="full subtle booking-disclaimer">' + REFUND_COPY + '。本单服务费，不含商品和交通。<br>' + mallDisclaimer + '</p>',
+    '<p class="full subtle booking-disclaimer">' + REFUND_COPY + '。不含衣服和交通费。<br>' + mallDisclaimer + '</p>',
     '<button type="submit" class="full booking-submit" id="pay">' + PAY + '</button>',
     '<small class="full muted">仅生成本地演示订单，不扣款。</small></form></section></div>',
     '<div id="sticky-booking-bar" class="sticky-booking-bar" aria-label="快捷预约栏">',
@@ -226,6 +221,9 @@ export function detail(ctx, id) {
     syncButtons();
     const range = selected ? selected.value + ':00–' + (Number(selected.value) + duration) + ':00' : '';
     const services = checkedServices(form);
+    const analysisNote = $('#analysis-note');
+    analysisNote.hidden = !services.includes('analysis') || givesTwoLooks(duration, services);
+    analysisNote.style.display = analysisNote.hidden ? 'none' : '';
     const { amount, durationLabel } = bookingTotal(duration, services, ctx.state.config);
     syncPlan(form, duration, services, amount);
     rememberChoice(form);
@@ -253,7 +251,7 @@ export function detail(ctx, id) {
     lastTotal = amount;
     lastSummary = summary;
     $('#sticky-total').textContent = amount;
-    const timeHint = ctx.skin && !form.dataset.requested ? '请选择时间' : '请重选时间';
+    const timeHint = '请选时间';
     $('#sticky-summary').textContent = duration + ' 小时 · ' + (selected ? selectedDate.slice(5) + ' ' + range : timeHint)
       + '\n' + (mall.value || '还没选商场');
   }
@@ -382,10 +380,9 @@ export function bookingGaps(form, slotReady) {
   return Object.keys(GAPS).filter(name => !done[name]);
 }
 
-// 只差一项就直接写出来。
+// 总是说出第一个缺项，按钮和点击后的定位保持一致。
 function payLabel(missing) {
-  if (missing.length === 1) return '还差：' + GAPS[missing[0]];
-  return !missing.length ? PAY : { date: '选日期', start: '选时间' }[missing[0]] || '填写需求';
+  return missing.length ? '还差：' + GAPS[missing[0]] : PAY;
 }
 
 // 只带到缺的那一项。这里不弹浏览器气泡，它会遮住下面的内容；真正提交时才报错。
@@ -608,7 +605,8 @@ function profileMarkup() {
     '<section class="profile-form full"><h3>' + esc(PROFILE_COPY.title) + '</h3>',
     '<p>' + esc(PROFILE_COPY.lead) + '</p><p>' + esc(PROFILE_COPY.privacy) + '</p>',
     select('occasion', '场合 *', OCCASIONS, true), choices('services', '想做什么 *', SERVICES),
-    '<div class="profile-pair">' + select('gender', '性别', GENDERS) + select('budget', '商品预算', GOODS_BUDGETS) + '</div>',
+    '<p class="field-hint" id="analysis-note" hidden style="display:none">约满 3 小时并选上服装搭配，才有颜色、版型建议和第二套。</p>',
+    '<div class="profile-pair">' + select('gender', '性别', GENDERS) + select('budget', '买衣服的预算', GOODS_BUDGETS) + '</div>',
     '<details class="profile-more" id="more"><summary><span>' + esc(PROFILE_COPY.more) + '</span><small id="more-note" aria-live="polite"></small></summary>',
     '<div class="profile-pair">' + select('age', '年龄段', AGE_RANGES),
     '<label class="profile-group">平时尺码<input name="size" maxlength="500" placeholder="' + esc(PROFILE_COPY.sizePlaceholder) + '"></label>',

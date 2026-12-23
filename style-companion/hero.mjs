@@ -72,7 +72,7 @@ export function renderHeroMarkup(config) {
     '<div class="hero-copy">',
     '<p class="hero-lead">搭配师在广州的商场和你见面，陪你挑衣服、鞋和包，发型也给建议。当场试穿，最后给你一张形象卡片。</p>',
     '<div class="hero-price" data-hero-price><strong class="hero-price-value">' + esc(priceText) + '</strong><span>/ 小时 · 价格提前确认</span></div>',
-    '<p class="hero-price-note">1 小时先解决一件事，全面形象分析建议 ' + ANALYSIS_HOURS + ' 小时。</p>',
+    '<p class="hero-price-note">只挑一两件，约 1 小时。全面形象分析约 ' + ANALYSIS_HOURS + ' 小时。</p>',
     '<div class="hero-actions">',
     '<a class="hero-cta-primary" href="#discover">直接去选人 <span aria-hidden="true">↓</span></a>',
     '<a class="hero-cta-secondary" href="#service-overview">先看服务和价格</a>',

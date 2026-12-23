@@ -11,9 +11,9 @@ export const option = (value, label = value) => '<option value="' + esc(value) +
 export const options = values => values.map(value => option(value)).join('');
 export const meetingRows = rows => '<dl>' + rows.map(([label, text]) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(text) + '</dd></div>').join('') + '</dl>';
 export const times = Array.from({ length: 11 }, (_, index) => index + 10);
-export const verification = '<p class="subtle">实名状态：演示，未核验<br>学生认证状态：演示，未核验</p>';
-export const boundary = '只在商场公共区域陪逛和给搭配建议，不代付、不推销、不私下联系';
-export const mallDisclaimer = '商场仅作见面地点示例，与平台没有合作关系。';
+export const verification = '<p class="subtle">示例人物，未做实名核验</p>';
+export const boundary = '只在公共商场见面，不推销、不代付，买不买由你';
+export const mallDisclaimer = '商场只是见面地点，和平台没有合作。';
 
 export function dateString(now) {
   return shanghaiDate(now);
@@ -135,6 +135,6 @@ export function badges(person) {
     + '</span><span class="tag">' + esc(person.languages) + '</span></div>';
 }
 
-export function rating(person) {
-  return person.rating === null ? '新入驻' : '★ ' + esc(person.rating) + ' · 示例评分';
+export function rating() {
+  return '示例人物';
 }
