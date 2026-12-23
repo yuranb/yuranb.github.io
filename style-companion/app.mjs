@@ -1,7 +1,7 @@
 import { CONFIG } from './config.mjs';
 import { expireOrders } from './rules.mjs';
-import { freshState, loadStateInfo, STORAGE_KEY } from './store.mjs';
-import { mergeStates } from './sync.mjs';
+import { freshState, loadStateInfo, serializeState, STORAGE_KEY } from './store.mjs';
+import { mergeStates, writeSingleTab } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
 import { home } from './home.mjs';
@@ -14,7 +14,8 @@ import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocat
 
 function readLatest() {
   try {
-    return loadStateInfo(localStorage.getItem(STORAGE_KEY), Date.now());
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return { ...loadStateInfo(raw, Date.now()), raw };
   } catch {
     return { state: freshState(), recovered: true };
   }
@@ -23,6 +24,13 @@ function readLatest() {
 const initial = readLatest();
 let baseline = structuredClone(initial.state);
 let saving = 0;
+let lastRaw = initial.raw;
+const pendingSaves = new Set();
+const lockedButtons = new Set();
+const singleTab = !navigator.locks?.request;
+if (singleTab) {
+  $('#main').insertAdjacentHTML('beforebegin', '<p class="warning" role="status">此浏览器使用单标签页保存，请只开一个页面。</p>');
+}
 let deferredStorage = false;
 let viewCleanup = null;
 let viewRefresh = null;
@@ -82,9 +90,30 @@ function confirmationView(ctx, id) {
   $('#main').innerHTML = renderInvitationCard(order, person, CONFIG.malls);
 }
 
-function locked(callback) {
-  if (!navigator.locks) return Promise.reject(new Error('此浏览器不支持本地数据锁，请使用支持 Web Locks 的浏览器打开演示。'));
-  return navigator.locks.request(STORAGE_KEY, callback);
+async function locked(callback) {
+  if (!singleTab) return navigator.locks.request(STORAGE_KEY, callback);
+  if (localStorage.getItem(STORAGE_KEY) !== lastRaw) throw new Error('数据已变，请刷新后重试，未覆盖其他页面的数据。');
+  return callback();
+}
+
+function writeState(state) {
+  const raw = serializeState(state);
+  if (singleTab) writeSingleTab(localStorage, STORAGE_KEY, lastRaw, raw);
+  else localStorage.setItem(STORAGE_KEY, raw);
+  lastRaw = raw;
+}
+
+function setSavingControls() {
+  $('#role').disabled = Boolean(saving);
+  if (saving) {
+    for (const button of document.querySelectorAll('[data-order] button:enabled, #active-stylist:enabled')) {
+      button.disabled = true;
+      lockedButtons.add(button);
+    }
+  } else {
+    for (const button of lockedButtons) button.disabled = false;
+    lockedButtons.clear();
+  }
 }
 
 function adopt(state) {
@@ -103,12 +132,16 @@ const ctx = {
     const before = structuredClone(baseline);
     const local = structuredClone(ctx.state);
     saving++;
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    pendingSaves.add(pending);
+    setSavingControls();
     try {
       await locked(() => {
         const latest = readLatest().state;
         const merged = reset ? freshState() : mergeStates(before, local, latest);
         merged.orders = expireOrders(merged.orders, Date.now() + merged.clockOffset);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        writeState(merged);
         adopt(merged);
       });
     } catch (error) {
@@ -122,6 +155,9 @@ const ctx = {
       throw error;
     } finally {
       saving--;
+      release();
+      pendingSaves.delete(pending);
+      setSavingControls();
       if (!saving && deferredStorage) {
         deferredStorage = false;
         receiveStorage();
@@ -154,7 +190,8 @@ const ctx = {
       location.hash = path;
     }
   },
-  setRole(role, path) {
+  async setRole(role, path) {
+    while (pendingSaves.size) await Promise.all([...pendingSaves]);
     clearNotice();
     ctx.role = role;
     $('#role').value = role;
@@ -225,6 +262,7 @@ function render(preserve = false) {
     notify('演示数据无法显示，已恢复初始演示数据。');
   }
   if (!refreshedInPlace) {
+    if (saving) setSavingControls();
     trackDrafts($('#main'));
     if (snapshot) restoreDrafts($('#main'), snapshot);
   }
@@ -235,7 +273,7 @@ async function recoverIfNeeded() {
   await locked(() => {
     const latest = readLatest();
     recovered = latest.recovered;
-    if (recovered) localStorage.setItem(STORAGE_KEY, JSON.stringify(latest.state));
+    if (recovered) writeState(latest.state);
     adopt(latest.state);
   });
   return recovered;
@@ -249,7 +287,7 @@ async function updateTimeouts() {
     const updated = expireOrders(latest.state.orders, Date.now() + latest.state.clockOffset);
     changed = updated.some((order, index) => order !== latest.state.orders[index]);
     latest.state.orders = updated;
-    if (changed || latest.recovered) localStorage.setItem(STORAGE_KEY, JSON.stringify(latest.state));
+    if (changed || latest.recovered) writeState(latest.state);
     adopt(latest.state);
     if (latest.recovered) notify('演示数据损坏或版本不兼容，已恢复初始演示数据。');
   });
@@ -265,6 +303,10 @@ function receiveStorage() {
     return;
   }
   const latest = readLatest();
+  if (singleTab && latest.raw !== lastRaw) {
+    notify('数据已变，请刷新后重试，未覆盖其他页面的数据。');
+    return;
+  }
   if (JSON.stringify(latest.state) === JSON.stringify(baseline)) return;
   adopt(latest.state);
   render(true);
@@ -277,9 +319,9 @@ $('.skip').onclick = event => {
   event.preventDefault();
   $('#main').focus();
 };
-$('#role').onchange = event => {
+$('#role').onchange = async event => {
   const role = event.target.value;
-  ctx.setRole(role, role === 'customer' ? 'home' : role === 'stylist' ? 'desk' : 'admin');
+  await ctx.setRole(role, role === 'customer' ? 'home' : role === 'stylist' ? 'desk' : 'admin');
 };
 $('#reset').onclick = () => ctx.run(async () => {
   await ctx.save(true);

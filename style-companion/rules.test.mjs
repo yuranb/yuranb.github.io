@@ -10,13 +10,14 @@ import { orderCard } from './orders.mjs';
 
 const data = {
   city: '广州', stylistId: 's1', date: '2099-01-01', start: 10, hours: 1,
-  mall: '正佳广场', note: '想挑通勤衣服', adult: true,
+  mall: '正佳广场', brief: { occasion: 'commute', services: ['analysis'], gender: '', age: '', height: null, weight: null,
+      size: '', styles: [], goals: [], avoid: '', budget: '', note: '想挑通勤衣服' }, adult: true,
 };
 const make = (extra = {}, orders = [], config = CONFIG, now = 0) =>
   book({ ...data, ...extra }, seedStylists[0], orders, config, '2026-01-01', now);
 const accepted = () => transition(make(), 'accept', 'stylist', 1);
 const serving = () => transition(accepted(), 'checkin', 'stylist', 2);
-const waiting = () => transition(serving(), 'end', 'stylist', 3);
+const waiting = () => transition({ ...serving(), sheet: { summary: '通勤' } }, 'end', 'stylist', 3);
 const completed = () => transition(waiting(), 'confirm', 'customer', 4);
 const disputed = (order = serving()) => complain(order, 'customer', '未按约提供服务', '服务未按约完成', 5);
 const conserved = order => assert.equal(order.money.paid,

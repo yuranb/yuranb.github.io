@@ -1,5 +1,11 @@
+import {
+  renderBrief, renderSheet, validateSheet, exampleSheet, sheetFields, sheetRequired,
+  showOutfit, samplePhotos, matchingPhoto, bindPhoto, outfitCopy,
+} from './brief.mjs';
+import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX } from './service-content.mjs';
+import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
 import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
-import { $, esc, yuan, option, options, checkedText, handleForm, liveModeration, liveValidation } from './ui.mjs';
+import { $, esc, yuan, option, options, checkedText, handleForm, liveModeration, liveValidation, clearErrors, fieldError } from './ui.mjs';
 
 const customerActions = {
   '待接单': [['cancel', '取消并退款']],
@@ -22,7 +28,11 @@ export function orderCard(ctx, order) {
     '<div class="order-top"><h3>' + esc(person.name) + ' · ' + esc(order.date) + '</h3>',
     '<span class="status">' + esc(order.status) + '</span></div>',
     '<small>订单 ' + esc(order.id.slice(0, 8)) + ' · ' + order.start + ':00–' + (order.start + order.hours) + ':00 · ' + esc(order.mall) + '</small>',
-    '<p>' + esc(order.note) + '</p>',
+    renderSheet(order, ctx.role),
+    order.brief && order.endedAt !== null && ctx.role === 'customer'
+      ? '<details><summary>查看预约资料</summary>' + renderBrief(order, ctx.role) + '</details>'
+      : order.brief ? renderBrief(order, ctx.role) : '<p>' + esc(order.note) + '</p>',
+    ctx.role === 'stylist' && order.status === '服务中' && order.brief ? sheetForm(order, person) : '',
     ctx.role === 'admin' ? '<p class="subtle">下单快照：客户 ' + yuan(order.money.paid) + ' / 搭配师 ' + yuan(order.money.stylist) + ' / 平台 ' + yuan(order.money.platform) + '</p>' : '',
     '<div class="money"><span>客户实付（模拟）<b>' + yuan(order.money.paid) + '</b></span>',
     '<span>退款<b>' + yuan(order.settlement.refund) + '</b></span>',
@@ -93,16 +103,24 @@ export function orderCard(ctx, order) {
 export function bindOrders(ctx) {
   document.querySelectorAll('[data-order]').forEach(element => {
     const index = () => ctx.state.orders.findIndex(order => order.id === element.dataset.order);
+    const target = element.querySelector('[data-photo]');
+    if (target) bindPhoto(target);
+    const sheet = element.querySelector('.sheet-form');
+    if (sheet) bindSheet(sheet, ctx, index);
     element.querySelectorAll('[data-action]').forEach(button => {
       button.onclick = () => ctx.run(async () => {
+        if (!button.isConnected || button.disabled) return;
         const position = index();
-        if (button.dataset.action === 'cancel' && !window.confirm('确认取消订单？将全额模拟退款 ' + yuan(ctx.state.orders[position].money.paid) + '。')) return;
-        const person = ctx.state.stylists.find(entry => entry.id === ctx.state.orders[position].stylistId);
+        const order = ctx.state.orders[position];
+        const action = button.dataset.action;
+        if (action === 'cancel' && !window.confirm('确认取消订单？将全额模拟退款 ' + yuan(order.money.paid) + '。')) return;
+        const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
         if (ctx.role === 'stylist' && person.status !== 'approved') throw new Error('账号待审核或已暂停。');
-        ctx.state.orders[position] = transition(ctx.state.orders[position], button.dataset.action, ctx.role, ctx.now());
+        const current = action === 'end' && sheet ? { ...order, sheet: readSheet(sheet, order) } : order;
+        ctx.state.orders[position] = transition(current, action, ctx.role, ctx.now());
         await ctx.save();
         ctx.render();
-        ctx.notify('订单状态已更新。');
+        ctx.notify('订单已更新为' + ctx.state.orders[index()].status + '。');
       });
     });
     const reviewForm = element.querySelector('.review');
@@ -131,7 +149,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = complain(ctx.state.orders[position], ctx.role, complaintForm.elements.category.value, reason, ctx.now());
           await ctx.save();
           ctx.render();
-          ctx.notify(ctx.role === 'customer' ? '已提交，等待平台处理（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
+          ctx.notify(ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
         }, 'reason');
       };
     }
@@ -174,7 +192,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = adjudicate(ctx.state.orders[position], kind, amount, reason, ctx.role, ctx.now());
           await ctx.save();
           ctx.render();
-          ctx.notify('裁决已保存，收入按裁决结果更新。');
+          ctx.notify('订单已更新为' + ctx.state.orders[index()].status + '。');
         }, 'reason');
       };
       decisionForm.querySelector('[data-suspend-order]').onclick = () => {
@@ -198,4 +216,126 @@ export function orders(ctx) {
     + (ctx.state.orders.length ? ctx.state.orders.map(order => orderCard(ctx, order)).join('')
       : '<p class="empty">还没有订单。<a href="#home">了解搭配师</a></p>');
   bindOrders(ctx);
+}
+
+function sheetForm(order, person) {
+  const saved = order.sheet || {};
+  const samples = samplePhotos(order.brief);
+  const current = matchingPhoto(order.brief, saved.look);
+  const picker = samples.length > 1 ? '<label>示例搭配<select name="sample">'
+    + samples.map(photo => '<option value="' + esc(photo.id) + '"' + (photo === current ? ' selected' : '') + '>'
+      + esc(photo.title) + '</option>').join('') + '</select></label>' : '';
+  const fields = sheetFields.map(field => {
+    const required = sheetRequired(field, order.brief);
+    const attrs = ' name="' + field.id + '" placeholder="' + esc(field.placeholder) + '"';
+    const value = esc(saved[field.id]);
+    if (field === CARD_DETAIL) {
+      return '<details><summary>' + esc(field.label) + '（选填）</summary><label>最多 ' + CARD_DETAIL_MAX
+        + ' 字<textarea' + attrs + ' maxlength="' + CARD_DETAIL_MAX + '">' + value + '</textarea></label></details>';
+    }
+    return '<label class="image-sheet-row">' + esc(field.label) + (required ? ' *' : '')
+      + '<input' + attrs + ' maxlength="' + CARD_LINE_MAX + '" value="' + value + '"></label>';
+  }).join('');
+  const pieces = SLOTS.map(slot => {
+    const { label, items } = GARMENTS[slot];
+    const [item, color] = saved.look?.[slot] || [];
+    const select = (name, options, selected) => '<select name="' + name + '">'
+      + Object.entries(options).map(([id, value]) => '<option value="' + esc(id) + '"'
+        + (selected === id ? ' selected' : '') + '>' + esc(value) + '</option>').join('') + '</select>';
+    return '<div class="image-sheet-row"><label>' + esc(label) + '款式'
+      + select(slot, { '': '不选', ...items }, item) + '</label><label>' + esc(label) + '颜色'
+      + select(slot + 'Color', Object.fromEntries(Object.entries(COLORS).map(([id, [text]]) => [id, text])), color)
+      + '</label></div>';
+  }).join('');
+  return [
+    '<form id="sheet-' + esc(order.id) + '" class="sheet-form"><h3>填写形象卡片</h3>',
+    '<fieldset' + (person.status !== 'approved' ? ' disabled' : '') + '><legend>每行最多 ' + CARD_LINE_MAX + ' 字，带 * 的结束服务前必填</legend>',
+    picker, '<button type="button" data-example>填入示例内容（演示）</button>', fields,
+    '<h4>搭配图' + (order.brief.services.includes('outfit') ? ' *' : '（选填）') + '</h4>',
+    '<p>选上衣和下装，或选连衣裙，再配一双鞋。</p>', pieces,
+    '<div data-preview aria-label="搭配预览"></div><button type="submit">保存形象卡片</button></fieldset></form>',
+  ].join('');
+}
+
+function selectedLook(form) {
+  const look = {};
+  for (const slot of SLOTS) {
+    const item = form.elements[slot].value;
+    if (item) look[slot] = [item, form.elements[slot + 'Color'].value];
+  }
+  return Object.keys(look).length ? look : undefined;
+}
+
+function readSheet(form, order) {
+  if (form.dataset.remoteConflict) throw new Error('另一页面已修改形象卡片，请刷新后核对。');
+  clearErrors(form);
+  try {
+    const sheet = {};
+    for (const field of sheetFields) {
+      const value = checkedText(form, field.id);
+      if (value) sheet[field.id] = value;
+    }
+    const look = selectedLook(form);
+    if (look) sheet.look = look;
+    return validateSheet(sheet, order.brief);
+  } catch (error) {
+    if (error.field === CARD_DETAIL.id) form.querySelector('details').open = true;
+    if (error.field && error.field !== 'look') fieldError(form, error.field, error.message);
+    throw error;
+  }
+}
+
+function bindSheet(form, ctx, index) {
+  liveModeration(form, sheetFields.map(field => field.id));
+  const brief = ctx.state.orders[index()].brief;
+  let previous = selectedLook(form);
+  const preview = event => {
+    const look = selectedLook(form);
+    const problem = look && lookProblem(look);
+    const target = form.querySelector('[data-preview]');
+    if (!look || problem) {
+      target.textContent = problem || '';
+      return;
+    }
+    if (event && previous) {
+      const before = outfitCopy(brief, previous);
+      const after = outfitCopy(brief, look);
+      for (const key of ['summary', 'extras', 'detail']) {
+        const input = form.elements[key];
+        if (!before[key] || input.value !== before[key] || before[key] === after[key]) continue;
+        input.value = after[key] || '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    previous = look;
+    showOutfit(target, brief, look);
+  };
+  form.addEventListener('change', event => {
+    if (SLOTS.some(slot => [slot, slot + 'Color'].includes(event.target.name))) preview(event);
+  });
+  preview();
+  form.querySelector('[data-example]').onclick = () => {
+    const sample = exampleSheet(brief, form.elements.sample?.value);
+    for (const field of sheetFields) form.elements[field.id].value = sample[field.id] || '';
+    for (const slot of SLOTS) {
+      const [item, color] = sample.look[slot] || ['', Object.keys(COLORS)[0]];
+      form.elements[slot].value = item;
+      form.elements[slot + 'Color'].value = color;
+    }
+    for (const input of form.querySelectorAll('[name]')) input.dispatchEvent(new Event('input', { bubbles: true }));
+    preview();
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    ctx.run(async () => {
+      if (!form.isConnected) return;
+      const order = ctx.state.orders[index()];
+      const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
+      if (order.status !== '服务中' || person.status !== 'approved') throw new Error('当前不能修改形象卡片。');
+      order.sheet = readSheet(form, order);
+      await ctx.save();
+      ctx.render();
+      ctx.notify('形象卡片已保存，订单仍在服务中。');
+    });
+  };
 }

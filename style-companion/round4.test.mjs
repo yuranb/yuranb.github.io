@@ -27,7 +27,8 @@ test('small wall-clock rollback retains valid chronology',async()=>{
  const {book}=await import('./rules.mjs');
  const {CONFIG,seedStylists}=await import('./config.mjs');
  const state=freshState();
- state.orders=[{...book({city:'广州',stylistId:'s1',date:'2099-01-01',start:10,hours:1,mall:'正佳广场',note:'通勤',adult:true},seedStylists[0],[],CONFIG,'2026-01-01',10000),id:'rollback'}];
+ state.orders=[{...book({city:'广州',stylistId:'s1',date:'2099-01-01',start:10,hours:1,mall:'正佳广场',brief: { occasion: 'commute', services: ['analysis'], gender: '', age: '', height: null, weight: null,
+      size: '', styles: [], goals: [], avoid: '', budget: '', note: '通勤' },adult:true},seedStylists[0],[],CONFIG,'2026-01-01',10000),id:'rollback'}];
  assert.equal(validState(state,9999),true);
  assert.equal(validState(state,8000),true);
 });

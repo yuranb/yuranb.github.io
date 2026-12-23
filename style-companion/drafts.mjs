@@ -1,6 +1,10 @@
 const tracked = new WeakMap();
 let restoring = false;
 
+function group(form, name) {
+  return [...form.elements].filter(el => el.name === name);
+}
+
 export function trackDrafts(root) {
   for (const form of root.querySelectorAll('form[id]')) {
     const initial = Object.fromEntries([...form.elements].filter(input => input.name).map(input => [input.name, { value: input.value, checked: input.checked }]));
@@ -21,14 +25,19 @@ export function captureDrafts(root) {
     forms: [...root.querySelectorAll('form[id]')].map(form => ({
       id: form.id,
       conflict: form.dataset.remoteConflict,
+      requested: form.dataset.requested,
+      slotDate: form.dataset.slotDate,
+      extras: form.dataset.extras,
+      reselect: form.dataset.reselect,
+      detailOpen: form.querySelector?.('details')?.open,
       open: form.closest('details')?.open,
       initial: tracked.get(form)?.initial || {},
       controls: [...form.elements].filter(input => input.name && tracked.get(form)?.dirty.has(input.name)).map(input => ({
-        name: input.name, value: input.value, checked: input.checked,
+        name: input.name, value: input.value, checked: input.checked, index: group(form, input.name).indexOf(input),
       })),
     })),
     focus: active?.form?.id ? {
-      form: active.form.id, name: active.name,
+      form: active.form.id, name: active.name, index: group(active.form, active.name).indexOf(active),
       start: active.selectionStart, end: active.selectionEnd,
     } : null,
   };
@@ -40,11 +49,23 @@ export function restoreDrafts(root, snapshot) {
     const form = document.getElementById(draft.id);
     if (!form || !root.contains(form)) continue;
     if (draft.conflict) form.dataset.remoteConflict = draft.conflict;
-    if (form.id === 'pricing' && draft.controls.length && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) form.dataset.remoteConflict = 'true';
+    if (draft.slotDate !== undefined) {
+      form.dataset.slotDate = draft.slotDate;
+      form.elements.date.value = draft.slotDate;
+      delete form.dataset.requested;
+    }
+    if (draft.requested) form.dataset.requested = draft.requested;
+    if (draft.extras) form.dataset.extras = draft.extras;
+    if (draft.reselect) form.dataset.reselect = draft.reselect;
+    if ((form.id === 'pricing' || form.id.startsWith('sheet-')) && draft.controls.length
+      && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) {
+      form.dataset.remoteConflict = 'true';
+    }
+    if (draft.detailOpen !== undefined && form.querySelector('details')) form.querySelector('details').open = draft.detailOpen;
     if (draft.open !== undefined && form.closest('details')) form.closest('details').open = draft.open;
     const changed = [];
     for (const entry of draft.controls) {
-      const input = form.elements.namedItem(entry.name);
+      const input = group(form, entry.name)[entry.index || 0];
       if (!input) continue;
       if (input.value !== entry.value || (typeof entry.checked === 'boolean' && input.checked !== entry.checked)) changed.push(entry);
       tracked.get(form)?.dirty.add(entry.name);
@@ -53,15 +74,17 @@ export function restoreDrafts(root, snapshot) {
     }
     // 先恢复全部数据，再由原有事件重新校验时段和表单关联。
     for (const entry of changed) {
-      const input = form.elements.namedItem(entry.name);
+      const input = group(form, entry.name)[entry.index || 0];
       if (!input) continue;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       if (input.tagName === 'SELECT' || input.type === 'date') input.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    if (form.id === 'booking') form.dispatchEvent(new Event('restorebooking'));
   }
   restoring = false;
   const focus = snapshot.focus;
-  const input = focus && document.getElementById(focus.form)?.elements.namedItem(focus.name);
+  const focusForm = focus && document.getElementById(focus.form);
+  const input = focusForm && group(focusForm, focus.name)[focus.index || 0];
   if (input) {
     input.focus({ preventScroll: true });
     if (typeof focus.start === 'number' && typeof input.setSelectionRange === 'function') {

@@ -1,3 +1,4 @@
+import { validateBrief, validateSheet } from './brief.mjs';
 import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { price, allocation, RESOLVED } from './rules.mjs';
 
@@ -41,6 +42,15 @@ export function validState(state, now = Number.MAX_SAFE_INTEGER) {
     for (const order of state.orders) {
       if (!order || !isText(order.id) || orderIds.has(order.id) || !ids.has(order.stylistId)) return false;
       orderIds.add(order.id);
+      if (order.brief !== undefined) {
+        validateBrief(order.brief);
+        if (Object.keys(order.brief).some(key => key !== 'note' && Object.hasOwn(order, key))) return false;
+      }
+      if (order.sheet !== undefined) {
+        if (!order.brief || order.checkedInAt === null) return false;
+        // 旧版也能结束服务，可能只留下草稿。完整性只在新版结束服务时强制检查。
+        validateSheet(order.sheet, order.brief);
+      }
       if (!statuses.includes(order.status) || !['date', 'mall', 'note', 'city'].every(key => isText(order[key]))) return false;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(order.date) || !Number.isInteger(order.start) || !Number.isInteger(order.hours)) return false;
       if (order.hours < 1 || order.hours > 8 || order.start < 10 || order.start + order.hours > 21) return false;
@@ -95,6 +105,7 @@ export function loadStateInfo(raw, now = Number.MAX_SAFE_INTEGER) {
   if (raw === null) return { state: freshState(), recovered: false };
   try {
     const state = JSON.parse(raw);
+    refreshSeedDisplay(state);
     return validState(state, now) ? { state, recovered: false } : { state: freshState(), recovered: true };
   } catch {
     return { state: freshState(), recovered: true };
@@ -103,4 +114,26 @@ export function loadStateInfo(raw, now = Number.MAX_SAFE_INTEGER) {
 
 export function loadState(raw, now = Number.MAX_SAFE_INTEGER) {
   return loadStateInfo(raw, now).state;
+}
+
+export function refreshSeedDisplay(state) {
+  for (const person of state.stylists) {
+    const seed = seedStylists.find(entry => entry.id === person.id);
+    if (!seed) continue;
+    for (const key of ['styles', 'scene', 'sceneIds', 'budget', 'bio', 'sampleReview']) {
+      person[key] = structuredClone(seed[key]);
+    }
+  }
+  return state;
+}
+
+// 旧 v3 页会把不认识的 sceneIds 判成损坏并重置整个存储。只裁剪写出的
+// 示例资料，用户订单里的 brief.occasion 原样保留，读取时按 seed 补回展示值。
+export function serializeState(state) {
+  const stylists = state.stylists.map(person => {
+    if (!seedStylists.some(seed => seed.id === person.id)) return person;
+    const sceneIds = person.sceneIds.filter(id => ['commute', 'weekend', 'date', 'travel'].includes(id));
+    return { ...person, sceneIds: sceneIds.length ? sceneIds : ['weekend'] };
+  });
+  return JSON.stringify({ ...state, stylists });
 }

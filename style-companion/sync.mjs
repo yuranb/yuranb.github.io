@@ -1,5 +1,5 @@
 import { conflicts } from './rules.mjs';
-import { validState } from './store.mjs';
+import { refreshSeedDisplay, validState } from './store.mjs';
 
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
@@ -26,6 +26,7 @@ function mergeRecords(base, local, latest, label) {
 }
 
 export function mergeStates(base, local, latest) {
+  [base, local, latest] = [base, local, latest].map(state => refreshSeedDisplay(structuredClone(state)));
   if (base.orders.some(order => !latest.orders.some(entry => entry.id === order.id))) {
     conflict('演示数据已重置，请查看最新状态后重试。');
   }
@@ -51,4 +52,9 @@ export function mergeStates(base, local, latest) {
   result.activeStylist = local.activeStylist;
   if (!validState(result)) conflict('合并后的演示状态无效，请查看最新数据后重试。');
   return result;
+}
+
+export function writeSingleTab(storage, key, expected, next) {
+  if (storage.getItem(key) !== expected) throw new Error('数据已变，请刷新后重试，未覆盖其他页面的数据。');
+  storage.setItem(key, next);
 }
