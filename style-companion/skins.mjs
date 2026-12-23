@@ -1,7 +1,7 @@
 // 相对预约入口 index.html。与首屏脚本的白名单及样式路径一起由测试核对。
 function skin(slug, name, anchor, themeColor) {
   const dir = 'styles/' + slug + '/';
-  return { slug, name, anchor, themeColor, home: dir + 'index.html', css: dir + 'skin.css' };
+  return { slug, name, anchor, themeColor, home: dir + 'index.html', css: dir + 'skin.css?v=5' };
 }
 
 export const SKINS = [

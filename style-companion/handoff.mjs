@@ -1,7 +1,7 @@
 import { OCCASIONS, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, SERVICES, PLANS } from './service-content.mjs';
 import { moderate, isBlank } from './moderation.mjs';
 import { sessionStore, planChoice } from './plan-choice.mjs';
-import { getSkin } from './skins.mjs';
+import { getSkin } from './skins.mjs?v=5';
 
 const KEY = 'style-companion-handoff';
 const singles = { occasion: OCCASIONS.map(x => x.id), gender: GENDERS, age: AGE_RANGES, budget: GOODS_BUDGETS };
@@ -46,19 +46,31 @@ function profile(data) {
   return result;
 }
 
+// 只用来比较风格页的前后两次选择。当前预约的时长和服务仍以 planChoice 为准。
+function sourcePlan(data) {
+  const hours = number(data?.hours, 1, 8);
+  const services = SERVICES.map(x => x.id).filter(id => Array.isArray(data?.services) && data.services.includes(id));
+  if (!hours && !services.length) return;
+  const plan = PLANS.find(p => p.hours === hours) || PLANS[0];
+  return { hours, services: services.length ? services : plan.services };
+}
+
 export function readHandoff() {
   try {
     const saved = JSON.parse(sessionStore()?.getItem(KEY));
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
-      return { data: profile(saved), edited: many(saved.edited, [...fields, 'plan']), plan: saved.plan === true };
+      const from = profile(saved.from || {});
+      const plan = sourcePlan(saved.from?.plan);
+      if (plan) from.plan = plan;
+      return { data: profile(saved), edited: many(saved.edited, [...fields, 'plan']), plan: saved.plan === true, from };
     }
   } catch { /* 读不到就手填。 */ }
-  return { data: {}, edited: [], plan: false };
+  return { data: {}, edited: [], plan: false, from: {} };
 }
 
-function write({ data, edited, plan }) {
+function write({ data, edited, plan, from }) {
   try {
-    sessionStore().setItem(KEY, JSON.stringify({ ...data, edited, plan }));
+    sessionStore().setItem(KEY, JSON.stringify({ ...data, edited, plan, from }));
     return true;
   } catch {
     try { sessionStore()?.removeItem(KEY); } catch { /* 存储已禁用。 */ }
@@ -66,26 +78,57 @@ function write({ data, edited, plan }) {
   }
 }
 
-// 风格页交给预约页。预约表单里动过的字段（包括主动清空的）优先于再次传来的答案。
+// 没传的字段不动。原答案再次传来时保留预约页的修改，换了答案才重新带入。
 export function saveHandoff(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
   const saved = readHandoff();
   const incoming = profile(data);
+  function accept(name, value) {
+    const last = saved.from[name];
+    const same = Array.isArray(last) && Array.isArray(value)
+      ? last.length === value.length && last.every(item => value.includes(item))
+      : JSON.stringify(last) === JSON.stringify(value);
+    if (saved.edited.includes(name) && same) return false;
+    saved.edited = saved.edited.filter(key => key !== name);
+    saved.from[name] = value;
+    return true;
+  }
   for (const name of fields) {
-    if (!Object.hasOwn(data, name) || saved.edited.includes(name)) continue;
+    if (!Object.hasOwn(data, name) || !accept(name, incoming[name])) continue;
     if (Object.hasOwn(incoming, name)) saved.data[name] = incoming[name];
     else delete saved.data[name];
   }
-  const hours = number(data.hours, 1, 8);
-  const services = many(data.services, SERVICES.map(x => x.id));
-  if ((hours || services.length) && !saved.edited.includes('plan')) {
-    const duration = hours || planChoice.get()?.hours || PLANS[0].hours;
-    const plan = PLANS.find(p => p.hours === duration) || PLANS[0];
-    if (!services.length && duration === plan.hours) planChoice.pick(plan.id);
-    else planChoice.edit({ hours: duration, services: services.length ? services : plan.services });
+  const plan = sourcePlan(data);
+  if (plan && accept('plan', plan)) {
+    const hours = plan.hours || planChoice.get()?.hours || PLANS[0].hours;
+    const preset = PLANS.find(p => p.hours === hours && p.services.join() === plan.services.join());
+    if (preset) planChoice.pick(preset.id);
+    else planChoice.edit({ hours, services: plan.services });
     saved.plan = true;
   }
   return write(saved) && planChoice.isSaved();
+}
+
+export function importedFields({ data, edited, plan }) {
+  const names = Object.keys(data);
+  if (plan) names.push('plan');
+  return names.filter(name => !edited.includes(name));
+}
+
+export function clearImported() {
+  const saved = readHandoff();
+  const names = importedFields(saved);
+  for (const name of names) {
+    delete saved.data[name];
+    delete saved.from[name];
+  }
+  if (names.includes('plan')) {
+    planChoice.clear();
+    saved.plan = false;
+  }
+  if (saved.edited.length) write(saved);
+  else clearHandoff(false);
+  return names;
 }
 
 export function rememberEdit(name, value) {
