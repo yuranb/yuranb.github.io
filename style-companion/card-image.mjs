@@ -4,6 +4,7 @@ import { lookColors } from './outfit-library.mjs';
 import { renderOutfit } from './outfit-art.mjs';
 import { isBlank } from './moderation.mjs';
 import { esc } from './ui.mjs';
+import { textOnColor } from './color-contrast.mjs';
 
 const WIDTH = 1080;
 const EDGE = 64;
@@ -13,6 +14,35 @@ const SERIF = '"Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC"
 const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif';
 const INK = '#17201d';
 const SOFT = '#5c6662';
+
+// 跟各版 skin.css 的 .outfit-card 一致。问答版以第一套照片定底色，绘图默认粉色。
+const silk = {
+  paper: '#fff', ink: INK, soft: SOFT, accent: '#c9a96e', rule: '#d9dcd6', art: '#e9eae5',
+  body: SANS, heading: SERIF, weight: 900, size: 76,
+};
+const magazine = {
+  paper: '#f4f6f6', ink: '#151617', soft: '#4c5154', accent: '#741420', rule: '#4a4d50', art: '#ece4dc',
+  body: SANS, heading: '"Dazi Song", "Songti SC", "Noto Serif CJK SC", serif', weight: 900, size: 86,
+  panel: '#151617', panelInk: '#fff', panelSoft: '#b9bfc1',
+};
+const windowFont = '"Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif';
+const window3d = {
+  paper: '#fbfbf9', ink: '#17191c', soft: '#505459', accent: '#17191c', rule: '#cdcfd0', art: '#e1e3e4',
+  body: windowFont, heading: windowFont, weight: 800, size: 76, clips: true,
+};
+const blocks = { daily: '#F6CE46', commute: '#A9CFE8', travel: '#8FD1B4', newyear: '#CB2F25' };
+export function cardTheme(slug, card) {
+  if (slug === 'magazine') return magazine;
+  if (slug === 'window3d') return window3d;
+  if (slug !== 'minimal') return silk;
+  const occasion = card.looks[0]?.photo?.occasion;
+  const ink = occasion === 'newyear' ? '#FFF6E4' : '#17150F';
+  return {
+    paper: blocks[occasion] || '#F3A9B6', ink, soft: ink, accent: ink, rule: ink, art: '#EFE8DF',
+    body: '-apple-system, "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", sans-serif',
+    heading: 'MinimalSans, MinimalFlow, "PingFang SC", "Noto Sans SC", sans-serif', weight: 800, size: 104,
+  };
+}
 
 // 图上写什么。内容和网页上的卡片是同一份（brief.mjs 的 cardParts），这里只补上颜色和留长以后。
 // 不碰客户填的身高、体重、年龄段，也不带订单号。
@@ -68,9 +98,12 @@ const inkOn = hex => {
 };
 
 // 先排好每样东西的位置，再一起画：高度跟着文字走。measure(文字, 字体) 返回宽度。
-export function layoutCard(card, measure) {
+export function layoutCard(card, measure, theme = silk) {
   const ops = [];
-  const put = (text, x, y, width, size, { weight = 400, color = INK, family = SANS, leading = 1.5 } = {}) => {
+  let { ink, soft } = theme;
+  const leadStyle = theme === silk ? { weight: 600, leading: 1.4 }
+    : { weight: theme.weight, family: theme.heading, leading: 1.4 };
+  const put = (text, x, y, width, size, { weight = 400, color = ink, family = theme.body, leading = 1.5 } = {}) => {
     const font = weight + ' ' + size + 'px ' + family;
     for (const line of wrapText(text, width, part => measure(part, font))) {
       ops.push({ text: line, x, y: y + size * (leading / 2 + .36), font, color, width });
@@ -79,9 +112,9 @@ export function layoutCard(card, measure) {
     return y;
   };
   const table = (rows, y, least = 224) => {
-    const label = Math.max(least, ...rows.map(([name]) => measure(name, '400 36px ' + SANS) + 32));
+    const label = Math.max(least, ...rows.map(([name]) => measure(name, '400 36px ' + theme.body) + 32));
     for (const [name, text] of rows) {
-      y = Math.max(put(name, EDGE, y, label - 16, 36, { color: SOFT, leading: 1.6 }),
+      y = Math.max(put(name, EDGE, y, label - 16, 36, { color: soft, leading: 1.6 }),
         put(text, EDGE + label, y, WIDTH - EDGE * 2 - label, 40, { leading: 1.45 })) + 8;
     }
     return y;
@@ -91,22 +124,35 @@ export function layoutCard(card, measure) {
     const height = Math.round(width * tall);
     ops.push({ look, x, y, width, height });
     const size = width > 700 ? 30 : 24;
-    const font = '400 ' + size + 'px ' + SANS;
+    const font = '400 ' + size + 'px ' + theme.body;
     const wide = measure(look.badge, font) + size * 1.2;
     ops.push({ fill: 'rgba(255, 255, 255, .9)', x: x + width - wide - 16, y: y + height - size * 1.8 - 16, width: wide, height: size * 1.8 });
     ops.push({ text: look.badge, x: x + width - wide - 16 + size * .6, y: y + height - 16 - size * .56, font, color: INK, width: wide });
     const each = width / look.colors.length;
     look.colors.forEach(({ label, hex }, index) => {
       ops.push({ fill: hex, x: x + each * index, y: y + height, width: each + 1, height: 76 });
-      put(label, x + each * index + 24, y + height + 14, each - 30, width > 700 ? 34 : 30, { color: inkOn(hex), leading: 1.4 });
+      const color = theme === silk ? inkOn(hex) : textOnColor(hex);
+      put(label, x + each * index + 24, y + height + 14, each - 30, width > 700 ? 34 : 30, { color, leading: 1.4 });
     });
     return y + height + 76;
   };
 
-  ops.push({ fill: '#c9a96e', x: EDGE, y: 78, width: 48, height: 4 });
-  let y = put(card.kicker, EDGE + 68, 56, WIDTH - EDGE * 2 - 68, 32, { color: SOFT });
-  y = put(card.title, EDGE, y + 8, WIDTH - EDGE * 2, 76, { weight: 900, family: SERIF, leading: 1.25 }) + 16;
+  const top = theme.clips ? 112 : 56;
+  ops.push({ fill: theme.accent, x: EDGE, y: top + 22, width: 48, height: theme === silk ? 4 : 8 });
+  let y = put(card.kicker, EDGE + 68, top, WIDTH - EDGE * 2 - 68, 32, { color: theme === magazine ? theme.accent : soft });
+  // 长标题在两件衣服之间换行，避免只剩一个字掉到第二行。
+  const title = theme !== silk && measure(card.title, headingFont(theme)) > WIDTH - EDGE * 2
+    ? card.title.replace('配', '\n配') : card.title;
+  y = put(title, EDGE, y + 8, WIDTH - EDGE * 2, theme.size, { weight: theme.weight, family: theme.heading, leading: 1.25 }) + 16;
   if (card.verdict.length) y = table(card.verdict, y, 250) + 12;
+
+  // 杂志版的图和说明共用一整块黑底，两套并排时中间也留黑。
+  if (theme.panel) {
+    ink = theme.panelInk;
+    soft = theme.panelSoft;
+    ops.push({ fill: theme.panel, x: 0, y, width: WIDTH });
+    if (!card.looks.length) y += 32;
+  }
 
   let { rows } = card;
   if (card.looks.length === 2) {
@@ -117,13 +163,13 @@ export function layoutCard(card, measure) {
       const left = x + (index ? 28 : EDGE);
       const room = width - EDGE - 28;
       let down = put(look.tab, left, picture(look, x, y, width) + 24, room, 34, { weight: 600 }) + 6;
-      const say = (name, text, size, style) => put(text, left, name ? put(name, left, down, room, 30, { color: SOFT }) : down, room, size, style) + 10;
-      down = say(look.label, look.lead, 42, { weight: 600, leading: 1.4 });
+      const say = (name, text, size, style) => put(text, left, name ? put(name, left, down, room, 30, { color: soft }) : down, room, size, style) + 10;
+      down = say(look.label, look.lead, 42, leadStyle);
       for (const [name, text] of look.rows) down = say(name, text, 36);
       return down;
     })) + 20;
     if (rows.length) {
-      ops.push({ fill: '#d9dcd6', x: EDGE, y, width: WIDTH - EDGE * 2, height: 2 });
+      ops.push({ fill: theme.rule, x: EDGE, y, width: WIDTH - EDGE * 2, height: 2 });
       y += 24;
     }
   } else {
@@ -132,11 +178,11 @@ export function layoutCard(card, measure) {
     if (look) y = picture(look, 0, y, WIDTH) + 32;
     const [label, lead] = look ? [look.label, look.lead] : rows[0] || ['', ''];
     rows = look ? [...look.rows, ...rows] : rows.slice(1);
-    if (label) y = put(label, EDGE, y, WIDTH - EDGE * 2, 34, { color: SOFT });
-    y = put(lead, EDGE, y, WIDTH - EDGE * 2, 56, { weight: 600, leading: 1.4 }) + 20;
+    if (label) y = put(label, EDGE, y, WIDTH - EDGE * 2, 34, { color: soft });
+    y = put(lead, EDGE, y, WIDTH - EDGE * 2, 56, leadStyle) + 20;
   }
   y = table(rows, y) + 24;
-  y = put('搭伴 · 广州商场陪逛（演示）', EDGE, y, WIDTH - EDGE * 2, 30, { color: SOFT }) + 44;
+  y = put('搭伴 · 广州商场陪逛（演示）', EDGE, y, WIDTH - EDGE * 2, 30, { color: soft }) + 44;
   return { width: WIDTH, height: Math.ceil(y), ops };
 }
 
@@ -171,27 +217,56 @@ function prepare(sheet, looks) {
   watch.observe(sheet);
 }
 
+function drawClips(pen) {
+  pen.fillStyle = '#1c1d20';
+  pen.fillRect(0, 0, WIDTH, 52);
+  const rail = pen.createLinearGradient(0, 14, 0, 26);
+  for (const [at, color] of [[0, '#929497'], [.22, '#fafafa'], [.45, '#86888a'], [.77, '#242629'], [1, '#afb0b1']]) rail.addColorStop(at, color);
+  pen.fillStyle = rail;
+  pen.fillRect(0, 14, WIDTH, 12);
+  for (const x of [WIDTH * .2, WIDTH * .8]) {
+    const clip = pen.createLinearGradient(x - 14, 0, x + 14, 0);
+    for (const [at, color] of [[0, '#707476'], [.3, '#f8f8f8'], [.64, '#878a8e'], [1, '#dadbdb']]) clip.addColorStop(at, color);
+    pen.fillStyle = clip;
+    pen.fillRect(x - 14, 18, 28, 62);
+  }
+}
+
+const headingFont = theme => theme.weight + ' ' + theme.size + 'px ' + theme.heading;
+
+async function loadCardFont(theme, card) {
+  if (theme === silk || !document.fonts) return;
+  // 按实际文字加载页面上的字体子集，没覆盖的字和加载失败的字体由系统回落。
+  const text = [card.title, ...card.looks.map(look => look.lead), card.rows[0]?.[1]].join('');
+  try {
+    await document.fonts.load(headingFont(theme), text);
+  } catch { /* 字体加载失败也能存图。 */ }
+  await document.fonts.ready;
+}
+
 export async function drawCard(card) {
-  const images = await Promise.all(card.looks.map(loadPicture));
+  const theme = cardTheme(document.documentElement.dataset.skin, card);
+  const [images] = await Promise.all([Promise.all(card.looks.map(loadPicture)), loadCardFont(theme, card)]);
   const canvas = document.createElement('canvas');
   const pen = canvas.getContext('2d');
   const { width, height, ops } = layoutCard(card, (text, font) => {
     pen.font = font;
     return pen.measureText(text).width;
-  });
+  }, theme);
   canvas.width = width;
   canvas.height = height;
-  pen.fillStyle = '#fff';
+  pen.fillStyle = theme.paper;
   pen.fillRect(0, 0, width, height);
+  if (theme.clips) drawClips(pen);
   for (const op of ops) {
     if (op.look) {
-      pen.fillStyle = '#e9eae5';
+      pen.fillStyle = theme.art;
       pen.fillRect(op.x, op.y, op.width, op.height);
       const height = op.look.photo ? op.height : op.width * DRAWN.height / DRAWN.width;
       pen.drawImage(images[card.looks.indexOf(op.look)], op.x, op.y + (op.height - height) / 2, op.width, height);
     } else {
       pen.fillStyle = op.fill || op.color;
-      if (op.fill) pen.fillRect(op.x, op.y, op.width, op.height);
+      if (op.fill) pen.fillRect(op.x, op.y, op.width, op.height ?? height - op.y);
       else {
         pen.font = op.font;
         pen.fillText(op.text, op.x, op.y);
