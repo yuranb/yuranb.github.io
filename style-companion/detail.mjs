@@ -86,15 +86,64 @@ export function detail(ctx, id) {
 
   const form = $('#booking');
   liveModeration(form, ['note']);
+  const stickyBar = $('#sticky-booking-bar');
+  const stickyPay = $('#sticky-pay');
+  const mainPay = $('#pay');
   let lastTotal = '';
   let hasValidSlot = false;
   let submitting = false;
 
   const syncButtons = () => {
     const disabled = !hasValidSlot || submitting;
-    $('#pay').disabled = disabled;
-    $('#sticky-pay').disabled = disabled;
+    mainPay.disabled = disabled;
+    stickyPay.disabled = disabled;
   };
+
+  const mq = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 820px)') : null;
+  let payVisible = false;
+  const syncStickyVisibility = visible => {
+    payVisible = Boolean(visible);
+    const isMobile = mq ? mq.matches : window.innerWidth <= 820;
+    const hide = !isMobile || payVisible;
+    if (hide && stickyBar.contains(document.activeElement) && isMobile && !mainPay.disabled) {
+      mainPay.focus({ preventScroll: true });
+    }
+    stickyBar.classList.toggle('is-hidden', hide);
+    if (hide) {
+      stickyBar.setAttribute('aria-hidden', 'true');
+      stickyBar.inert = true;
+      stickyPay.tabIndex = -1;
+    } else {
+      stickyBar.removeAttribute('aria-hidden');
+      stickyBar.inert = false;
+      stickyPay.tabIndex = 0;
+    }
+  };
+  const checkPayInView = () => {
+    const rect = mainPay.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    return rect.bottom > 0 && rect.top < vh;
+  };
+  const onMqChange = () => syncStickyVisibility(checkPayInView());
+  let payObserver = null;
+  if (typeof IntersectionObserver === 'function') {
+    payObserver = new IntersectionObserver(entries => {
+      const entry = entries[0];
+      syncStickyVisibility(Boolean(entry?.isIntersecting));
+    }, { threshold: 0.05 });
+    payObserver.observe(mainPay);
+  }
+  const onWinScroll = payObserver ? null : () => syncStickyVisibility(checkPayInView());
+  if (mq?.addEventListener) mq.addEventListener('change', onMqChange);
+  else if (mq?.addListener) mq.addListener(onMqChange);
+  if (onWinScroll) window.addEventListener('scroll', onWinScroll, { passive: true });
+  syncStickyVisibility(checkPayInView());
+  ctx.onCleanup?.(() => {
+    payObserver?.disconnect();
+    if (mq?.removeEventListener) mq.removeEventListener('change', onMqChange);
+    else if (mq?.removeListener) mq.removeListener(onMqChange);
+    if (onWinScroll) window.removeEventListener('scroll', onWinScroll);
+  });
 
   const refresh = () => {
     const start = form.elements.start;

@@ -32,6 +32,7 @@
   /* 单一强调色（暖香槟古铜） */
   --accent-dark-ui: #c9a96e;
   --accent-light-ui: #8b6934;
+  --accent-ink: #6e5020;
   --accent-wash: #f3ece0;
 
   /* 语义警示仅用于表单校验与紧急提示 */
@@ -950,14 +951,14 @@ textarea:focus {
 .stylist-rating {
   font-size: 11px;
   letter-spacing: 0.02em;
-  color: var(--accent-light-ui);
+  color: var(--accent-ink);
   white-space: nowrap;
 }
 
 .stylist-rating.is-new {
   padding: 2px 7px;
   background: var(--accent-wash);
-  color: var(--accent-light-ui);
+  color: var(--accent-ink);
   border-radius: 2px;
   font-weight: 600;
 }
@@ -1106,8 +1107,8 @@ textarea:focus {
 
 .status {
   background: var(--accent-wash);
-  color: var(--accent-light-ui);
-  border: 1px solid rgba(139, 105, 52, 0.3);
+  color: var(--accent-ink);
+  border: 1px solid rgba(110, 80, 32, 0.34);
   border-radius: 2px;
   padding: 4px 12px;
   font-size: 12px;
@@ -1219,7 +1220,7 @@ textarea:focus {
 
 .status.is-new {
   background: var(--accent-wash);
-  color: var(--accent-light-ui);
+  color: var(--accent-ink);
 }
 
 .detail-split {
@@ -1439,13 +1440,56 @@ textarea:focus {
 .invitation-top {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 12px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line-hairline);
   font-size: 11px;
   letter-spacing: 0.16em;
-  color: var(--accent-light-ui);
+  color: var(--accent-ink);
+}
+
+.invitation-top-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.invitation-top-meta .status {
+  letter-spacing: 0.04em;
+  padding: 2px 10px;
+  font-size: 11px;
+}
+
+.invitation-refund {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  background: var(--accent-wash);
+  border-left: 2px solid var(--accent-ink);
+  border-radius: 2px;
+  font-size: 13px;
+}
+
+.invitation-refund strong {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--accent-ink);
+  margin-bottom: 4px;
+}
+
+.invitation-refund p {
+  margin: 0;
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.invitation-refund .invitation-detail-line {
+  margin-top: 4px;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ink-secondary);
 }
 
 .invitation-title {
@@ -1612,6 +1656,13 @@ footer .quiet {
     background: var(--bg-surface);
     border-top: 1px solid var(--brand-deep);
     box-shadow: 0 -4px 18px rgba(7, 14, 12, 0.08);
+    transition: transform var(--dur-med) var(--ease-editorial), opacity var(--dur-med) var(--ease-editorial), visibility var(--dur-med);
+  }
+  .sticky-booking-bar.is-hidden {
+    opacity: 0;
+    transform: translateY(100%);
+    visibility: hidden;
+    pointer-events: none;
   }
   .sticky-booking-info {
     min-width: 0;

@@ -2,7 +2,7 @@ import { CONFIG, SCENES } from './config.mjs';
 import { REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, boundary, mallDisclaimer } from './ui.mjs';
 import { renderHeroMarkup, mountHero, updateHeroPrice } from './hero.mjs';
-import { renderLookbookMarkup, mountLookbook, getStylistVisual, countStylistsForScene } from './looks.mjs';
+import { renderLookbookMarkup, mountLookbook, getStylistVisual } from './looks.mjs';
 
 function card(person, index, config) {
   const visual = getStylistVisual(person, index);
@@ -48,7 +48,7 @@ export function home(ctx) {
     '<label>可约时间<select name="time">' + option('', '不限时段') + option('10', '10:00 开始') + option('14', '14:00 开始') + option('19', '19:00 开始') + '</select></label>',
     '</form>',
     '<div id="active-scene-bar" class="active-scene-bar" aria-live="polite"></div>',
-    '<div class="section-head"><h2>了解不同风格的搭配师</h2><small id="count"></small></div>',
+    '<div class="section-head"><h2 id="results-heading" tabindex="-1">了解不同风格的搭配师</h2><small id="count"></small></div>',
     '<div id="results" class="grid"></div>',
     '<p class="subtle">目前仅开放广州，所有人物与评价均为虚构示例；卡片配图仅作风格示意，非搭配师本人照片。</p>',
     '</section>',
@@ -84,8 +84,10 @@ export function home(ctx) {
     bar.innerHTML = '<span>当前按「<strong>' + esc(scene.label) + '</strong>」场景筛选搭配师</span>'
       + '<button type="button" class="active-scene-clear" id="clear-scene-filter">查看全部搭配师</button>';
     $('#clear-scene-filter').onclick = () => {
-      $('#filters').elements.scene.value = '';
+      const sceneSelect = $('#filters')?.elements?.scene;
+      if (sceneSelect) sceneSelect.value = '';
       filter();
+      ($('#filters')?.elements?.scene || $('#results-heading'))?.focus({ preventScroll: true });
     };
   };
 
@@ -104,6 +106,7 @@ export function home(ctx) {
   const destroyHero = mountHero($('#hero-stage'));
   const lookbook = mountLookbook($('#lookbook'), {
     stylists: currentCtx.state.stylists,
+    getStylists: () => currentCtx.state.stylists,
     onSelectScene(scene) {
       const form = $('#filters');
       form.elements.scene.value = scene.id;
@@ -132,15 +135,7 @@ export function home(ctx) {
     if (recruitCopy) {
       recruitCopy.textContent = '演示默认到手 ' + yuan(currentCtx.state.config.stylistCents) + '/小时，不保证单量。实际每单以预约时的分成快照为准。';
     }
-    const filterBtn = document.querySelector('#lookbook [data-filter-scene]');
-    if (filterBtn) {
-      const sceneId = filterBtn.dataset.filterScene;
-      const scene = SCENES.find(entry => entry.id === sceneId);
-      if (scene) {
-        const count = countStylistsForScene(currentCtx.state.stylists, sceneId);
-        filterBtn.innerHTML = '筛选擅长「' + esc(scene.label) + '」的 ' + count + ' 位搭配师 <span aria-hidden="true">→</span>';
-      }
-    }
+    lookbook.refresh();
     filter();
   });
 

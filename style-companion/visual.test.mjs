@@ -1,0 +1,245 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CONFIG, seedStylists } from './config.mjs';
+import {
+  describeInvitationOrder,
+  renderInvitationCard,
+  resolveStylistsList,
+  getSceneStylistCount,
+  getStylistVisual,
+  getStylistGallery,
+} from './looks.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+function makeOrder(overrides = {}) {
+  const money = overrides.money || { paid: 20000, stylist: 5000, platform: 15000 };
+  const refund = overrides.refund ?? 0;
+  return {
+    id: '12345678-abcd-ef01-2345-67890abcdef0',
+    stylistId: 's1',
+    date: '2026-12-25',
+    start: 14,
+    hours: 1,
+    mall: '正佳广场',
+    note: '需要一套简约通勤衬衫与长裤',
+    status: '待接单',
+    money,
+    refund,
+    settlement: overrides.settlement || {
+      refund,
+      stylist: refund === money.paid ? 0 : 5000,
+      platform: refund === money.paid ? 0 : 15000,
+    },
+    timeout: null,
+    adjudication: null,
+    ...overrides,
+  };
+}
+
+const samplePerson = seedStylists[0];
+
+test('invitation card reflects every order status, actual refund, and never leaks platform split', () => {
+  const cases = [
+    {
+      name: '待接单',
+      order: makeOrder({ status: '待接单' }),
+      expectTitle: '已为您生成本次陪逛邀约。',
+      forbidGenerated: false,
+      expectRefund: false,
+    },
+    {
+      name: '已接单',
+      order: makeOrder({ status: '已接单' }),
+      expectTitle: '搭配师已接单，请按约定时间赴约。',
+      forbidGenerated: true,
+      expectRefund: false,
+    },
+    {
+      name: '服务中',
+      order: makeOrder({ status: '服务中' }),
+      expectTitle: '本次陪逛服务进行中。',
+      forbidGenerated: true,
+      expectRefund: false,
+    },
+    {
+      name: '待确认',
+      order: makeOrder({ status: '待确认' }),
+      expectTitle: '服务已结束，请确认订单完成。',
+      forbidGenerated: true,
+      expectRefund: false,
+    },
+    {
+      name: '已完成',
+      order: makeOrder({ status: '已完成' }),
+      expectTitle: '本次陪逛订单已完成。',
+      forbidGenerated: true,
+      expectRefund: false,
+    },
+    {
+      name: '投诉处理中',
+      order: makeOrder({ status: '投诉处理中' }),
+      expectTitle: '本单正在投诉处理中。',
+      forbidGenerated: true,
+      expectRefund: false,
+    },
+    {
+      name: '已取消（手动）',
+      order: makeOrder({ status: '已取消', refund: 20000 }),
+      expectTitle: '本单已取消。',
+      forbidGenerated: true,
+      expectRefund: true,
+      expectRefundText: '已模拟退款 ¥200.00（全额）',
+    },
+    {
+      name: '已取消（超时）',
+      order: makeOrder({ status: '已取消', refund: 20000, timeout: '待接单满 2 小时自动取消' }),
+      expectTitle: '本单已超时取消。',
+      forbidGenerated: true,
+      expectRefund: true,
+      expectRefundText: '已模拟退款 ¥200.00（全额）',
+      expectExtra: '待接单满 2 小时自动取消',
+    },
+    {
+      name: '已拒单',
+      order: makeOrder({ status: '已拒单', refund: 20000 }),
+      expectTitle: '搭配师已拒单，本单已退款。',
+      forbidGenerated: true,
+      expectRefund: true,
+      expectRefundText: '已模拟退款 ¥200.00（全额）',
+    },
+    {
+      name: '投诉已裁决·全额退款',
+      order: makeOrder({
+        status: '投诉已裁决·全额退款',
+        refund: 20000,
+        adjudication: { kind: 'full', reason: '未按约到场' },
+      }),
+      expectTitle: '投诉已裁决，本单全额退款。',
+      forbidGenerated: true,
+      expectRefund: true,
+      expectRefundText: '已模拟退款 ¥200.00（全额）',
+      expectExtra: '未按约到场',
+    },
+    {
+      name: '投诉已裁决·部分退款',
+      order: makeOrder({
+        status: '投诉已裁决·部分退款',
+        refund: 6667,
+        settlement: { refund: 6667, stylist: 3333, platform: 10000 },
+        adjudication: { kind: 'partial', reason: '服务缩短二十分钟' },
+      }),
+      expectTitle: '投诉已裁决，本单部分退款。',
+      forbidGenerated: true,
+      expectRefund: true,
+      expectRefundText: '已模拟退款 ¥66.67（部分）',
+      expectExtra: '服务缩短二十分钟',
+    },
+    {
+      name: '投诉已裁决·不退款',
+      order: makeOrder({
+        status: '投诉已裁决·不退款',
+        refund: 0,
+        settlement: { refund: 0, stylist: 5000, platform: 15000 },
+        adjudication: { kind: 'none', reason: '核实已按约完成' },
+      }),
+      expectTitle: '投诉已裁决，本单不退款。',
+      forbidGenerated: true,
+      expectRefund: true,
+      expectRefundText: '退款 ¥0.00',
+      expectExtra: '核实已按约完成',
+    },
+  ];
+
+  for (const tc of cases) {
+    const info = describeInvitationOrder(tc.order);
+    assert.equal(info.status, tc.order.status, tc.name);
+    assert.equal(info.title, tc.expectTitle, tc.name);
+    assert.equal(info.showRefund, tc.expectRefund, tc.name);
+
+    const html = renderInvitationCard(tc.order, samplePerson, CONFIG.malls);
+    assert.ok(html.includes(tc.order.status), `${tc.name}: should display exact status`);
+    assert.ok(html.includes(tc.expectTitle), `${tc.name}: should display status title`);
+    assert.ok(!html.includes('待搭配师接单'), `${tc.name}: should not hardcode 待搭配师接单`);
+    if (tc.forbidGenerated) {
+      assert.ok(!html.includes('已为您生成本次陪逛邀约'), `${tc.name}: must not say generated`);
+    }
+    if (tc.expectRefundText) {
+      assert.ok(html.includes(tc.expectRefundText), `${tc.name}: missing refund text`);
+    }
+    if (tc.expectExtra) {
+      assert.ok(html.includes(tc.expectExtra), `${tc.name}: missing extra detail`);
+    }
+    // 绝不泄露平台分成、搭配师到手金额或内部字段值（仅允许商场免责声明中的“与平台没有合作关系”）
+    const withoutDisclaimer = html.replaceAll('商场仅作见面地点示例，与平台没有合作关系。', '');
+    assert.ok(!withoutDisclaimer.includes('平台'), `${tc.name}: must not mention 平台 outside mall disclaimer`);
+    assert.ok(!html.includes('分成'), `${tc.name}: must not mention 分成`);
+    assert.ok(!html.includes('¥150.00'), `${tc.name}: must not leak platform split`);
+    assert.ok(!html.includes('¥50.00'), `${tc.name}: must not leak stylist split`);
+    assert.ok(!html.includes('¥100.00'), `${tc.name}: must not leak adjudicated platform split`);
+    assert.ok(!html.includes('¥33.33'), `${tc.name}: must not leak adjudicated stylist split`);
+  }
+});
+
+test('scene stylist count reads live list after s1 and s3 are suspended', () => {
+  let current = seedStylists.map(entry => ({ ...entry }));
+  const getter = () => current;
+
+  assert.equal(resolveStylistsList(getter).length, 8);
+  assert.equal(getSceneStylistCount(getter, 'commute'), 3);
+  assert.equal(getSceneStylistCount(getter, 'date'), 2);
+  assert.equal(getSceneStylistCount(getter, 'weekend'), 3);
+  assert.equal(getSceneStylistCount(getter, 'travel'), 3);
+
+  // 模拟另一标签页暂停 s1（通勤）与 s3（约会）
+  current = current.map(entry => (entry.id === 's1' || entry.id === 's3'
+    ? { ...entry, status: 'suspended' }
+    : entry));
+
+  assert.equal(getSceneStylistCount(getter, 'date'), 1);
+  assert.equal(getSceneStylistCount(getter, 'commute'), 2);
+  assert.equal(getSceneStylistCount(current, 'weekend'), 3);
+  assert.equal(resolveStylistsList(null).length, 0);
+});
+
+test('stylist visual assets exist on disk, never reference removed linen, and stay stable across filter indices', () => {
+  const newlyJoined = [
+    { id: 'app-casual-1', name: '阿风', styles: '休闲运动', sceneIds: ['weekend'] },
+    { id: 'app-casual-2', name: '小川', styles: '户外休闲', sceneIds: ['travel'] },
+    { id: 'app-commute-1', name: '林夏', styles: '简约通勤', sceneIds: ['commute'] },
+    { id: 'app-retro-1', name: '陈序', styles: '复古层次', sceneIds: ['date'] },
+    { id: 'app-other-1', name: '周宁', styles: '极简混搭', sceneIds: ['commute'] },
+  ];
+
+  const allPeople = [...seedStylists, ...newlyJoined];
+  const seedImages = new Set();
+
+  for (const person of allPeople) {
+    const v0 = getStylistVisual(person, 0);
+    const v3 = getStylistVisual(person, 3);
+    const v7 = getStylistVisual(person, 7);
+
+    assert.deepEqual(v0, v3, `${person.id} visual must not change with filter index 3`);
+    assert.deepEqual(v0, v7, `${person.id} visual must not change with filter index 7`);
+    assert.ok(!v0.src.includes('linen'), `${person.id} must not use deleted linen swatch`);
+
+    const assetPath = path.join(HERE, v0.src.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(assetPath), `${person.id} asset missing: ${assetPath}`);
+
+    const gallery = getStylistGallery(person, 0);
+    assert.equal(gallery.length, 3);
+    for (const item of gallery) {
+      const gPath = path.join(HERE, item.src.replace(/^\.\//, ''));
+      assert.ok(fs.existsSync(gPath), `${person.id} gallery asset missing: ${gPath}`);
+      assert.ok(!item.src.includes('linen'), `${person.id} gallery must not use deleted linen swatch`);
+    }
+
+    if (person.id.startsWith('s')) seedImages.add(v0.src);
+  }
+
+  // 8 位示例搭配师配图互不重复
+  assert.equal(seedImages.size, 8);
+});

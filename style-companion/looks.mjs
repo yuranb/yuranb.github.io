@@ -1,6 +1,6 @@
 // 选场景看造型模块、搭配师风格示意映射与预约邀约函组件。
 import { SCENES } from './config.mjs';
-import { REFUND_COPY } from './rules.mjs';
+import { REFUND_COPY, RESOLVED } from './rules.mjs';
 import { esc, yuan, mallDisclaimer } from './ui.mjs';
 
 export const LOOK_SCENES = [
@@ -111,8 +111,18 @@ export function getLookScene(id) {
   return ORDERED_SCENES.find(scene => scene.id === id) || ORDERED_SCENES[0];
 }
 
+export function resolveStylistsList(source) {
+  const list = typeof source === 'function' ? source() : source;
+  return Array.isArray(list) ? list : [];
+}
+
 export function countStylistsForScene(stylists, sceneId) {
-  return stylists.filter(person => person.status === 'approved' && person.sceneIds?.includes(sceneId)).length;
+  return resolveStylistsList(stylists)
+    .filter(person => person.status === 'approved' && person.sceneIds?.includes(sceneId)).length;
+}
+
+export function getSceneStylistCount(source, sceneId) {
+  return countStylistsForScene(source, sceneId);
 }
 
 const SWATCH_POOL = [
@@ -137,16 +147,34 @@ const STYLIST_SWATCH_MAP = {
   s8: 'denim',
 };
 
-export function getStylistVisual(person, index = 0) {
+function stableHash(text) {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+export function getStylistVisual(person, _index = 0) {
   let key = STYLIST_SWATCH_MAP[person?.id];
   if (!key) {
+    const hash = stableHash(String(person?.id || person?.name || 'stylist'));
     const styleText = String(person?.styles || '');
-    if (styleText.includes('通勤')) key = index % 2 === 0 ? 'tailor' : 'atelier';
-    else if (styleText.includes('复古')) key = 'retro';
-    else if (styleText.includes('休闲')) key = 'linen';
-    else key = SWATCH_POOL[index % SWATCH_POOL.length].key;
+    if (styleText.includes('休闲') || styleText.includes('运动')) {
+      const pool = ['casual', 'denim', 'knit'];
+      key = pool[hash % pool.length];
+    } else if (styleText.includes('通勤')) {
+      const pool = ['tailor', 'atelier', 'shirt'];
+      key = pool[hash % pool.length];
+    } else if (styleText.includes('复古')) {
+      const pool = ['retro', 'earth'];
+      key = pool[hash % pool.length];
+    } else {
+      key = SWATCH_POOL[hash % SWATCH_POOL.length].key;
+    }
   }
-  const chosen = SWATCH_POOL.find(item => item.key === key) || SWATCH_POOL[index % SWATCH_POOL.length];
+  const chosen = SWATCH_POOL.find(item => item.key === key) || SWATCH_POOL[0];
   const name = String(person?.name || '搭');
   return {
     src: chosen.src,
@@ -243,10 +271,12 @@ export function renderLookbookMarkup(stylists = [], activeId = 'commute') {
   ].join('');
 }
 
-export function mountLookbook(container, { stylists = [], onSelectScene, initialScene = 'commute' } = {}) {
-  if (!container) return { setScene() {}, destroy() {} };
+export function mountLookbook(container, { stylists = [], getStylists, onSelectScene, initialScene = 'commute' } = {}) {
+  if (!container) return { setScene() {}, refresh() {}, destroy() {} };
   const tabs = [...container.querySelectorAll('[data-scene-tab]')];
   const panel = container.querySelector('#look-panel');
+  const readStylists = () => resolveStylistsList(getStylists || stylists);
+  let activeSceneId = getLookScene(initialScene).id;
 
   const bindFilterButton = scene => {
     const button = panel?.querySelector('[data-filter-scene]');
@@ -255,8 +285,18 @@ export function mountLookbook(container, { stylists = [], onSelectScene, initial
     });
   };
 
+  const updateFilterButtonCount = () => {
+    const scene = getLookScene(activeSceneId);
+    const button = panel?.querySelector('[data-filter-scene]');
+    if (!button) return;
+    const count = countStylistsForScene(readStylists(), scene.id);
+    button.dataset.filterScene = scene.id;
+    button.innerHTML = '筛选擅长「' + esc(scene.label) + '」的 ' + count + ' 位搭配师 <span aria-hidden="true">→</span>';
+  };
+
   const applyScene = (sceneId, { focusTab = false } = {}) => {
     const scene = getLookScene(sceneId);
+    activeSceneId = scene.id;
     tabs.forEach(tab => {
       const selected = tab.dataset.sceneTab === scene.id;
       tab.setAttribute('aria-selected', String(selected));
@@ -266,7 +306,7 @@ export function mountLookbook(container, { stylists = [], onSelectScene, initial
     if (panel) {
       panel.setAttribute('aria-labelledby', 'look-tab-' + scene.id);
       panel.classList.remove('is-switching');
-      panel.innerHTML = renderPanelInner(scene, countStylistsForScene(stylists, scene.id));
+      panel.innerHTML = renderPanelInner(scene, countStylistsForScene(readStylists(), scene.id));
       // 触发一次轻量淡入重绘（遵循 prefers-reduced-motion）
       void panel.offsetWidth;
       panel.classList.add('is-switching');
@@ -298,10 +338,11 @@ export function mountLookbook(container, { stylists = [], onSelectScene, initial
     tab.addEventListener('keydown', onTabKeyDown);
   });
 
-  bindFilterButton(getLookScene(initialScene));
+  bindFilterButton(getLookScene(activeSceneId));
 
   return {
     setScene: sceneId => applyScene(sceneId),
+    refresh: () => updateFilterButtonCount(),
     destroy() {
       tabs.forEach(tab => {
         tab.removeEventListener('click', onTabClick);
@@ -311,27 +352,111 @@ export function mountLookbook(container, { stylists = [], onSelectScene, initial
   };
 }
 
-// 棉纸双细线预约邀约函（供阶段二详情下单后成功页复用）
+export function describeInvitationOrder(order) {
+  const status = String(order?.status || '待接单');
+  const paidCents = Number.isInteger(order?.money?.paid) ? order.money.paid : 0;
+  const refundCents = Number.isInteger(order?.settlement?.refund)
+    ? order.settlement.refund
+    : (Number.isInteger(order?.refund) ? order.refund : 0);
+  const timeout = order?.timeout ? String(order.timeout) : '';
+  const adjudicationReason = order?.adjudication?.reason ? String(order.adjudication.reason) : '';
+
+  let title = '当前订单状态：' + status + '。';
+  let subtitle = '本页为本地模拟订单状态凭证，不会产生真实扣款或通知对方。';
+  let isCancelledOrClosed = false;
+
+  if (status === '待接单') {
+    title = '已为您生成本次陪逛邀约。';
+    subtitle = '本页为本地模拟支付成功后的演示凭证，不会产生真实扣款或通知对方。';
+  } else if (status === '已接单') {
+    title = '搭配师已接单，请按约定时间赴约。';
+    subtitle = '本页展示最新订单状态，见面地点仅限所选公共商场区域（演示）。';
+  } else if (status === '服务中') {
+    title = '本次陪逛服务进行中。';
+    subtitle = '搭配师已签到，如需协助请回到订单页使用投诉流程（演示）。';
+  } else if (status === '待确认') {
+    title = '服务已结束，请确认订单完成。';
+    subtitle = '确认完成后可在我的订单页提交评价（演示）。';
+  } else if (status === '已完成') {
+    title = '本次陪逛订单已完成。';
+    subtitle = timeout
+      ? timeout + '，本页展示最新订单记录（演示）。'
+      : '本页展示最新已完成订单记录，可在我的订单页查看评价（演示）。';
+  } else if (status === '投诉处理中') {
+    title = '本单正在投诉处理中。';
+    subtitle = '管理员完成裁决后，本页状态与退款金额将自动更新（演示）。';
+  } else if (status === '已取消') {
+    isCancelledOrClosed = true;
+    title = timeout ? '本单已超时取消。' : '本单已取消。';
+    subtitle = timeout
+      ? timeout + '，实际退款金额见下方说明（演示，不产生真实交易）。'
+      : '本单已结束，实际退款金额见下方说明（演示，不产生真实交易）。';
+  } else if (status === '已拒单') {
+    isCancelledOrClosed = true;
+    title = '搭配师已拒单，本单已退款。';
+    subtitle = '该时段已释放，实际退款金额见下方说明（演示，不产生真实交易）。';
+  } else if (status === '投诉已裁决·全额退款') {
+    isCancelledOrClosed = true;
+    title = '投诉已裁决，本单全额退款。';
+    subtitle = '裁决结果已更新，实际退款金额见下方说明（演示，不产生真实交易）。';
+  } else if (status === '投诉已裁决·部分退款') {
+    isCancelledOrClosed = true;
+    title = '投诉已裁决，本单部分退款。';
+    subtitle = '裁决结果已更新，实际退款金额见下方说明（演示，不产生真实交易）。';
+  } else if (status === '投诉已裁决·不退款') {
+    isCancelledOrClosed = true;
+    title = '投诉已裁决，本单不退款。';
+    subtitle = '裁决结果已更新，本单无模拟退款（演示，不产生真实交易）。';
+  }
+
+  const showRefund = refundCents > 0 || ['已取消', '已拒单', ...RESOLVED].includes(status);
+  const refundLabel = refundCents > 0 && paidCents > 0 && refundCents === paidCents
+    ? '已模拟退款 ' + yuan(refundCents) + '（全额）'
+    : refundCents > 0
+      ? '已模拟退款 ' + yuan(refundCents) + '（部分）'
+      : '退款 ' + yuan(0);
+
+  return {
+    status,
+    title,
+    subtitle,
+    paidCents,
+    refundCents,
+    showRefund,
+    refundLabel,
+    timeout,
+    adjudicationReason,
+    isCancelledOrClosed,
+  };
+}
+
+// 棉纸双细线预约邀约函（实时读取 order.status 与实际退款，不显示平台分成）
 export function renderInvitationCard(order, person, malls = []) {
+  const info = describeInvitationOrder(order);
   const mall = malls.find(entry => entry.name === order.mall);
   const address = mall?.address || ('广州 · ' + (person?.area || ''));
   const code = String(order.id || '').slice(0, 8).toUpperCase();
   const slotRange = order.start + ':00–' + (order.start + order.hours) + ':00';
+  const refundExtras = [
+    info.timeout ? '<p class="invitation-detail-line">' + esc(info.timeout) + '</p>' : '',
+    info.adjudicationReason ? '<p class="invitation-detail-line">裁决理由：' + esc(info.adjudicationReason) + '</p>' : '',
+  ].join('');
   return [
     '<article class="invitation-card" aria-label="预约邀约函">',
     '<div class="invitation-inner">',
     '<div class="invitation-top">',
     '<span class="invitation-kicker">搭伴 · 预约邀约函（演示）</span>',
-    '<span class="invitation-no">NO. ' + esc(code) + '</span>',
+    '<div class="invitation-top-meta"><span class="status">' + esc(info.status) + '</span><span class="invitation-no">NO. ' + esc(code) + '</span></div>',
     '</div>',
-    '<h1 class="invitation-title">已为您生成本次陪逛邀约。</h1>',
-    '<p class="invitation-sub">本页为本地模拟支付成功后的演示凭证，不会产生真实扣款或通知对方。</p>',
+    '<h1 class="invitation-title">' + esc(info.title) + '</h1>',
+    '<p class="invitation-sub">' + esc(info.subtitle) + '</p>',
     '<dl class="invitation-grid">',
     '<div><dt>搭配师</dt><dd>' + esc(person?.name || '示例搭配师') + '<span>' + esc(person?.styles || '') + ' · 实名状态：演示，未核验</span></dd></div>',
-    '<div><dt>见面时间</dt><dd>' + esc(order.date) + ' ' + esc(slotRange) + '<span>共 ' + esc(order.hours) + ' 小时 · 待搭配师接单</span></dd></div>',
+    '<div><dt>见面时间</dt><dd>' + esc(order.date) + ' ' + esc(slotRange) + '<span>共 ' + esc(order.hours) + ' 小时 · ' + esc(info.status) + '</span></dd></div>',
     '<div><dt>公共商场</dt><dd>' + esc(order.mall) + '<span>' + esc(address) + '</span></dd></div>',
-    '<div><dt>本单服务费</dt><dd class="invitation-money">' + yuan(order.money.paid) + '<span>不含商品和交通费用</span></dd></div>',
+    '<div><dt>本单服务费</dt><dd class="invitation-money">' + yuan(info.paidCents) + '<span>不含商品和交通费用</span></dd></div>',
     '</dl>',
+    info.showRefund ? '<div class="invitation-refund"><strong>实际退款说明</strong><p>' + esc(info.refundLabel) + '</p>' + refundExtras + '</div>' : '',
     '<div class="invitation-note"><strong>需求记录</strong><p>' + esc(order.note) + '</p></div>',
     '<p class="invitation-foot">' + REFUND_COPY + '。' + mallDisclaimer + '</p>',
     '<div class="invitation-actions">',
