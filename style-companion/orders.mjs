@@ -1,5 +1,5 @@
 import {
-  renderBrief, renderSheet, validateSheet, validateImagePlan, validateDelivery, hasImagePlan, exampleSheet, exampleImagePlan, conclusionsFor, briefNeeds,
+  renderBrief, renderSheet, validateSheet, validateImagePlan, validateDelivery, hasImagePlan, hasKeptPlan, exampleSheet, exampleImagePlan, conclusionsFor, briefNeeds,
   sheetFields, sheetRequired, showOutfit, outfitPhotos, photoLook, matchingPhoto, bindPhoto, bindImageCard, outfitCopy,
 } from './brief.mjs';
 import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX, IMAGE_FIELDS, OCCASIONS, SECOND_SUMMARY, planTitle } from './service-content.mjs';
@@ -243,7 +243,7 @@ const OUTFITS = {
   secondLook: { prefix: 'second-', copy: { summary: SECOND_SUMMARY.id } },
 };
 
-function outfitPicker(key, title, brief, saved) {
+function outfitPicker(key, title, brief, saved, required = brief.services.includes('outfit')) {
   const { prefix } = OUTFITS[key];
   const photos = outfitPhotos(brief);
   const both = new Set(photos.map(photo => photo.gender)).size > 1;
@@ -261,7 +261,7 @@ function outfitPicker(key, title, brief, saved) {
       + select(prefix + slot + 'Color', Object.fromEntries(Object.entries(COLORS).map(([id, [text]]) => [id, text])), color)
       + '</label></div>';
   }).join('');
-  return '<section class="outfit-picker" data-outfit="' + key + '"><h4>' + title + (brief.services.includes('outfit') ? ' *' : '（选填）') + '</h4>'
+  return '<section class="outfit-picker" data-outfit="' + key + '"><h4>' + title + (required ? ' *' : '（选填）') + '</h4>'
     + '<div class="outfit-picks" role="group" aria-label="' + title + '，点一张照片">' + picks + '</div>'
     + '<span class="field-error" role="alert"></span><div data-preview></div>'
     + '<details><summary>改单品（不改也行）</summary>' + pieces + '</details></section>';
@@ -290,6 +290,10 @@ function sheetForm(order, person) {
     outfitPicker('look', image ? '第一套搭配' : '整套搭配', order.brief, saved.look),
     asked, required.map(field => row(field, saved[field.id], true)).join(''),
     image ? outfitPicker('secondLook', '第二套搭配', order.brief, plan.secondLook) + row(SECOND_SUMMARY, plan[SECOND_SUMMARY.id], false) : '',
+    hasKeptPlan(order) ? '<section class="kept-plan"><h4>以前写过的草稿</h4><p>这单不用填这几项。留着，结束后客户会看到；不要就清掉。</p>'
+      + IMAGE_FIELDS.map(field => row(field, plan[field.id], false)).join('')
+      + outfitPicker('secondLook', '第二套搭配', order.brief, plan.secondLook, false) + row(SECOND_SUMMARY, plan[SECOND_SUMMARY.id], false)
+      + '<button type="button" class="quiet" data-clear-kept>清掉这几项</button></section>' : '',
     '<details><summary>再补几句（选填）</summary>' + optional.map(field => row(field, saved[field.id], false)).join(''),
     '<label class="image-sheet-row">' + esc(CARD_DETAIL.label) + '<textarea name="' + CARD_DETAIL.id + '" placeholder="' + esc(CARD_DETAIL.placeholder)
       + '" maxlength="' + CARD_DETAIL_MAX + '">' + esc(saved[CARD_DETAIL.id]) + '</textarea></label></details>',
@@ -358,16 +362,14 @@ function readSheet(form, order, complete = false) {
   };
   try {
     const card = { sheet: read(sheetFields, 'look') };
-    if (hasImagePlan(order)) {
+    if (form.elements[IMAGE_FIELDS[0].id]) {
       const plan = read([...IMAGE_FIELDS, SECOND_SUMMARY], 'secondLook');
       card.imagePlan = Object.keys(plan).length ? plan : undefined;
     }
     const draft = { ...order, ...card };
     if (complete) validateDelivery(draft);
-    else {
-      validateSheet(card.sheet, order.brief);
-      if (card.imagePlan) validateImagePlan(card.imagePlan, draft);
-    }
+    else validateSheet(card.sheet, order.brief);
+    if (card.imagePlan) validateImagePlan(card.imagePlan, draft);
     return card;
   } catch (error) {
     if (error.missing) showGaps(form, error.missing);
@@ -449,7 +451,7 @@ function bindSheet(form, ctx, index) {
   const order = ctx.state.orders[index()];
   const { brief } = order;
   const image = hasImagePlan(order);
-  liveModeration(form, [...sheetFields, ...(image ? [...IMAGE_FIELDS, SECOND_SUMMARY] : [])].map(field => field.id));
+  liveModeration(form, [...sheetFields, ...(image || hasKeptPlan(order) ? [...IMAGE_FIELDS, SECOND_SUMMARY] : [])].map(field => field.id));
   const syncs = [...form.querySelectorAll('[data-outfit]')].map(section => bindOutfit(form, section, brief, () => follow()));
   // 换了哪一套，示例写的颜色和版型跟着换。搭配师自己写的不动。
   const conclude = () => {
@@ -469,6 +471,14 @@ function bindSheet(form, ctx, index) {
   form.addEventListener('input', () => {
     if ($('#notice')?.textContent.startsWith('请补全形象卡片')) clearNotice();
   });
+  const clear = form.querySelector('[data-clear-kept]');
+  if (clear) clear.onclick = () => {
+    for (const { id } of [...IMAGE_FIELDS, SECOND_SUMMARY]) setValue(form.elements[id], '');
+    writeLook(form, 'secondLook', {});
+    for (const sync of syncs) sync();
+    clearLookError(form.querySelector('[data-outfit="secondLook"]'));
+    ctx.notify('已清空，点“暂存卡片”或“保存并结束”后生效。');
+  };
   form.querySelector('[data-example]').onclick = () => {
     const fill = (sample, lookKey) => {
       if (!selectedLook(form, lookKey)) writeLook(form, lookKey, sample[lookKey]);

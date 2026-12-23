@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasImagePlan, exampleSheet, exampleImagePlan, renderSheet, validateDelivery, validateImagePlan, sheetFields, outfitPhotos } from './brief.mjs';
+import { hasImagePlan, hasKeptPlan, exampleSheet, exampleImagePlan, renderSheet, validateDelivery, validateImagePlan, sheetFields, outfitPhotos } from './brief.mjs';
 import { planChoice } from './plan-choice.mjs';
 import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } from './service-content.mjs';
 import { CONFIG } from './config.mjs';
@@ -582,6 +582,30 @@ test('an order saved before the plan rule changed still loads and shows what was
   const html = renderSheet(ended, 'customer');
   assert.ok(html.includes(colors) && html.includes(cut) && html.includes(sheet.summary));
   assert.doesNotMatch(html, /这单还缺|未填写/);
+});
+
+test('leftover drafts on a running order can be seen, edited and cleared, and never hide the required lines', () => {
+  const services = IMAGE.services.filter(id => id !== 'outfit');
+  const order = serve(booking({ services }));
+  const { look, ...sheet } = exampleSheet(order.brief);
+  const plan = exampleImagePlan(order.brief, look);
+  const desk = patch => orderCard({ state: freshState(), role: 'stylist' }, { ...order, sheet, ...patch });
+  for (const imagePlan of [{ colors: plan.colors }, { secondLook: plan.secondLook }, { secondSummary: '以前写的' }]) {
+    assert.equal(hasKeptPlan({ ...order, imagePlan }), true);
+    const html = desk({ imagePlan });
+    assert.match(html, /以前写过的草稿.*data-clear-kept/);
+    assert.match(html, /第二套搭配（选填）/);
+    assert.ok(html.includes('value="' + (imagePlan.colors || imagePlan.secondSummary || '') + '"'));
+  }
+  for (const imagePlan of [undefined, {}, { colors: '\u200b' }]) assert.doesNotMatch(desk({ imagePlan }), /以前写过的草稿/);
+  // 正常的 3 小时单照旧，不出现这一块。
+  assert.doesNotMatch(orderCard({ state: freshState(), role: 'stylist' }, filled()), /以前写过的草稿/);
+  // 只有第二套、没有第一套时，两句必填的话也在。
+  const ended = { ...order, sheet, imagePlan: { secondLook: plan.secondLook }, status: '待确认', endedAt: 3 };
+  assert.equal(load(ended).recovered, false);
+  const html = renderSheet(ended, 'customer');
+  for (const text of [sheet.summary, sheet.extras, '第二套']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /outfit-card-verdict/);
 });
 
 test('invisible characters do not count as an answer, but stored text is kept as written', () => {

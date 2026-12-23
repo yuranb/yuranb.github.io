@@ -149,6 +149,11 @@
 .sheet-asked b { margin-right: 8px; font-weight: 600; }
 .sheet-asked small { display: block; color: #5c6662; font-size: 13px; }
 
+/* 旧单早先写过、现在不用填的几项。 */
+.kept-plan { margin: 20px 0; padding: 4px 14px 14px; border: 1px dashed #b9beb8; }
+.kept-plan > p { max-width: none; margin: 0 0 8px; font-size: 14px; }
+.kept-plan > button { margin-top: 12px; }
+
 /* 填卡：一排整套照片，点哪张用哪张。 */
 .outfit-picker { min-width: 0; }
 .outfit-picker h4 { margin: 16px 0 8px; }
