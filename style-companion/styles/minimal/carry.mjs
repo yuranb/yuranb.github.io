@@ -35,7 +35,7 @@ export function handoffFrom(answers, note) {
   return data;
 }
 
-// 要形象分析，就把这一档必做的一起带上，不然预约页会算成“自定义”，拿不到两套搭配。
+// 要形象分析，就把这一档必做的一起带上，不然预约页会算成“自选服务”，拿不到两套搭配。
 export function withCore(services) {
   const plan = planFor(services), chosen = services || [];
   return !chosen.length ? plan.services : chosen.includes('analysis') ? [...new Set([...chosen, ...plan.core])] : chosen;

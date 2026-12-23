@@ -134,7 +134,7 @@ const QUESTIONS = [
   { key: 'gender', ask: '你的性别是？', hint: '可以跳过。用来选示意图，搭配师接单后也能看到。', type: 'one', options: GENDERS.map(value => [value, value]) },
   { key: 'age', ask: '哪个年龄段？', hint: '可以跳过。会写在卡片顶部，不影响搭配。', type: 'one', options: AGE_RANGES.map(value => [value, value]) },
   { key: 'height', ask: '你多高？', hint: '拖动软尺。裤长、裙长按它来说。', type: 'ruler', min: 120, max: 220, start: 165, unit: 'cm' },
-  { key: 'weight', ask: '体重呢？', hint: '可以跳过，不写进卡片，接单后搭配师选尺码才看得到。', type: 'ruler', min: 30, max: 200, start: 58, unit: 'kg' },
+  { key: 'weight', ask: '体重呢？', hint: '可以跳过，不写进卡片，\n接单后搭配师选尺码才看得到。', type: 'ruler', min: 30, max: 200, start: 58, unit: 'kg' },
   { key: 'style', ask: '喜欢哪一种？', hint: '合适的话，会换掉桌上一件。', type: 'one', options: STYLES.map(value => [value, value]) },
   { key: 'services', ask: '想让我们帮什么？', hint: '可以多选。', type: 'many', options: SERVICES.map(item => [item.id, item.label]) },
   { key: 'budget', ask: '买衣服花多少？', hint: '不含我们的服务费。', type: 'one', options: GOODS_BUDGETS.map(value => [value, value]) },

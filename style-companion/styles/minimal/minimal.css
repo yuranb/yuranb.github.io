@@ -36,7 +36,8 @@ img { display: block; max-width: 100%; height: auto; }
 .lead { font-size: 18px; line-height: 1.55; margin: 14px 0 18px; }
 .lead b { font-weight: 700; }
 .lead b, .keep { white-space: nowrap; }
-.small { font-size: 15px; margin-top: 10px; }
+.small { font-size: 15px; margin-top: 10px; text-wrap: balance; }
+.ask + .small { white-space: pre-line; }
 .both { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 4px; }
 .both .text-button { font-size: 15px; font-weight: 600; }
 .main-button { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: 0 34px; font-size: 20px; line-height: 1.2; color: var(--ground, #fff); background: var(--ink); text-decoration: none; transition: transform .2s; }
@@ -227,6 +228,8 @@ img { display: block; max-width: 100%; height: auto; }
 footer { padding: 26px clamp(20px, 4.4vw, 72px) 34px; background: #17150F; color: #fff; font-size: 14px; }
 footer a { display: inline-flex; min-height: 48px; align-items: center; font-size: 16px; text-underline-offset: 5px; }
 
+/* 软尺那两问东西多，衣服小一圈，下面的按钮才露全。 */
+@media (max-width: 599px) and (min-height: 761px) { .stage:has(.ruler) .table { width: min(100%, calc((100svh - 524px) * .96)); } }
 @media (max-width: 899px) and (max-height: 760px) {
   .table { width: calc((100svh - 500px) * .96); min-width: 150px; }
   .stage[data-mode="hello"] .table { width: calc((100svh - 400px) * .96); }
