@@ -481,7 +481,7 @@ test('booking click and default both survive a draft restore, report a taken slo
       assert.equal(form.dataset.requested, requested);
       assert.ok(restored.slots.every(slot => !slot.checked));
       assert.match(nodes['#slot-problem'].textContent, new RegExp(requested + ':00.*' + (requested === '14' ? '重选' : '这天约不了')));
-      assert.equal(nodes['#pay'].textContent, '选时间');
+      assert.equal(nodes['#pay'].textContent, '还差：选开始时间');
       form.elements.date.value = '2099-01-02';
       form.elements.date.onchange();
       assert.equal(nodes['#slot-problem'].textContent, '');
