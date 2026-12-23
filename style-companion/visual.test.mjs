@@ -62,7 +62,7 @@ test('invitation card reflects every order status, actual refund, and never leak
     {
       name: '已接单',
       order: makeOrder({ status: '已接单' }),
-      expectTitle: '小禾已接单，到时候见',
+      expectTitle: '小禾已接单，14:00 在正佳广场见',
       expectRefund: false,
     },
     {

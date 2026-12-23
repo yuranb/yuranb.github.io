@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasImagePlan, exampleSheet, exampleImagePlan, renderSheet, validateDelivery, validateImagePlan, sheetFields, outfitPhotos } from './brief.mjs';
+import { hasImagePlan, hasKeptPlan, exampleSheet, exampleImagePlan, renderSheet, validateDelivery, validateImagePlan, sheetFields, outfitPhotos } from './brief.mjs';
 import { planChoice } from './plan-choice.mjs';
 import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } from './service-content.mjs';
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
 import { book, transition } from './rules.mjs';
-import { coveredBy, orderCard } from './orders.mjs';
+import { coveredBy, hiddenBy, orderCard } from './orders.mjs';
 import { isBlank } from './moderation.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { applyPlan, clearBookingDraft, detail, followHours, stickyStep } from './detail.mjs';
@@ -48,7 +48,7 @@ test('a 3 hour analysis order cannot end until colors, cut and a different secon
   assert.throws(() => validateDelivery({ ...order, imagePlan: { ...order.imagePlan, secondLook: order.sheet.look } }), /和第一套一样/);
   const empty = { ...order, sheet: undefined, imagePlan: undefined };
   assert.throws(() => validateDelivery(empty), error => error.field === 'colors'
-    && /颜色.*版型.*搭配图.*一句话.*第二套/.test(error.message));
+    && /颜色.*版型.*搭配图.*为什么适合你.*第二套/.test(error.message));
 });
 
 test('1 and 2 hour orders, and 3 hour orders without analysis, keep the existing card', () => {
@@ -144,14 +144,19 @@ test('plan name always agrees with hours and services', () => {
 function mountDetail(id, { state, session = {}, viewport = 844 }) {
   const nodes = {};
   const slots = Array.from({ length: 11 }, (_, i) => ({ name: 'start', type: 'radio', value: String(i + 10), checked: false, focus() {} }));
+  const located = [];
   const services = SERVICES.map(({ id: value }) => Object.assign(new EventTarget(), {
     name: 'services', type: 'checkbox', value, checked: PLANS[0].services.includes(value), setCustomValidity() {},
+    closest: () => null, scrollIntoView() {}, focus() {}, reportValidity: () => located.push('services'),
   }));
   const plans = [...PLANS.map(plan => plan.id), 'custom'].map((value, i) => ({ name: 'plan', type: 'radio', value, checked: !i }));
   const elements = [...slots, ...services, ...plans];
   const values = { hours: '1', date: '2099-01-01', occasion: '', gender: '', note: '', height: '', weight: '', mall: '' };
-  for (const [name, value] of Object.entries(values)) {
-    elements[name] = Object.assign(new EventTarget(), { name, value, type: 'text' });
+  for (const [name, value] of Object.entries({ ...values, adult: 'on' })) {
+    elements[name] = Object.assign(new EventTarget(), {
+      name, value, type: name === 'adult' ? 'checkbox' : 'text', checked: false,
+      closest: () => null, scrollIntoView() {}, focus() {}, reportValidity: () => located.push(name),
+    });
     elements.push(elements[name]);
   }
   elements.hours.dispatchEvent = event => elements.hours.onchange?.(event);
@@ -175,7 +180,7 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     '#booking': form, '#plans': section('plans'), '#slots': section('slots'),
     '#pay': { textContent: '模拟支付并预约', getBoundingClientRect: () => ({ top: 3000, bottom: 3050 }) },
     '#total': { classList: { add() {}, remove() {} } },
-    '#sticky-pay': { type: 'button' },
+    '#sticky-pay': { type: 'button', attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } },
     '#sticky-booking-bar': { offsetHeight: 70, contains: () => false, classList: { toggle() {} }, setAttribute() {} },
   });
   const listeners = {};
@@ -202,6 +207,10 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     input.checked = !input.checked;
     send(input);
   };
+  const agree = () => {
+    elements.adult.checked = true;
+    send(elements.adult);
+  };
   const pick = value => {
     const slot = slots.find(item => item.value === value);
     slot.checked = true;
@@ -215,7 +224,7 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
     send(input, 'click');
   };
   const picked = () => services.filter(item => item.checked).map(item => item.value);
-  return { nodes, form, elements, slots, at, fill, toggle, pick, plan, picked, leave: () => leave(), scroll: () => listeners.scroll(), chosen: () => slots.find(slot => slot.checked)?.value };
+  return { nodes, form, elements, slots, at, located, fill, toggle, agree, pick, plan, picked, leave: () => leave(), scroll: () => listeners.scroll(), chosen: () => slots.find(slot => slot.checked)?.value };
 }
 
 async function withPage(run) {
@@ -240,18 +249,18 @@ test('the time filtered on the home page is preselected, and a conflict blocks p
   const session = { 'style-companion-filters': JSON.stringify({ time: '19' }) };
   const free = mountDetail('s1', { state: freshState(), session });
   assert.equal(free.chosen(), '19');
-  assert.equal(free.nodes['#pay'].disabled, false);
+  assert.equal(free.nodes['#pay'].textContent, '填写需求');
   const state = freshState();
   state.orders = [booking({ hours: 1, start: 19, services: ['outfit'] })];
   const taken = mountDetail('s1', { state, session });
   assert.equal(taken.chosen(), undefined);
-  assert.equal(taken.nodes['#pay'].disabled, true);
+  assert.equal(taken.nodes['#pay'].textContent, '选时间');
   assert.match(taken.nodes['#slot-problem'].textContent, /19:00 约不了，请重选/);
   planChoice.pick(IMAGE.id);
   const longer = mountDetail('s1', { state: freshState(), session });
   assert.equal(longer.elements.hours.value, '3');
   assert.equal(longer.chosen(), undefined);
-  assert.equal(longer.nodes['#pay'].disabled, true);
+  assert.equal(longer.nodes['#pay'].textContent, '选时间');
 }));
 
 const shown = page => [page.elements.hours.value, page.picked(), page.elements.plan.value, page.nodes['#total'].innerHTML.match(/¥[\d.]+/)[0]];
@@ -353,6 +362,11 @@ test('the bottom button leads to plan, then time, and only then submits', () => 
   assert.deepEqual([prevented, page.nodes['#slots'].scrolled, page.nodes['#slots'].focused], [1, 1, 1]);
   Object.assign(page.at, { plans: { top: -300, bottom: 100 }, slots: { top: 300 } });
   page.scroll();
+  assert.deepEqual([button.type, button.textContent, button.disabled], ['button', '填写需求', false]);
+  press();
+  assert.deepEqual([prevented, page.located], [1, ['occasion']]);
+  page.fill('occasion', 'daily');
+  page.agree();
   assert.deepEqual([button.type, button.textContent, button.disabled], ['submit', '模拟支付并预约', false]);
   press();
   assert.equal(prevented, 0);
@@ -360,6 +374,65 @@ test('the bottom button leads to plan, then time, and only then submits', () => 
   page.at.slots = { top: 2600 };
   press();
   assert.equal(prevented, 1);
+}));
+
+test('payment shows only when time, occasion, services and consent are all there; until then the button finds the first gap', () => withPage(() => {
+  const page = mountDetail('s1', { state: freshState() });
+  const main = page.nodes['#pay'];
+  const press = () => {
+    let prevented = false;
+    main.onclick({ preventDefault: () => { prevented = true; } });
+    return [main.textContent, prevented, page.located.at(-1)];
+  };
+  assert.deepEqual(press(), ['填写需求', true, 'occasion']);
+  page.fill('occasion', 'other');
+  page.elements.occasion.onchange();
+  for (const id of PLANS[0].services) page.toggle(id);
+  assert.deepEqual(press(), ['填写需求', true, 'services']);
+  page.toggle('outfit');
+  assert.deepEqual(press(), ['填写需求', true, 'note']);
+  page.fill('note', '\u200d');
+  assert.deepEqual(press(), ['填写需求', true, 'note'], '看不见的字符不算');
+  page.fill('note', '去听音乐会');
+  assert.deepEqual(press(), ['填写需求', true, 'adult']);
+  page.agree();
+  assert.deepEqual(press().slice(0, 2), ['模拟支付并预约', false]);
+  page.elements.adult.checked = false;
+  page.fill('note', '去听音乐会');
+  assert.equal(main.textContent, '填写需求', '取消同意后支付也收回');
+}));
+
+test('assistive tech and Tab reach one payment button, never two with the same name', () => withPage(() => {
+  const page = mountDetail('s1', { state: freshState() });
+  const button = page.nodes['#sticky-pay'];
+  assert.deepEqual([button.textContent, button.attrs['aria-hidden'], button.tabIndex], ['选方案和时间', 'false', 0]);
+  Object.assign(page.at, { plans: { top: -300, bottom: 100 }, slots: { top: 300 } });
+  page.fill('occasion', 'daily');
+  page.agree();
+  assert.equal(button.textContent, page.nodes['#pay'].textContent);
+  assert.deepEqual([button.attrs['aria-hidden'], button.tabIndex], ['true', -1]);
+}));
+
+test('a service the customer removed stays removed when the hours come back, until the plan is picked again', () => withPage(() => {
+  const session = {};
+  planChoice.pick(IMAGE.id);
+  const page = mountDetail('s1', { state: freshState(), session });
+  const hours = value => { page.elements.hours.value = value; page.elements.hours.onchange(); };
+  page.toggle('hair');
+  for (const value of ['4', '3']) hours(value);
+  assert.deepEqual(page.picked(), IMAGE.services.filter(id => id !== 'hair'));
+  assert.equal(page.elements.plan.value, IMAGE.id);
+  // 换人、刷新后也一样。
+  page.leave();
+  planChoice.load();
+  const next = mountDetail('s2', { state: freshState(), session });
+  next.elements.hours.value = '4';
+  next.elements.hours.onchange();
+  next.elements.hours.value = '3';
+  next.elements.hours.onchange();
+  assert.ok(!next.picked().includes('hair'));
+  next.plan(IMAGE.id);
+  assert.deepEqual(next.picked(), IMAGE.services);
 }));
 
 test('sticky step never skips plans on short screens', () => {
@@ -453,6 +526,72 @@ test('dropping a core service turns the plan into 自定义, and clicking the pl
   assert.deepEqual([page.elements.plan.value, page.picked()], ['full', PLANS[1].services]);
 }));
 
+test('changing only the hours never brings back what the customer dropped; clicking the plan does', () => withPage(() => {
+  const page = mountDetail('s1', { state: freshState() });
+  const all = plan => PLANS.find(entry => entry.id === plan).services;
+  const hours = value => {
+    page.elements.hours.value = value;
+    page.elements.hours.onchange();
+    const total = page.nodes['#total'].innerHTML;
+    assert.ok(total.includes('¥' + value * 200 + '.00') && total.includes(' · ' + value + ' 小时'), total);
+    assert.ok(total.includes(planTitle(Number(value), page.picked())), total);
+  };
+  page.plan('image');
+  page.toggle('hair');
+  const kept = all('image').filter(id => id !== 'hair');
+  for (const [value, plan, services] of [
+    ['4', 'custom', kept], ['3', 'image', kept], ['2', 'custom', all('full').filter(id => id !== 'hair')], ['3', 'image', kept],
+    ['1', 'focus', all('focus')], ['2', 'custom', all('full').filter(id => id !== 'hair')],
+  ]) {
+    hours(value);
+    assert.deepEqual([page.elements.plan.value, page.picked()], [plan, services], value);
+  }
+  page.plan('full');
+  assert.deepEqual([page.elements.plan.value, page.picked()], ['full', all('full')]);
+  hours('3');
+  assert.deepEqual([page.elements.plan.value, page.picked()], ['image', all('image')]);
+}));
+
+test('a second reason without a second look is listed on its own, so the customer reads what the desk promised', () => {
+  const services = IMAGE.services.filter(id => id !== 'outfit');
+  const order = { ...filled({ services }), imagePlan: { secondSummary: '第二套选<b>风衣</b>' } };
+  assert.equal(hasKeptPlan(order), true);
+  assert.match(orderCard({ state: freshState(), role: 'stylist' }, order), /留着，结束后客户会看到/);
+  const row = /outfit-card-shared">.*第二套为什么适合<\/dt><dd>第二套选&lt;b&gt;风衣&lt;\/b&gt;<\/dd>/;
+  for (const look of [order.sheet.look, undefined]) {
+    const ended = { ...order, sheet: { ...order.sheet, look }, status: '待确认', endedAt: 3 };
+    for (const role of ['customer', 'stylist']) assert.match(renderSheet(ended, role), row);
+  }
+  // 有第二套图时，这句就在图旁边，不重复列。
+  const whole = { ...filled(), status: '待确认', endedAt: 3 };
+  assert.doesNotMatch(renderSheet(whole, 'customer'), /第二套为什么适合/);
+  const blank = { ...order, imagePlan: { colors: '藏蓝', secondSummary: ' ' }, status: '待确认', endedAt: 3 };
+  assert.doesNotMatch(renderSheet(blank, 'customer'), /第二套为什么适合/);
+});
+
+test('the record of program-written lines stays on the order, never on a page, and is not needed to read it', () => {
+  const order = filled();
+  const marked = { ...order, filled: { auto: ['summary-mark'], base: {}, draft: 'draft-mark' } };
+  const saved = load(marked);
+  assert.equal(saved.recovered, false);
+  assert.deepEqual(JSON.parse(serializeState(saved.state)).orders[0].filled, marked.filled);
+  for (const broken of [null, 5, 'x', { auto: 5 }]) assert.equal(load({ ...order, filled: broken }).recovered, false);
+  const ended = { ...marked, status: '待确认', endedAt: 3 };
+  for (const role of ['customer', 'stylist', 'admin']) for (const entry of [marked, ended]) {
+    assert.doesNotMatch(orderCard({ state: freshState(), role }, entry), /summary-mark|draft-mark/);
+  }
+  assert.doesNotMatch(orderCard({ state: freshState(), role: 'customer' }, ended), /请核对这一格/);
+});
+
+test('a button only counts as covered when the notice really overlaps it', () => {
+  const dock = { top: 766, bottom: 828, left: 16, right: 374, height: 62 };
+  const button = { top: 729, bottom: 775, left: 16, right: 134 };
+  assert.equal(hiddenBy(dock, button), 21);
+  assert.equal(hiddenBy({ ...dock, height: 0, top: 0, bottom: 0 }, button), 0);
+  assert.equal(hiddenBy({ ...dock, left: 1167, right: 1420 }, button), 0);
+  assert.equal(hiddenBy(dock, { ...button, top: 700, bottom: 746 }), 0);
+});
+
 test('a time that is free again asks for one more pick instead of saying it is taken', () => withPage(() => {
   const session = { 'style-companion-filters': JSON.stringify({ time: '19' }) };
   const page = mountDetail('s1', { state: freshState(), session });
@@ -464,9 +603,9 @@ test('a time that is free again asks for one more pick instead of saying it is t
   assert.match(page.nodes['#slot-problem'].textContent, /19:00 约不了/);
   hours('1');
   assert.equal(page.nodes['#slot-problem'].textContent, '时长改了，请再选一次开始时间。');
-  assert.equal(page.nodes['#pay'].disabled, true);
+  assert.equal(page.nodes['#pay'].textContent, '选时间');
   page.pick('19');
-  assert.deepEqual([page.chosen(), page.nodes['#slot-problem'].textContent, page.nodes['#pay'].disabled], ['19', '', false]);
+  assert.deepEqual([page.chosen(), page.nodes['#slot-problem'].textContent, page.nodes['#pay'].textContent], ['19', '', '填写需求']);
 }));
 
 test('an order called 全面形象分析 always needs two looks, everywhere, and anything else is never called that', () => {
@@ -511,6 +650,30 @@ test('an order saved before the plan rule changed still loads and shows what was
   assert.doesNotMatch(html, /这单还缺|未填写/);
 });
 
+test('leftover drafts on a running order can be seen, edited and cleared, and never hide the required lines', () => {
+  const services = IMAGE.services.filter(id => id !== 'outfit');
+  const order = serve(booking({ services }));
+  const { look, ...sheet } = exampleSheet(order.brief);
+  const plan = exampleImagePlan(order.brief, look);
+  const desk = patch => orderCard({ state: freshState(), role: 'stylist' }, { ...order, sheet, ...patch });
+  for (const imagePlan of [{ colors: plan.colors }, { secondLook: plan.secondLook }, { secondSummary: '以前写的' }]) {
+    assert.equal(hasKeptPlan({ ...order, imagePlan }), true);
+    const html = desk({ imagePlan });
+    assert.match(html, /以前写过的草稿.*data-clear-kept/);
+    assert.match(html, /第二套搭配（选填）/);
+    assert.ok(html.includes('value="' + (imagePlan.colors || imagePlan.secondSummary || '') + '"'));
+  }
+  for (const imagePlan of [undefined, {}, { colors: '\u200b' }]) assert.doesNotMatch(desk({ imagePlan }), /以前写过的草稿/);
+  // 正常的 3 小时单照旧，不出现这一块。
+  assert.doesNotMatch(orderCard({ state: freshState(), role: 'stylist' }, filled()), /以前写过的草稿/);
+  // 只有第二套、没有第一套时，两句必填的话也在。
+  const ended = { ...order, sheet, imagePlan: { secondLook: plan.secondLook }, status: '待确认', endedAt: 3 };
+  assert.equal(load(ended).recovered, false);
+  const html = renderSheet(ended, 'customer');
+  for (const text of [sheet.summary, sheet.extras, '第二套']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /outfit-card-verdict/);
+});
+
 test('invisible characters do not count as an answer, but stored text is kept as written', () => {
   for (const blank of ['', ' ', '\u200b', '\u200d', '\u2060', '\ufeff', '\u00ad', '\u3164', '\u2800', '\u200b \u2060']) {
     assert.equal(isBlank(blank), true, JSON.stringify(blank));
@@ -520,7 +683,7 @@ test('invisible characters do not count as an answer, but stored text is kept as
   const imagePlan = { ...order.imagePlan, colors: '\u2060', cut: '\u200b' };
   assert.throws(() => transition({ ...order, imagePlan }, 'end', 'stylist', 3),
     error => error.missing.map(gap => gap.id).join() === 'colors,cut');
-  assert.throws(() => validateDelivery({ ...order, sheet: { ...order.sheet, summary: '\u200d' } }), /一句话/);
+  assert.throws(() => validateDelivery({ ...order, sheet: { ...order.sheet, summary: '\u200d' } }), /为什么适合你/);
   const kept = { ...order, imagePlan: { ...order.imagePlan, colors: '雾\u200b蓝' } };
   assert.equal(transition(kept, 'end', 'stylist', 3).imagePlan.colors, '雾\u200b蓝');
   assert.throws(() => booking({ occasion: 'other', note: '\u200b' }), /补充说明/);
