@@ -16,7 +16,7 @@ import {
   mountLookbook,
 } from './looks.mjs';
 import { renderHeroMarkup } from './hero.mjs';
-import { renderServiceOverviewMarkup, renderSampleCardsMarkup } from './service-showcase.mjs';
+import { mountServiceOverview, renderServiceOverviewMarkup, renderSampleCardsMarkup } from './service-showcase.mjs';
 import { SCENE_STORAGE_KEY, FILTERS_STORAGE_KEY, syncSceneStorage, readSavedFilters, writeSavedFilters, clearHomeSessionState, createDetailReturn, bindHomeSession, filterToggleText } from './home.mjs';
 import { syncNoticeDock, mountNoticeDock } from './notice-ui.mjs';
 import { SAMPLE_CARDS, SERVICES } from './service-content.mjs';
@@ -458,8 +458,8 @@ test('hero and service showcase compute prices dynamically and never leak stylis
 
 test('head-to-toe photo is lazy and its numbers match the service list', () => {
   const html = renderServiceOverviewMarkup(CONFIG);
-  assert.ok(html.includes(HEAD_TO_TOE_SRC));
-  assert.match(html, /<img[^>]*loading="lazy"/);
+  assert.ok(html.includes(`data-src="${HEAD_TO_TOE_SRC}"`));
+  assert.doesNotMatch(html, /<img[^>]* src=/, '紧挨首屏，浏览器自带的懒加载会提前下载');
   assert.doesNotMatch(html, /<svg/);
   const pins = [...html.matchAll(/data-service-pin="(\w+)"[^>]*>(\d\d)</g)];
   for (const [, id, number] of pins) {
@@ -467,6 +467,34 @@ test('head-to-toe photo is lazy and its numbers match the service list', () => {
   }
   assert.deepEqual(new Set(pins.map(pin => pin[1])), new Set(SERVICES.map(item => item.id).filter(id => id !== 'analysis')));
   assert.match(html, /AI 示意图/);
+});
+
+test('head-to-toe photo only gets its address once it scrolls near', () => {
+  const photo = { dataset: { src: HEAD_TO_TOE_SRC } };
+  const container = { querySelectorAll: () => [], querySelector: () => photo };
+  const before = globalThis.IntersectionObserver;
+  let notify;
+  let stopped = 0;
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { notify = callback; }
+    observe() {}
+    disconnect() { stopped += 1; }
+  };
+  try {
+    const destroy = mountServiceOverview(container);
+    notify([{ isIntersecting: false }]);
+    assert.equal(photo.src, undefined);
+    notify([{ isIntersecting: true }]);
+    assert.equal(photo.src, HEAD_TO_TOE_SRC);
+    assert.equal(stopped, 1);
+    destroy();
+    delete photo.src;
+    delete globalThis.IntersectionObserver;
+    mountServiceOverview(container)();
+    assert.equal(photo.src, HEAD_TO_TOE_SRC, '不支持时直接显示');
+  } finally {
+    globalThis.IntersectionObserver = before;
+  }
 });
 
 test('sample cards are one photo, three named colors and at most three short lines', () => {
@@ -486,6 +514,7 @@ test('sample cards are one photo, three named colors and at most three short lin
     const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
     assert.ok(lines.length >= 2 && lines.length <= 3);
     lines.forEach(line => assert.ok(line.length <= 24, line));
+    if (lines.length > photo.lines.length) assert.match(lines.at(-1), /^头发：/);
     photo.lines.slice(0, 2).forEach(line => assert.ok(lines.includes(line)));
   });
 });

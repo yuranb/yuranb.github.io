@@ -23,8 +23,8 @@ const PHOTO_PINS = [
   { service: 'bags', x: 48, y: 11 },
   { service: 'accessories', x: 73, y: 11 },
   { service: 'outfit', x: 35, y: 47 },
-  { service: 'shoes', x: 21, y: 79 },
-  { service: 'bags', x: 45, y: 77 },
+  { service: 'shoes', x: 21, y: 68 },
+  { service: 'bags', x: 45, y: 71 },
   { service: 'accessories', x: 76, y: 81 },
 ];
 
@@ -33,7 +33,7 @@ function renderHeadToToePhoto() {
     const number = SERVICES.findIndex(item => item.id === pin.service) + 1;
     return '<span class="service-pin" aria-hidden="true" style="left:' + pin.x + '%;top:' + pin.y + '%" data-service-pin="' + pin.service + '">0' + number + '</span>';
   }).join('');
-  return '<div class="service-photo"><img src="' + esc(HEAD_TO_TOE_SRC) + '" width="900" height="1200" alt="' + HEAD_TO_TOE_ALT + '" loading="lazy" decoding="async">' + pins + '</div>';
+  return '<div class="service-photo"><img data-src="' + esc(HEAD_TO_TOE_SRC) + '" width="900" height="1200" alt="' + HEAD_TO_TOE_ALT + '" decoding="async">' + pins + '</div>';
 }
 
 function renderPlanPriceText(hours, config) {
@@ -126,6 +126,22 @@ export function renderServiceOverviewMarkup(config) {
   ].join('');
 }
 
+// 这张图紧挨首屏，loading="lazy" 会提前一千多像素下载，所以滚到附近才给地址。
+function loadPhotoWhenNear(photo) {
+  const show = () => { photo.src = photo.dataset.src; };
+  if (typeof IntersectionObserver !== 'function') {
+    show();
+    return () => {};
+  }
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    show();
+  });
+  observer.observe(photo);
+  return () => observer.disconnect();
+}
+
 export function mountServiceOverview(container) {
   if (!container) return () => {};
   const rows = [...container.querySelectorAll('[data-service-row]')];
@@ -155,7 +171,10 @@ export function mountServiceOverview(container) {
     handlers.push([pin, onEnter, onLeave]);
   });
 
+  const stopPhoto = loadPhotoWhenNear(container.querySelector('img[data-src]'));
+
   return () => {
+    stopPhoto();
     handlers.forEach(([el, onEnter, onLeave]) => {
       el.removeEventListener('pointerenter', onEnter);
       el.removeEventListener('pointerleave', onLeave);
@@ -169,7 +188,7 @@ const shortLine = text => String(text).replace(/。$/, '');
 function renderSampleCard(sample) {
   const [occasion, gender] = sample.id.split('-');
   const photo = pickPhoto(occasion, gender);
-  const lines = [...photo.lines, sample.card.hairNow].map(shortLine).slice(0, 3);
+  const lines = [...photo.lines, '头发：' + sample.card.hairNow].map(shortLine).slice(0, 3);
   return [
     '<article class="sample-card" aria-label="' + esc(sample.title) + '">',
     '<img class="sample-card-photo" src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt) + '" loading="lazy" decoding="async">',
