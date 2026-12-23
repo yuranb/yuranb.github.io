@@ -4,364 +4,225 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#12100E">
+  <meta name="theme-color" content="#2b1d14">
   <title>搭伴 · 广州陪逛搭配师 · 礼宾酒店风格</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="demo-bar" role="note">演示版，不产生真实交易，人物均为虚构</div>
 
-  <div class="demo-bar" role="note">
-    演示版，不产生真实交易，人物均为虚构 · 广州公共商场陪逛搭配原型
-  </div>
-
-  <header class="desk-header">
-    <a class="brand-mark" href="#hero" aria-label="搭伴 · 广州首页">
-      <span class="brand-emblem" aria-hidden="true">搭</span>
-      <span class="brand-word">
-        <strong id="brand-name">搭伴</strong>
-        <small id="brand-city">广州 · 礼宾陪逛</small>
-      </span>
+  <header class="top">
+    <a class="brand" href="#hero" aria-label="搭伴，回到页首">
+      <span class="brand-mark" aria-hidden="true">搭</span>
+      <span class="brand-name">搭伴<small>广州陪逛搭配</small></span>
     </a>
-    <nav class="desk-nav" aria-label="页面导航">
-      <a href="#services">价目</a>
+    <nav class="top-nav" aria-label="页面导航">
+      <a href="#card">形象卡</a>
+      <a href="#prices">价目</a>
       <a href="#stylists">搭配师</a>
-      <a href="#briefing">形象卡</a>
-      <a href="#guarantees">保障</a>
+      <a href="#promise">保障</a>
     </nav>
   </header>
 
-  <main id="main">
-    <!-- 首屏：烟熏胡桃皮礼宾台 × 两件式迎宾夹（抽出棉纸卡 + 磨砂青铜八角钥匙牌） -->
-    <section id="hero" class="hero-stage" aria-labelledby="hero-title">
-      <div class="hero-walnut-louvers" aria-hidden="true"></div>
+  <main id="main" tabindex="-1">
+    <section id="hero" class="hero" aria-labelledby="hero-title">
       <div class="hero-inner">
-        <div class="hero-copy">
-          <p class="eyebrow">广州公共商场 · 陪逛搭配</p>
+        <div class="hero-head">
           <h1 id="hero-title">逛街的事，<br>从头到脚替你安排。</h1>
-          <p class="hero-lead">
-            不推销、不凑单。照着你的场合与身形说实在话，选合适再买。
-          </p>
-
-          <dl class="hero-ledger" aria-label="核心服务信息">
-            <div>
-              <dt>服务费用</dt>
-              <dd id="hero-rate" class="num">¥200 / 小时</dd>
-            </div>
-            <div>
-              <dt>见面地点</dt>
-              <dd>广州公共商场</dd>
-            </div>
-            <div>
-              <dt>取消规则</dt>
-              <dd>签到前全额退</dd>
-            </div>
-          </dl>
-
-          <div class="hero-cta-row">
-            <a class="btn-vellum" href="../../index.html#home">
-              <span>去预约</span>
-              <span class="btn-arrow" aria-hidden="true">→</span>
-            </a>
-            <p class="hero-quiet-note">仅限 18 岁以上 · 费用不含商品</p>
-          </div>
+          <p class="hero-lead">在广州的公共商场，搭配师陪你一件件试。</p>
         </div>
 
-        <!-- 两件式实体皮质迎宾夹 -->
-        <div class="hero-folio-wrap" aria-label="礼宾迎宾夹示意图">
-          <div class="folio-assembly">
-            <!-- 上层露出半截的厚棉纸迎宾卡 -->
-            <div class="welcome-card" aria-hidden="true">
-              <div class="welcome-card-inner">
-                <div class="welcome-head">
-                  <span class="welcome-kicker">今日陪逛简报</span>
-                  <span class="welcome-no num">FOLIO · 01</span>
-                </div>
-                <p class="welcome-title">从头到脚 6 项梳理</p>
-                <div class="welcome-list">
-                  <span>形象分析</span>
-                  <span>发型建议</span>
-                  <span>服装鞋履</span>
-                  <span>包帽配饰</span>
-                </div>
-                <p class="welcome-quote">“头发太短，先留到眉毛长度，<br>留好再约设计发型。”</p>
-              </div>
-            </div>
-
-            <!-- 下层深棕鞍皮夹口袋（顶边带半圆拇指抽取缺口） -->
-            <div class="leather-pocket">
-              <svg class="pocket-lip-svg" viewBox="0 0 420 28" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0 0 H164 Q174 0 179 9 A33 22 0 0 0 241 9 Q246 0 256 0 H420 V28 H0 Z" fill="#211B16"/>
-                <path d="M0 0.75 H164 Q174 0.75 179 9.5 A33 22 0 0 0 241 9.5 Q246 0.75 256 0.75 H420" fill="none" stroke="#C5AE90" stroke-opacity="0.34" stroke-width="1"/>
-                <path d="M10 8 H162 Q170 8 175 15 A38 24 0 0 0 245 15 Q250 8 258 8 H410" fill="none" stroke="#9C7152" stroke-opacity="0.58" stroke-width="1" stroke-dasharray="4 3"/>
+        <!-- 皮夹里插着两套实物照片，外面挂青铜行李牌 -->
+        <div class="hero-folio">
+          <figure class="print print-a photo">
+            <img src="../../assets/outfits/daily-f.webp" width="900" height="1200" fetchpriority="high"
+              alt="平铺搭配图，鼠尾草绿开衫、米白内搭、浅蓝牛仔裤、米白帆布鞋、原色帆布托特包">
+            <figcaption>女 · 日常</figcaption>
+          </figure>
+          <figure class="print print-b photo">
+            <img src="../../assets/outfits/commute-m.webp" width="900" height="1200" fetchpriority="high"
+              alt="平铺搭配图，藏蓝西装外套、白衬衫、灰色西裤、黑色系带皮鞋、黑色公文托特包">
+            <figcaption>男 · 通勤</figcaption>
+          </figure>
+          <div class="pocket">
+            <svg class="pocket-lip" viewBox="0 0 420 28" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 0H164Q174 0 179 9A33 22 0 0 0 241 9Q246 0 256 0H420V28H0Z" fill="#6b4329"/>
+              <path d="M0 .75H164Q174 .75 179 9.5A33 22 0 0 0 241 9.5Q246 .75 256 .75H420" fill="none" stroke="#c99b70" stroke-opacity=".7"/>
+              <path d="M10 8H162Q170 8 175 15A38 24 0 0 0 245 15Q250 8 258 8H410" fill="none" stroke="#e0b88e" stroke-opacity=".6" stroke-dasharray="4 3"/>
+            </svg>
+            <div class="pocket-body">
+              <svg class="fob" viewBox="0 0 320 124" role="img" aria-labelledby="fob-title">
+                <title id="fob-title">青铜行李牌，每小时 200 元，广州公共商场</title>
+                <defs>
+                  <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ecdcc4"/><stop offset=".45" stop-color="#cdb393"/><stop offset="1" stop-color="#a1825f"/>
+                  </linearGradient>
+                </defs>
+                <rect x="6" y="49" width="76" height="26" rx="13" fill="#3a2417"/>
+                <rect x="10" y="53" width="68" height="18" rx="9" fill="none" stroke="#c99b70" stroke-opacity=".7" stroke-width=".8" stroke-dasharray="3 2.5"/>
+                <circle cx="26" cy="62" r="5" fill="#d9c2a3"/><circle cx="26" cy="62" r="2" fill="#5d4735"/>
+                <ellipse cx="76" cy="62" rx="12" ry="15" fill="none" stroke="#dfc9ab" stroke-width="3"/>
+                <path d="M108 16H284L306 38V86L284 108H108L86 86V38Z" fill="url(#plate)"/>
+                <path d="M113 23H279L298 42V82L279 101H113L94 82V42Z" fill="none" stroke="#2b2017" stroke-opacity=".4"/>
+                <circle cx="106" cy="62" r="7" fill="#544233"/><circle cx="106" cy="62" r="4.6" fill="#18130f"/>
+                <text id="fob-rate" x="205" y="65" text-anchor="middle" font-size="31" font-weight="600" fill="#1b140e">¥200/小时</text>
+                <text x="205" y="88" text-anchor="middle" font-size="14" letter-spacing="2" fill="#33261a">广州公共商场</text>
               </svg>
+              <p id="hero-areas" class="pocket-areas"></p>
+            </div>
+          </div>
+        </div>
 
-              <div class="pocket-body">
-                <div class="pocket-meta">
-                  <span>CONCIERGE DESK</span>
-                  <span class="num">GUANGZHOU</span>
+        <div class="hero-act">
+          <div class="btn-row">
+            <a class="btn btn-paper" href="../../index.html#home">去预约</a>
+            <a class="btn btn-line" href="#card">先看我的形象卡</a>
+          </div>
+          <p class="hero-note">签到前取消全额退款。服务费不含商品，仅限 18 岁以上。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="card" class="desk" aria-labelledby="card-heading">
+      <div class="shell">
+        <div class="section-head">
+          <h2 id="card-heading">选两样，先看一套。</h2>
+          <p>场合和性别选好就出卡。想更贴合自己，再往下填。</p>
+        </div>
+
+        <form id="register" class="register" novalidate>
+          <div class="sheet sheet-a">
+            <fieldset>
+              <legend>什么场合穿</legend>
+              <div id="field-occasion" class="chips chips-4"></div>
+            </fieldset>
+            <fieldset>
+              <legend>性别</legend>
+              <div id="field-gender" class="chips chips-3"></div>
+            </fieldset>
+          </div>
+
+          <div class="tray">
+            <article id="look-card" class="look-card" aria-label="形象卡"></article>
+            <div class="tray-pocket">
+              <p id="tray-plan" class="tray-plan"></p>
+              <a class="btn btn-paper" href="../../index.html#home">去预约</a>
+            </div>
+            <p id="card-status" class="sr-only" role="status"></p>
+          </div>
+
+          <div class="sheet-b-wrap">
+            <a id="live-bar" class="live-bar" href="#look-card"></a>
+            <details id="more" class="sheet sheet-b">
+              <summary>再说细一点<span>都可以不填，再点一次就取消</span></summary>
+
+              <div class="measures">
+                <div class="measure">
+                  <label for="input-height">身高（cm）</label>
+                  <input id="input-height" data-measure="heightCm" type="number" inputmode="numeric" min="130" max="210" step="1" placeholder="例如 165" autocomplete="off" aria-describedby="hint-height error-height">
+                  <p id="hint-height" class="hint">用来定裤长、裙长，会写进卡里。</p>
+                  <p id="error-height" class="error" role="alert"></p>
                 </div>
-
-                <!-- 磨砂锡青铜八角房卡钥匙牌 -->
-                <div class="key-fob-area">
-                  <svg class="key-fob-svg" viewBox="0 0 320 124" role="img" aria-label="磨砂青铜礼宾钥匙牌：每小时两百元，广州公共商场" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                      <linearGradient id="bronzePlate" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#D7C3A9"/>
-                        <stop offset="40%" stop-color="#B59B7C"/>
-                        <stop offset="76%" stop-color="#9A7F62"/>
-                        <stop offset="100%" stop-color="#7E654B"/>
-                      </linearGradient>
-                      <linearGradient id="bronzeBevel" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#F2E7D8" stop-opacity="0.55"/>
-                        <stop offset="50%" stop-color="#B59B7C" stop-opacity="0.08"/>
-                        <stop offset="100%" stop-color="#221912" stop-opacity="0.38"/>
-                      </linearGradient>
-                      <linearGradient id="strapLeather" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#4A3628"/>
-                        <stop offset="100%" stop-color="#2D2018"/>
-                      </linearGradient>
-                      <pattern id="brushedMetal" width="4" height="4" patternUnits="userSpaceOnUse">
-                        <line x1="0" y1="1" x2="4" y2="1" stroke="#FFF7EC" stroke-opacity="0.09" stroke-width="0.6"/>
-                        <line x1="0" y1="3" x2="4" y2="3" stroke="#241B14" stroke-opacity="0.09" stroke-width="0.6"/>
-                      </pattern>
-                      <filter id="fobShadow" x="-10%" y="-18%" width="122%" height="148%">
-                        <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#090705" flood-opacity="0.66"/>
-                      </filter>
-                    </defs>
-
-                    <!-- 皮质挂带与黄铜铆钉 -->
-                    <rect x="6" y="49" width="76" height="26" rx="13" fill="url(#strapLeather)" stroke="#16100C" stroke-width="1"/>
-                    <rect x="10" y="53" width="68" height="18" rx="9" fill="none" stroke="#9D7454" stroke-opacity="0.52" stroke-width="0.8" stroke-dasharray="3 2.5"/>
-                    <circle cx="26" cy="62" r="5" fill="#C6AE91" stroke="#2D2018" stroke-width="1"/>
-                    <circle cx="26" cy="62" r="2" fill="#5D4735"/>
-
-                    <!-- 金属连接圈 -->
-                    <ellipse cx="76" cy="62" rx="12" ry="15" fill="none" stroke="#D1BBA0" stroke-width="3"/>
-                    <ellipse cx="76" cy="62" rx="12" ry="15" fill="none" stroke="#4D3C2C" stroke-opacity="0.45" stroke-width="0.8"/>
-
-                    <!-- 八角钥匙牌主体 -->
-                    <g filter="url(#fobShadow)">
-                      <polygon points="108,16 284,16 306,38 306,86 284,108 108,108 86,86 86,38" fill="url(#bronzePlate)"/>
-                      <polygon points="108,16 284,16 306,38 306,86 284,108 108,108 86,86 86,38" fill="url(#brushedMetal)"/>
-                      <polygon points="108,16 284,16 306,38 306,86 284,108 108,108 86,86 86,38" fill="url(#bronzeBevel)"/>
-                      <polygon points="113,23 279,23 298,42 298,82 279,101 113,101 94,82 94,42" fill="none" stroke="#2B2017" stroke-opacity="0.34" stroke-width="1"/>
-                      <!-- 钥匙穿孔与黄铜包圈 -->
-                      <circle cx="106" cy="62" r="7" fill="#544233"/>
-                      <circle cx="106" cy="62" r="4.6" fill="#18130F"/>
-                      <text x="202" y="43" text-anchor="middle" font-size="8.5" letter-spacing="2.6" fill="#2B2017" font-family="Georgia, serif">STYLING CONCIERGE</text>
-                      <text id="fob-rate" x="202" y="74" text-anchor="middle" font-size="27" font-weight="600" letter-spacing="0.8" fill="#1B140E" font-family="Georgia, serif">¥200 / HR</text>
-                      <text x="202" y="92" text-anchor="middle" font-size="8" letter-spacing="2.2" fill="#3B2E22" font-family="sans-serif">GZ · PUBLIC MALL</text>
-                    </g>
-                  </svg>
-                </div>
-
-                <div class="folio-areas" id="hero-areas" aria-label="开放商圈">
-                  <!-- 由 app.mjs 写入 CONFIG.areas -->
+                <div class="measure">
+                  <label for="input-weight">体重（kg）</label>
+                  <input id="input-weight" data-measure="weightKg" type="number" inputmode="numeric" min="30" max="180" step="1" placeholder="例如 58" autocomplete="off" aria-describedby="hint-weight error-weight">
+                  <p id="hint-weight" class="hint">只供搭配师选尺码，不影响这张卡。</p>
+                  <p id="error-weight" class="error" role="alert"></p>
                 </div>
               </div>
-            </div>
+
+              <fieldset>
+                <legend>年龄段</legend>
+                <div id="field-ageRange" class="chips chips-5"></div>
+              </fieldset>
+              <fieldset>
+                <legend>想做什么<span>可多选，用来估时长</span></legend>
+                <div id="field-services" class="chips chips-3"></div>
+              </fieldset>
+              <fieldset>
+                <legend>喜欢的风格<span>见面时参考，不影响这张卡</span></legend>
+                <div id="field-style" class="chips chips-5"></div>
+              </fieldset>
+              <fieldset>
+                <legend>买衣服的预算<span>见面时参考，不含服务费</span></legend>
+                <div id="field-budget" class="chips chips-5"></div>
+              </fieldset>
+              <p id="noted" class="noted" role="status"></p>
+              <p class="hint">只留在这个页面里，不保存，不上传，刷新就没了。请不要填姓名和联系方式。</p>
+            </details>
           </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="services" class="linen" aria-labelledby="services-title">
+      <div class="shell services">
+        <figure class="head-to-toe photo">
+          <img id="overview-photo" width="900" height="1200" loading="lazy" alt="平铺总览图，木梳、针织帽、围巾、驼色短外套、深棕长裤、棕色皮鞋、棕色手提包和金色首饰">
+          <span class="pin" style="--x:26%;--y:12%" aria-hidden="true">发型</span>
+          <span class="pin" style="--x:48%;--y:7.5%" aria-hidden="true">帽子</span>
+          <span class="pin" style="--x:30%;--y:63.5%" aria-hidden="true">衣服</span>
+          <span class="pin" style="--x:21%;--y:91.5%" aria-hidden="true">鞋子</span>
+          <span class="pin" style="--x:45%;--y:91.5%" aria-hidden="true">包</span>
+          <span class="pin" style="--x:74%;--y:91.5%" aria-hidden="true">配饰</span>
+        </figure>
+        <div>
+          <h2 id="services-title">从头到脚，六样都管。</h2>
+          <dl id="service-list" class="service-list"></dl>
+          <aside class="memo" aria-label="一条实在话">
+            <p>有位男客人头发太短，搭配师的建议是：先留到眉毛的长度，留好再预约设计发型。</p>
+          </aside>
         </div>
       </div>
     </section>
 
-    <!-- 01 · 服务目录、实在话棉纸便笺、三档时长、四步行程轨 -->
-    <section id="services" class="desk-section" aria-labelledby="services-title">
-      <div class="section-shell">
-        <div class="section-intro">
-          <p class="eyebrow">01 · 服务与价目</p>
-          <h2 id="services-title">六项梳理，三档时长，四步办妥。</h2>
-          <p class="section-lead">按小时预约，服务费只为陪逛与搭配建议。买什么、买不买，全程由你决定。</p>
+    <section id="prices" class="desk" aria-labelledby="prices-title">
+      <div class="shell">
+        <div class="price-sheet">
+          <h2 id="prices-title">礼宾价目</h2>
+          <p class="price-unit">陪逛搭配，每小时 <span id="unit-price"></span></p>
+          <ul id="plan-list" class="plan-list"></ul>
+          <p id="plan-note" class="hint"></p>
         </div>
-
-        <ol id="service-list" class="concierge-ledger-grid" aria-label="从头到脚的 6 项服务"></ol>
-
-        <!-- 实在话暖白棉纸备忘笺 -->
-        <aside id="real-advice" class="memo-vellum" aria-label="搭配师实在话示例"></aside>
-
-        <!-- 3 档时长与总价 -->
-        <div class="sub-block">
-          <div class="sub-head">
-            <h3>三档建议时长与总价</h3>
-            <p class="sub-meta">单价固定 <span id="plan-unit-price" class="num">¥200</span>/小时 · 总价按时长实时计算</p>
-          </div>
-          <div id="plan-grid" class="plan-brass-grid"></div>
-          <p id="plan-note" class="plan-footnote"></p>
-        </div>
-
-        <!-- 4 步行程轨 -->
-        <div class="sub-block">
-          <div class="sub-head">
-            <h3>四步陪逛流程</h3>
-            <p class="sub-meta">从下单到拿到建议单，不用提前做功课</p>
-          </div>
-          <ol id="step-track" class="step-track"></ol>
-        </div>
+        <h2 class="steps-title">约好以后，这样走</h2>
+        <ol id="steps" class="steps"></ol>
       </div>
     </section>
 
-    <!-- 02 · 礼宾钥匙柜（8 位虚构搭配师） -->
-    <section id="stylists" class="desk-section desk-section-alt" aria-labelledby="stylists-title">
-      <div class="section-shell">
-        <div class="section-intro section-intro-split">
-          <div>
-            <p class="eyebrow">02 · 搭配师名录</p>
-            <h2 id="stylists-title">八位虚构搭配师，遮住名字也能分清。</h2>
-            <p class="section-lead">每张名刺牌只突出“适合谁”。点击场合筛选，也可把对方方向带入下方形象卡试做。</p>
-          </div>
-          <p id="stylist-count" class="count-readout num" aria-live="polite"></p>
+    <section id="stylists" class="cabinet-wall" aria-labelledby="stylists-title">
+      <div class="shell">
+        <div class="section-head">
+          <h2 id="stylists-title">哪把钥匙像你？</h2>
+          <p>每把钥匙是一位搭配师，牌上写着适合谁。点一下，取下来细看。</p>
         </div>
-
-        <div id="scene-filters" class="filter-bar" role="group" aria-label="按场合筛选搭配师"></div>
-        <div id="stylist-grid" class="stylist-grid"></div>
-        <p class="section-disclaimer">注：人物均为虚构示例；左侧织物号牌为风格示意，非搭配师本人照片。</p>
+        <div id="scene-filters" class="filters" role="group" aria-label="按场合筛选搭配师"></div>
+        <p id="stylist-count" class="count" role="status"></p>
+        <ul id="cabinet" class="cabinet"></ul>
+        <p class="wall-note">搭配师均为虚构示例，牌面是代码画的面料纹样。</p>
       </div>
     </section>
 
-    <!-- 03 · 礼宾登记夹 + 10 秒棉纸形象卡 -->
-    <section id="briefing" class="desk-section" aria-labelledby="briefing-title">
-      <div class="section-shell">
-        <div class="section-intro">
-          <p class="eyebrow">03 · 礼宾登记与形象卡</p>
-          <h2 id="briefing-title">填几项基本情况，当场生成形象卡。</h2>
-          <p class="section-lead">全部计算只在当前页面内存里完成，不保存、不上传。请勿填写姓名和联系方式。</p>
-        </div>
-
-        <div class="briefing-layout">
-          <form id="briefing-form" class="briefing-folio" novalidate>
-            <div class="folio-form-head">
-              <span id="profile-title">说说你的情况</span>
-              <span class="memory-pill">仅在页面内存</span>
-            </div>
-
-            <div id="briefing-live-bar" class="briefing-live-bar num" aria-live="polite">
-              <!-- 由 app.mjs 实时刷新 -->
-            </div>
-
-            <p id="profile-lead" class="form-lead"></p>
-
-            <!-- 1. 场合 -->
-            <fieldset class="field-group">
-              <legend>1. 场合 <span class="req">*</span></legend>
-              <div id="field-occasion" class="chip-grid chip-grid-4"></div>
-              <p id="occasion-hint" class="field-hint"></p>
-            </fieldset>
-
-            <!-- 2. 想做什么 -->
-            <fieldset class="field-group">
-              <div class="legend-row">
-                <legend>2. 想做什么（可多选）</legend>
-                <span id="rec-plan-inline" class="rec-inline num"></span>
-              </div>
-              <div id="field-services" class="chip-grid chip-grid-3"></div>
-            </fieldset>
-
-            <!-- 3. 性别 -->
-            <fieldset class="field-group">
-              <legend>3. 性别</legend>
-              <div id="field-gender" class="chip-grid chip-grid-3"></div>
-            </fieldset>
-
-            <!-- 4. 年龄段 -->
-            <fieldset class="field-group">
-              <legend>4. 年龄段</legend>
-              <div id="field-age" class="chip-grid chip-grid-3"></div>
-            </fieldset>
-
-            <!-- 5 & 6. 身高体重 -->
-            <fieldset class="field-group">
-              <legend>5–6. 身高与体重（可跳过）</legend>
-              <div class="body-metrics">
-                <div class="slider-row">
-                  <div class="slider-head">
-                    <label for="input-height">身高</label>
-                    <output id="out-height" class="num" for="input-height">164 cm</output>
-                  </div>
-                  <input id="input-height" type="range" min="145" max="198" value="164" step="1">
-                </div>
-                <div class="slider-row">
-                  <div class="slider-head">
-                    <label for="input-weight">体重</label>
-                    <output id="out-weight" class="num" for="input-weight">52 kg</output>
-                  </div>
-                  <input id="input-weight" type="range" min="38" max="115" value="52" step="1">
-                </div>
-              </div>
-              <label class="skip-body-check">
-                <input id="input-skip-body" type="checkbox">
-                <span>不想填身高体重，先按肩线比例试版</span>
-              </label>
-            </fieldset>
-
-            <!-- 7. 风格 -->
-            <fieldset class="field-group">
-              <legend>7. 喜欢的风格</legend>
-              <div id="field-style" class="chip-grid chip-grid-3"></div>
-            </fieldset>
-
-            <!-- 8. 预算 -->
-            <fieldset class="field-group">
-              <legend>8. 买衣服的参考预算（不含服务费）</legend>
-              <div id="field-budget" class="chip-grid chip-grid-3"></div>
-            </fieldset>
-
-            <div class="form-footer">
-              <p id="profile-privacy" class="privacy-note"></p>
-              <button id="stamp-card-btn" type="submit" class="btn-vellum btn-wide">
-                <span>签发并查看形象卡</span>
-                <span class="btn-arrow" aria-hidden="true">→</span>
-              </button>
-            </div>
-          </form>
-
-          <!-- 右侧实体棉纸形象卡片 -->
-          <div class="card-tray-sticky">
-            <div class="tray-label">
-              <span>即时预览 · 10 秒读完</span>
-              <span id="live-status" aria-live="polite">已随当前资料更新</span>
-            </div>
-            <article id="image-card-frame" class="vellum-card" aria-labelledby="card-title">
-              <!-- 由 app.mjs 即时渲染 -->
-            </article>
-          </div>
-        </div>
+    <section id="promise" class="linen" aria-labelledby="promise-title">
+      <div class="shell">
+        <h2 id="promise-title">规矩先说清楚。</h2>
+        <ul id="promise-list" class="promise-list"></ul>
       </div>
     </section>
 
-    <!-- 04 · 礼宾四约与预约收尾 -->
-    <section id="guarantees" class="desk-section desk-section-alt" aria-labelledby="guarantees-title">
-      <div class="section-shell">
-        <div class="section-intro">
-          <p class="eyebrow">04 · 服务边界与保障</p>
-          <h2 id="guarantees-title">规矩先说清楚，逛起来才放心。</h2>
-        </div>
-
-        <div id="guarantee-grid" class="guarantee-grid"></div>
-
-        <div class="closing-plate">
-          <div>
-            <p class="eyebrow">准备出发</p>
-            <h3>选好时间与广州商圈，剩下交给我们陪你逛。</h3>
-            <p class="closing-sub">点击下方按钮进入现有的可操作预约演示页。</p>
-          </div>
-          <a class="btn-vellum" href="../../index.html#home">
-            <span>去预约</span>
-            <span class="btn-arrow" aria-hidden="true">→</span>
-          </a>
-        </div>
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="shell closing-inner">
+        <h2 id="closing-title">说好场合，剩下的我们陪你逛。</h2>
+        <a class="btn btn-paper" href="../../index.html#home">去预约</a>
       </div>
     </section>
   </main>
 
-  <footer class="desk-footer">
-    <div class="footer-inner">
-      <div class="footer-copy">
-        <strong>搭伴 · 广州陪逛搭配师（礼宾酒店风格演示）</strong>
-        <p>演示版，不产生真实交易，人物均为虚构。商场仅作见面地点示例，与平台没有合作关系。</p>
-      </div>
-      <a class="footer-back" href="../index.html">← 返回风格总览</a>
+  <footer class="foot">
+    <div class="shell foot-inner">
+      <p>演示版，不产生真实交易，人物均为虚构。衣物照片是 AI 生成的示意图，不是在售商品。商场仅作见面地点示例，与平台没有合作关系。</p>
+      <a class="btn btn-line" href="../index.html">返回风格总览</a>
     </div>
   </footer>
 
