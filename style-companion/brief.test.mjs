@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateBrief, validateSheet, visibleBrief, exampleSheet, renderSheet } from './brief.mjs';
+import { parseMeasurement, validateBrief, validateSheet, visibleBrief, exampleSheet, renderSheet } from './brief.mjs';
 import { CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, SERVICES, PLANS } from './service-content.mjs';
 import { freshState, loadStateInfo, STORAGE_KEY, validState } from './store.mjs';
 import { mergeStates, writeSingleTab } from './sync.mjs';
@@ -39,8 +39,15 @@ test('structured brief allows only known, unique options and enforces bounds in 
   for (const height of [120, 220]) for (const weight of [30, 60.1, 200]) validateBrief(brief({ height, weight }));
   assert.equal(booking({ brief: brief({ occasion: 'other', note: '毕业典礼' }) }).note, '毕业典礼');
   assert.equal(booking({ brief: brief({ height: null, weight: null, gender: '', age: '', size: '',
-    budget: '', styles: [], goals: [], avoid: '' }) }).note, '');
+    budget: '', styles: [], goals: [], avoid: '' }) }).note, '旅行 · 服装搭配');
   assert.throws(() => booking({ sheet: {} }));
+});
+
+test('optional measurements are decimal input and cannot silently round or use exponents', () => {
+  assert.equal(parseMeasurement('height', ''), null);
+  assert.equal(parseMeasurement('weight', '63.1'), 63.1);
+  for (const value of ['65.00', '6e1', '1e-6']) assert.throws(() => parseMeasurement('weight', value));
+  for (const value of ['160.5', '1.6e2']) assert.throws(() => parseMeasurement('height', value));
 });
 
 test('private profile and settlement visibility in the actual order markup', () => {
@@ -86,6 +93,7 @@ test('every selected service imposes exactly the corresponding short card requir
   }
   const order = start(booking({ brief: brief({ services: PLANS[2].services }) }));
   assert.throws(() => transition(order, 'end', 'stylist', 3), /一句话.*头发现在.*鞋包配饰.*搭配图/);
+  assert.throws(() => validateSheet({ look: { top: ['tee', 'white'] } }, order.brief, true), /一句话.*搭配图.*下装/);
   assert.equal(load({ ...order, sheet: base }).recovered, false);
   assert.equal(load({ ...finish(order), sheet: base }).recovered, true);
   assert.equal(load({ ...booking(), sheet: base }).recovered, true);

@@ -1,3 +1,4 @@
+import { parseMeasurement } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { price } from './rules.mjs';
 import { shanghaiDate } from './time.mjs';
@@ -19,6 +20,9 @@ export function bindBookingValidation(form, ctx, person) {
   };
   form.addEventListener('input', checkChoices);
   checkChoices();
+  for (const name of ['height', 'weight']) {
+    liveValidation(form, name, () => parseMeasurement(name, form.elements[name].value));
+  }
   liveValidation(form, 'date', () => {
     const date = form.elements.date.value;
     if (!date || date < shanghaiDate(ctx.now())) reject('请选择广州今天或未来日期。', 'date');

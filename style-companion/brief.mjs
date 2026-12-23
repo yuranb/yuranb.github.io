@@ -58,12 +58,19 @@ export function validateBrief(b) {
   return b;
 }
 
+export function parseMeasurement(key, value) {
+  if (!value) return null;
+  if (key === 'height') requireValue(/^\d+$/.test(value), '请用整数填写身高。', key);
+  else requireValue(/^\d+(?:\.\d)?$/.test(value), '体重最多保留一位小数。', key);
+  return Number(value);
+}
+
 export function readBrief(form) {
   const data = new FormData(form);
   const b = {};
   for (const key of ['occasion', 'gender', 'age', 'budget']) b[key] = data.get(key) || '';
   for (const key of ['services', 'styles', 'goals']) b[key] = data.getAll(key);
-  for (const key of ['height', 'weight']) b[key] = data.get(key) ? Number(data.get(key)) : null;
+  for (const key of ['height', 'weight']) b[key] = parseMeasurement(key, data.get(key));
   for (const key of freeText) b[key] = checkedText(form, key);
   return validateBrief(b);
 }
@@ -84,7 +91,7 @@ export function validateSheet(sheet, brief, complete = false) {
   }
   if (Object.hasOwn(sheet, 'look')) {
     const problem = lookProblem(sheet.look);
-    requireValue(!problem, problem, 'look');
+    if (problem) missing.push({ id: 'look', label: '搭配图（' + problem + '）' });
   } else if (complete && brief.services.includes('outfit')) {
     missing.push({ id: 'look', label: '搭配图' });
   }
@@ -114,6 +121,10 @@ function displayValue(key, value) {
   return Array.isArray(value) ? value.join('、') : value;
 }
 
+export function invitationNote(brief) {
+  return brief.note || [displayValue('occasion', brief.occasion), displayValue('services', brief.services)].join(' · ');
+}
+
 export function renderBrief(order, role) {
   const b = visibleBrief(order, role);
   if (!b) return '';
@@ -121,7 +132,7 @@ export function renderBrief(order, role) {
     const value = b[key];
     if (!value || (Array.isArray(value) && !value.length)) return '';
     return '<div' + (privateFields.includes(key) ? ' class="brief-private"' : '') + '><dt>' + label
-      + '</dt><dd>' + esc(displayValue(key, value)) + '</dd></div>';
+      + '</dt><dd><p>' + esc(displayValue(key, value)) + '</p></dd></div>';
   });
   return '<dl class="brief-summary">' + rows.join('') + '</dl>'
     + (role === 'admin' ? '<p>身材资料不向管理员显示</p>' : '');

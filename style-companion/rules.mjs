@@ -1,4 +1,4 @@
-import { validateBrief, validateSheet } from './brief.mjs';
+import { invitationNote, validateBrief, validateSheet } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { moderate } from './moderation.mjs';
 import { shanghaiDate, startInstant, nextDate } from './time.mjs';
@@ -99,7 +99,7 @@ export function book(data, stylist, orders, config, _legacyToday, now = 0) {
   ensure(CONFIG.malls.some(mall => mall.name === data.mall && mall.area === stylist.area), '请选择服务商圈内的公共商场，不能填写私人住址。', 'mall');
   if (data.brief !== undefined) validateBrief(data.brief);
   ensure(!Object.hasOwn(data, 'sheet'), '预约时不能填写形象卡片。');
-  const note = data.brief ? data.brief.note : plainText(data.note, 'note', '请填写需求说明。');
+  const note = data.brief ? invitationNote(data.brief) : plainText(data.note, 'note', '请填写需求说明。');
   return {
     ...data, note, money, status: '待接单', refund: 0,
     settlement: allocation(money, 0), reviews: {}, complaints: [],

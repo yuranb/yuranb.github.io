@@ -2,7 +2,7 @@ import { renderBrief, renderSheet, validateSheet, exampleSheet, sheetFields, she
 import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX } from './service-content.mjs';
 import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
 import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
-import { $, esc, yuan, option, options, checkedText, handleForm, liveModeration, liveValidation } from './ui.mjs';
+import { $, esc, yuan, option, options, checkedText, handleForm, liveModeration, liveValidation, clearErrors, fieldError } from './ui.mjs';
 
 const customerActions = {
   '待接单': [['cancel', '取消并退款']],
@@ -256,14 +256,21 @@ function selectedLook(form) {
 
 function readSheet(form, order, complete) {
   if (form.dataset.remoteConflict) throw new Error('另一页面已修改形象卡片，请刷新后核对。');
-  const sheet = {};
-  for (const field of sheetFields) {
-    const value = checkedText(form, field.id);
-    if (value) sheet[field.id] = value;
+  clearErrors(form);
+  try {
+    const sheet = {};
+    for (const field of sheetFields) {
+      const value = checkedText(form, field.id);
+      if (value) sheet[field.id] = value;
+    }
+    const look = selectedLook(form);
+    if (look) sheet.look = look;
+    return validateSheet(sheet, order.brief, complete);
+  } catch (error) {
+    if (error.field === CARD_DETAIL.id) form.querySelector('details').open = true;
+    if (error.field && error.field !== 'look') fieldError(form, error.field, error.message);
+    throw error;
   }
-  const look = selectedLook(form);
-  if (look) sheet.look = look;
-  return validateSheet(sheet, order.brief, complete);
 }
 
 function bindSheet(form, ctx, index) {
