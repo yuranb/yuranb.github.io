@@ -150,4 +150,4 @@ p { text-wrap: pretty; } .small { font-size: 14px; color: var(--soft); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } .front { position: relative; } }
 /* 平板上卡片不必撑满，一屏看完整张。 */
-@media (min-width: 600px) and (max-width: 899px) { .maker-proof { max-width: 500px; margin-inline: auto; } }
+@media (min-width: 600px) and (max-width: 899px) { .maker-proof { width: 100%; max-width: 500px; margin-inline: auto; } }
