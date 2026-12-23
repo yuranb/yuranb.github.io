@@ -24,7 +24,7 @@
       <aside class="side-tabs" aria-label="章节书签">
         <a href="#top" class="side-tab tab-cream">封面</a>
         <a href="#services" class="side-tab tab-sage">服务</a>
-        <a href="#stylists" class="side-tab tab-terracotta">搭子</a>
+        <a href="#stylists" class="side-tab tab-terracotta">人选</a>
         <a href="#builder" class="side-tab tab-denim">制卡</a>
         <a href="#promise" class="side-tab tab-ochre">保障</a>
       </aside>
@@ -40,9 +40,9 @@
             </span>
           </a>
           <nav class="book-nav" aria-label="主要导航">
-            <a href="#services">服务清单</a>
+            <a href="#services">服务价格</a>
             <a href="#stylists">找搭配师</a>
-            <a href="#builder">生成形象卡</a>
+            <a href="#builder">做形象卡</a>
             <a href="#promise">安心约定</a>
             <a href="../../index.html#home" class="nav-book-cta">去预约</a>
           </nav>
@@ -50,7 +50,7 @@
 
         <main id="main" tabindex="-1">
           <!-- 1. 首屏对页（Hero Spread） -->
-          <section class="hero-spread" aria-label="首屏介绍">
+          <section class="spread hero-spread" aria-label="首屏介绍">
             <div class="hero-left">
               <p class="folio-eyebrow" id="hero-eyebrow">广州公共商场陪逛 · ¥200/小时</p>
               <h1 class="hero-title">
@@ -65,7 +65,7 @@
 
               <div class="hero-actions">
                 <a class="btn-primary" href="../../index.html#home" id="hero-cta">去预约 · 广州 ¥200/小时</a>
-                <a class="hero-jump-link" href="#builder">先试 30 秒做张形象卡 ↓</a>
+                <a class="hero-jump-link" href="#builder">先做张形象卡 ↓</a>
               </div>
 
               <aside class="sticky-note hero-note" aria-label="真实案例口吻">
@@ -79,241 +79,204 @@
               <div class="hero-collage">
                 <span class="tape tape-terra tape-top-l" aria-hidden="true"></span>
                 <span class="tape tape-cream tape-top-r" aria-hidden="true"></span>
-                <div class="hero-polaroid">
-                  <div id="hero-flatlay" class="hero-flatlay-box"></div>
-                  <div class="hero-polaroid-foot">
-                    <span class="polaroid-caption">示例剪贴 · 广州通勤平铺示意图（无真人）</span>
-                    <div class="hero-swatch-row" aria-label="示例三色搭配">
-                      <span class="mini-chip"><i style="background:#DDD2BC"></i>燕麦</span>
-                      <span class="mini-chip"><i style="background:#3B5E4C"></i>桉绿</span>
-                      <span class="mini-chip"><i style="background:#A64B2C"></i>陶土</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="hero-ticket-float" aria-label="计价小票">
-                  <span class="ticket-mini-k">参考费率</span>
+                <figure class="hero-polaroid is-back">
+                  <img id="hero-photo-m" src="../../assets/swatch-tailor.webp" alt="深色西装外套，风格示意" width="900" height="1200">
+                  <figcaption>他的日常</figcaption>
+                </figure>
+                <figure class="hero-polaroid is-front">
+                  <img id="hero-photo-f" src="../../assets/look-weekend.webp" alt="米白针织衣物叠放，风格示意" width="900" height="1200">
+                  <figcaption>她的日常</figcaption>
+                </figure>
+                <div class="hero-ticket-float" aria-label="陪逛费">
+                  <span class="ticket-mini-k">陪逛费</span>
                   <strong class="ticket-mini-v" id="hero-rate">¥200<small>/小时</small></strong>
                   <span class="ticket-mini-s">买不买由你决定</span>
                 </div>
-                <span class="hero-postmark" aria-hidden="true">GZ<br>公共商场</span>
+                <p class="hero-photo-note">搭配示意图，非成交案例</p>
               </div>
             </div>
           </section>
 
-          <hr class="page-stitch" aria-hidden="true">
-
-          <!-- 2. 六项服务、三档时长总价、四步流程 -->
-          <section class="chapter" id="services" aria-labelledby="services-heading">
-            <div class="chapter-head">
-              <span class="chapter-num">第 01 页</span>
-              <div>
-                <h2 id="services-heading">从头到脚，陪你理顺这一页</h2>
-                <p class="chapter-sub">不硬推销，每试一件都会说清楚为什么适合你。</p>
-              </div>
+          <!-- 2. 左页六项服务，右页价格与路线 -->
+          <section class="spread" id="services" aria-labelledby="services-heading">
+            <div class="page">
+              <header class="page-head tone-sage">
+                <span class="ribbon" aria-hidden="true">一</span>
+                <h2 id="services-heading">从头到脚，<br>陪你理<span class="marker-hl">一遍</span></h2>
+                <p>每试一件，都告诉你为什么合适。</p>
+              </header>
+              <ol class="service-list" id="service-list"></ol>
             </div>
 
-            <div class="services-layout">
-              <div class="parts-tray" aria-label="服务部件索引">
-                <p class="tray-title">剪贴部件索引（点一项看详情）</p>
-                <div class="parts-grid" id="service-parts"></div>
-                <p class="tray-note hand-label">提示：发型只给建议，不剪不染。</p>
+            <div class="page">
+              <div class="receipt" id="plans">
+                <span class="tape tape-cream receipt-tape" aria-hidden="true"></span>
+                <h3>三档时长，总价写清楚</h3>
+                <ul class="plan-list" id="plan-list"></ul>
+                <p class="plan-note" id="plan-note"></p>
               </div>
-
-              <ol class="notebook-list" id="service-list" aria-label="六项服务清单"></ol>
-            </div>
-
-            <div class="sub-block" id="plans">
-              <div class="sub-head">
-                <h3>3 档建议时长与总价</h3>
-                <span class="sub-pill">按小时计费 · 不含商品</span>
+              <div class="route" id="steps">
+                <h3>那天怎么逛</h3>
+                <ol class="route-list" id="steps-list"></ol>
               </div>
-              <div class="ticket-row" id="plan-tickets"></div>
-              <p class="plan-note" id="plan-note"></p>
-            </div>
-
-            <div class="sub-block" id="steps">
-              <div class="sub-head">
-                <h3>怎么逛？4 步就好</h3>
-                <span class="sub-pill">怕尴尬也没事</span>
-              </div>
-              <ol class="steps-track" id="steps-list"></ol>
             </div>
           </section>
 
-          <hr class="page-stitch" aria-hidden="true">
-
-          <!-- 3. 8 位广州搭配师 -->
-          <section class="chapter" id="stylists" aria-labelledby="stylists-heading">
-            <div class="chapter-head">
-              <span class="chapter-num">第 02 页</span>
-              <div>
-                <h2 id="stylists-heading">8 位广州搭配师小档案</h2>
-                <p class="chapter-sub">先看“适合谁”，遮住名字也能分清风格。人物与评语均为虚构示例。</p>
+          <!-- 3. 八位搭配师 -->
+          <section class="spread is-kraft" id="stylists" aria-labelledby="stylists-heading">
+            <div class="page-wide">
+              <header class="page-head tone-terra">
+                <span class="ribbon" aria-hidden="true">二</span>
+                <h2 id="stylists-heading">找个<span class="marker-hl">说得来</span>的人陪你</h2>
+                <p>每人一句话，说清适合谁。人物与评语均为虚构，图片是风格小样，不是本人。</p>
+              </header>
+              <div class="filter-bar" role="group" aria-label="按场合筛选搭配师">
+                <div class="pick-row" id="scene-filters"></div>
+                <p class="filter-count" id="stylist-count" aria-live="polite"></p>
               </div>
             </div>
-
-            <div class="filter-bar" role="region" aria-label="按场合筛选搭配师">
-              <div class="filter-tabs" id="scene-filters"></div>
-              <p class="filter-count" id="stylist-count" aria-live="polite"></p>
-            </div>
-
-            <div class="stylist-grid" id="stylist-grid"></div>
+            <ul class="stylist-list" id="stylist-list"></ul>
           </section>
 
-          <hr class="page-stitch" aria-hidden="true">
+          <!-- 4. 左页填资料，右页形象卡 -->
+          <section class="spread" id="builder" aria-labelledby="builder-heading">
+            <div class="page form-page">
+              <header class="page-head tone-denim">
+                <span class="ribbon" aria-hidden="true">三</span>
+                <h2 id="builder-heading">圈几笔，<br>贴出你的<span class="marker-hl">形象卡</span></h2>
+                <p>只留在这一页，不保存、不上传，刷新就没了。</p>
+              </header>
 
-          <!-- 4. 填资料交互手账 + 实时形象卡片 -->
-          <section class="chapter builder-chapter" id="builder" aria-labelledby="builder-heading">
-            <div class="chapter-head">
-              <span class="chapter-num">第 03 页</span>
-              <div>
-                <h2 id="builder-heading">翻一页填资料，当场贴出你的形象卡</h2>
-                <p class="chapter-sub">只保存在这一页的内存里，不上传、不存账号，刷新即清空。</p>
-              </div>
-            </div>
-
-            <div class="preset-bar" aria-label="一键试填示例">
-              <span class="preset-label">懒得填？点个示例：</span>
-              <div class="preset-chips" id="preset-chips"></div>
-              <a href="#image-card" class="mobile-card-jump">直接看卡片 ↓</a>
-            </div>
-
-            <div class="builder-spread">
-              <form class="journal-form" id="profile-form" novalidate aria-label="填写穿搭资料">
-                <div class="form-row">
-                  <fieldset class="form-field">
-                    <legend>1. 这次去什么场合？</legend>
-                    <div class="chip-group" id="field-occasion"></div>
-                    <p class="field-hint" id="occasion-hint" aria-live="polite"></p>
-                  </fieldset>
+              <form id="profile-form" novalidate aria-label="填写穿搭资料">
+                <div class="preset-row">
+                  <span class="hand-label">懒得填？试试别人的：</span>
+                  <div id="preset-chips"></div>
                 </div>
 
-                <div class="form-row">
-                  <fieldset class="form-field">
-                    <legend>2. 最想做到什么？（可多选）</legend>
-                    <div class="chip-group" id="field-goals"></div>
-                  </fieldset>
-                </div>
-
-                <div class="form-row form-two-col">
-                  <fieldset class="form-field">
-                    <legend>3. 性别偏好</legend>
-                    <div class="chip-group" id="field-gender"></div>
-                  </fieldset>
-
-                  <div class="form-field">
-                    <label class="field-label" for="field-age">4. 年龄段</label>
-                    <select id="field-age" name="age" class="journal-select"></select>
+                <fieldset class="field">
+                  <legend>这次要去</legend>
+                  <div class="pick-row" id="field-occasion"></div>
+                  <p class="field-hint" id="occasion-hint"></p>
+                  <div class="sub-pick" id="ask-look-occasion" hidden>
+                    <p id="look-occasion-label">想先看哪一套？</p>
+                    <div class="pick-row" id="field-look-occasion" role="group" aria-labelledby="look-occasion-label"></div>
                   </div>
-                </div>
+                </fieldset>
 
-                <div class="form-row form-two-col">
-                  <div class="form-field ruler-field">
-                    <div class="ruler-top">
-                      <label class="field-label" for="range-height">5. 身高（可先不填）</label>
-                      <button type="button" class="ruler-toggle" id="toggle-height">跳过</button>
-                    </div>
-                    <div class="ruler-control" id="wrap-height">
-                      <button type="button" class="step-btn" data-step="height" data-delta="-1" aria-label="身高减 1 厘米">−</button>
-                      <div class="ruler-mid">
-                        <output id="out-height" class="ruler-value">172 cm</output>
-                        <input id="range-height" name="height" type="range" min="145" max="195" value="172" class="ruler-range">
-                      </div>
-                      <button type="button" class="step-btn" data-step="height" data-delta="1" aria-label="身高加 1 厘米">+</button>
-                    </div>
+                <fieldset class="field">
+                  <legend>我是</legend>
+                  <div class="pick-row" id="field-gender"></div>
+                  <div class="sub-pick" id="ask-look-gender" hidden>
+                    <p id="look-gender-label">想先看哪一套？</p>
+                    <div class="pick-row" id="field-look-gender" role="group" aria-labelledby="look-gender-label"></div>
                   </div>
+                </fieldset>
 
-                  <div class="form-field ruler-field">
-                    <div class="ruler-top">
-                      <label class="field-label" for="range-weight">6. 体重（可先不填）</label>
-                      <button type="button" class="ruler-toggle" id="toggle-weight">跳过</button>
+                <p class="optional-rule hand-label"><span>下面的都可以空着</span></p>
+
+                <fieldset class="field">
+                  <legend>最想要<small>选一个最要紧的</small></legend>
+                  <div class="pick-row" id="field-goal"></div>
+                </fieldset>
+
+                <fieldset class="field">
+                  <legend>买衣服的预算<small>不含陪逛费</small></legend>
+                  <div class="pick-row" id="field-budget"></div>
+                </fieldset>
+
+                <fieldset class="field">
+                  <legend>年龄段</legend>
+                  <div class="pick-row" id="field-age"></div>
+                </fieldset>
+
+                <div class="field size-field">
+                  <div class="blank-pair">
+                    <div class="blank">
+                      <label for="field-height">身高</label>
+                      <input id="field-height" name="height" type="text" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="165" aria-describedby="hint-height size-note">
+                      <span aria-hidden="true">厘米</span>
+                      <p class="blank-hint" id="hint-height">140–210</p>
                     </div>
-                    <div class="ruler-control" id="wrap-weight">
-                      <button type="button" class="step-btn" data-step="weight" data-delta="-1" aria-label="体重减 1 公斤">−</button>
-                      <div class="ruler-mid">
-                        <output id="out-weight" class="ruler-value">65 kg</output>
-                        <input id="range-weight" name="weight" type="range" min="38" max="110" value="65" class="ruler-range">
-                      </div>
-                      <button type="button" class="step-btn" data-step="weight" data-delta="1" aria-label="体重加 1 公斤">+</button>
+                    <div class="blank">
+                      <label for="field-weight">体重</label>
+                      <input id="field-weight" name="weight" type="text" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="60" aria-describedby="hint-weight size-note">
+                      <span aria-hidden="true">公斤</span>
+                      <p class="blank-hint" id="hint-weight">35–150</p>
                     </div>
                   </div>
+                  <p class="field-hint" id="size-note">体重只供搭配师选尺码，不做评价，也不会写在卡片上。</p>
                 </div>
 
-                <div class="form-row">
-                  <fieldset class="form-field">
-                    <legend>7. 喜欢的风格方向</legend>
-                    <div class="chip-group" id="field-style"></div>
-                  </fieldset>
-                </div>
+                <fieldset class="field">
+                  <legend>喜欢的风格<small>用来挑搭配师，照片不变</small></legend>
+                  <div class="pick-row" id="field-style"></div>
+                </fieldset>
 
-                <div class="form-row">
-                  <fieldset class="form-field">
-                    <legend>8. 这次买衣服的预算（不含陪逛费）</legend>
-                    <div class="chip-group" id="field-budget"></div>
-                  </fieldset>
-                </div>
-
-                <p class="form-privacy-note">
-                  提醒：请勿在任何地方填真实姓名和电话。此页只在当前浏览器内存里即时预览，不保存、不联网。
+                <p class="form-foot">
+                  <button type="button" class="text-btn" id="reset-form">擦掉重填</button>
+                  <span>请别填真实姓名和电话。</span>
                 </p>
               </form>
 
-              <div class="card-column">
-                <div class="card-stage">
-                  <article class="image-card" id="image-card" aria-label="生成的形象卡片" aria-live="polite"></article>
+              <a class="peek" id="peek" href="#image-card" hidden>
+                <span class="peek-photo"><img id="peek-img" alt="" width="900" height="1200" hidden></span>
+                <span class="peek-text"><strong id="peek-title"></strong><span id="peek-line"></span></span>
+                <span class="peek-go">看卡片 ↓</span>
+              </a>
+            </div>
+
+            <div class="page album-page">
+              <div class="album-inner">
+              <article class="image-card" id="image-card" tabindex="-1" aria-labelledby="card-title">
+                <span class="tape tape-sage card-tape" aria-hidden="true"></span>
+                <header class="card-head">
+                  <h3 id="card-title"></h3>
+                  <p id="card-subtitle"></p>
+                </header>
+                <div class="card-body" id="card-body">
+                  <figure class="card-photo">
+                    <img id="card-img" alt="" width="900" height="1200" hidden>
+                    <div class="photo-blank" id="photo-blank">
+                      <p class="hand-label" id="blank-text"></p>
+                      <div class="pick-row" id="blank-picks"></div>
+                    </div>
+                  </figure>
+                  <ul class="card-colors" id="card-colors" aria-label="三个颜色"></ul>
                 </div>
+                <p class="card-note" id="card-note"></p>
+                <ul class="card-lines" id="card-lines"></ul>
+                <a href="../../index.html#home" class="btn-primary card-book-btn" id="card-cta">去预约</a>
+              </article>
+              <p class="album-note" id="album-note"></p>
+              <p class="visually-hidden" id="card-live" aria-live="polite"></p>
               </div>
             </div>
           </section>
 
-          <hr class="page-stitch" aria-hidden="true">
-
-          <!-- 5. 4 条安心约定 -->
-          <section class="chapter promise-chapter" id="promise" aria-labelledby="promise-heading">
-            <div class="chapter-head">
-              <span class="chapter-num">第 04 页</span>
-              <div>
-                <h2 id="promise-heading">出发前写明白的 4 条约定</h2>
-                <p class="chapter-sub">正规陪逛，清清爽爽，不搞模糊地带。</p>
-              </div>
+          <!-- 5. 左页四句约定，右页收尾 -->
+          <section class="spread closing" id="promise" aria-labelledby="promise-heading">
+            <div class="page">
+              <header class="page-head tone-ochre">
+                <span class="ribbon" aria-hidden="true">四</span>
+                <h2 id="promise-heading">出发前，<br><span class="marker-hl">先说好</span></h2>
+              </header>
+              <ul class="promise-list">
+                <li><strong>只在公共商场</strong>见面，不去私人住处。</li>
+                <li>搭配师<strong>签到前取消，全额退款</strong>（演示）。</li>
+                <li><strong>不代付不推销</strong>，买不买由你决定。</li>
+                <li><strong>双方须满 18 岁</strong>，只做正规陪逛。</li>
+              </ul>
             </div>
-
-            <div class="promise-grid">
-              <article class="promise-stamp">
-                <span class="stamp-badge">01</span>
-                <h3>只在公共商场</h3>
-                <p>仅限广州开放商圈的公共商场见面，不去私人住处或封闭场所。</p>
-              </article>
-              <article class="promise-stamp">
-                <span class="stamp-badge">02</span>
-                <h3>签到前全额退</h3>
-                <p>搭配师签到前取消，可全额退款（演示）；签到后可走投诉处理。</p>
-              </article>
-              <article class="promise-stamp">
-                <span class="stamp-badge">03</span>
-                <h3>不代付不推销</h3>
-                <p>买什么、买不买都由你决定。我们不代付，也不强推合作门店。</p>
-              </article>
-              <article class="promise-stamp">
-                <span class="stamp-badge">04</span>
-                <h3>双方须满 18 岁</h3>
-                <p>仅面向成年人提供正规穿搭建议与陪逛，杜绝不当言行与私下交易。</p>
-              </article>
+            <div class="page closing-page">
+              <p class="closing-line">想好去哪，<br>剩下的慢慢逛。</p>
+              <a href="../../index.html#home" class="btn-primary" id="closing-cta">去预约</a>
+              <p class="closing-small">商场只是见面地点，与本演示页没有合作关系。</p>
             </div>
-            <p class="mall-disclaimer">商场仅作见面地点示例，与本演示页没有合作关系。无品牌背书，不含服装商品费用。</p>
           </section>
         </main>
 
-        <!-- 封底页脚 -->
+        <!-- 页脚 -->
         <footer class="book-footer">
-          <div class="footer-cta-band">
-            <div>
-              <p class="footer-eyebrow">准备好试试了吗？</p>
-              <h2 class="footer-title">选好时间，一起去商场慢慢逛。</h2>
-            </div>
-            <a href="../../index.html#home" class="btn-primary">去预约</a>
-          </div>
           <div class="footer-meta">
             <a href="../index.html" class="back-overview">← 返回风格总览</a>
             <p class="footer-note">演示版，不产生真实交易，人物与评价均为虚构 · 温柔生活手账版</p>
