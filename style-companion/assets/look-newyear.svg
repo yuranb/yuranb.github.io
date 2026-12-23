@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-labelledby="t d">
+  <title id="t">过年走亲造型示意版画</title>
+  <desc id="d">现代雅致绛红与暖宣纸双调版画：酒红毛呢大衣、暖米白高领针织内搭、深胡桃直筒长裤、丝巾、小手提包与细手链。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#2D1516"/>
+      <stop offset="52%" stop-color="#3A1B1C"/>
+      <stop offset="100%" stop-color="#231011"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.34" r="0.58">
+      <stop offset="0%" stop-color="#D4AE74" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#8E2725" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#231011" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crimson" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#9A2E2B"/>
+      <stop offset="55%" stop-color="#7F211F"/>
+      <stop offset="100%" stop-color="#5D1615"/>
+    </linearGradient>
+    <linearGradient id="creamKnit" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F4ECE0"/>
+      <stop offset="100%" stop-color="#DCD0BF"/>
+    </linearGradient>
+    <linearGradient id="walnut" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4A3A33"/>
+      <stop offset="100%" stop-color="#2F241F"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#140808" flood-opacity="0.46"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+
+  <!-- warm rice-paper mat behind garments -->
+  <rect x="74" y="114" width="652" height="698" fill="#EFE7DA" fill-opacity="0.06"/>
+  <rect x="34" y="34" width="732" height="932" fill="none" stroke="#C9A96E" stroke-opacity="0.46" stroke-width="1"/>
+  <rect x="44" y="44" width="712" height="912" fill="none" stroke="#EDE5D7" stroke-opacity="0.16" stroke-width="0.8"/>
+
+  <!-- subtle geometric corner accents -->
+  <path d="M72 114 H126 M72 114 V168" fill="none" stroke="#C9A96E" stroke-opacity="0.48" stroke-width="1"/>
+  <path d="M728 114 H674 M728 114 V168" fill="none" stroke="#C9A96E" stroke-opacity="0.48" stroke-width="1"/>
+  <text x="72" y="88" fill="#D4B57B" font-family="Georgia, serif" font-size="13" letter-spacing="4">PLATE 05 · NEW YEAR</text>
+
+  <!-- tailored crimson wool coat -->
+  <g filter="url(#sh)">
+    <path d="M322 146 C322 128 338 128 338 140 C338 149 330 153 330 166" fill="none" stroke="#D4B57B" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M242 208 Q330 172 418 208" fill="none" stroke="#C9A96E" stroke-width="4" stroke-linecap="round"/>
+    <path d="M214 224 L274 198 L386 198 L446 224 L476 516 L432 524 L414 336 L430 742 L230 742 L246 336 L228 524 L184 516 Z" fill="url(#crimson)"/>
+    <path d="M294 190 L366 190 L358 320 L330 356 L302 320 Z" fill="url(#creamKnit)"/>
+    <rect x="304" y="168" width="52" height="32" rx="4" fill="url(#creamKnit)"/>
+    <path d="M274 198 L330 356 L270 330 L282 276 L252 252 Z" fill="#6F1B1A" stroke="#C9A96E" stroke-opacity="0.28" stroke-width="0.8"/>
+    <path d="M386 198 L330 356 L390 330 L378 276 L408 252 Z" fill="#8C2624" stroke="#C9A96E" stroke-opacity="0.28" stroke-width="0.8"/>
+    <line x1="330" y1="356" x2="330" y2="742" stroke="#471110" stroke-width="1.6"/>
+    <rect x="234" y="422" width="192" height="16" rx="1" fill="#661918" stroke="#C9A96E" stroke-opacity="0.25" stroke-width="0.8"/>
+    <rect x="316" y="420" width="28" height="20" rx="2" fill="none" stroke="#C9A96E" stroke-width="2"/>
+    <path d="M322 438 L302 528 L320 532 L338 438 Z" fill="#781E1C"/>
+    <circle cx="308" cy="494" r="5" fill="#C9A96E" fill-opacity="0.85"/>
+    <circle cx="352" cy="494" r="5" fill="#C9A96E" fill-opacity="0.85"/>
+    <rect x="256" y="518" width="44" height="6" rx="1" fill="#581514"/>
+    <rect x="360" y="518" width="44" height="6" rx="1" fill="#581514"/>
+  </g>
+
+  <!-- walnut straight trousers, silk scarf, compact top-handle bag, slim gold bangle -->
+  <g filter="url(#sh)">
+    <line x1="518" y1="248" x2="668" y2="248" stroke="#C9A96E" stroke-width="3" stroke-linecap="round"/>
+    <path d="M532 248 L654 248 L662 608 L602 608 L593 386 L584 608 L524 608 Z" fill="url(#walnut)"/>
+    <rect x="532" y="248" width="122" height="20" fill="#3B2E28"/>
+    <line x1="593" y1="268" x2="593" y2="392" stroke="#1E1714" stroke-opacity="0.55" stroke-width="1"/>
+    <line x1="560" y1="278" x2="554" y2="600" stroke="#6B564B" stroke-opacity="0.34" stroke-width="1"/>
+    <line x1="626" y1="278" x2="632" y2="600" stroke="#6B564B" stroke-opacity="0.34" stroke-width="1"/>
+
+    <path d="M474 282 C516 270 538 308 506 346 C482 374 494 422 478 468 L452 464 C466 418 456 376 476 344 C496 314 484 298 462 300 Z" fill="#E3D2B6" fill-opacity="0.92"/>
+    <path d="M482 300 C504 316 488 358 468 458" fill="none" stroke="#9A2E2B" stroke-opacity="0.55" stroke-width="1.2"/>
+
+    <path d="M558 680 C558 640 628 640 628 680" fill="none" stroke="#EDE5D7" stroke-width="5" stroke-linecap="round"/>
+    <path d="M532 680 L654 680 L666 768 L520 768 Z" fill="#EFE7DA" stroke="#C9A96E" stroke-opacity="0.55" stroke-width="1"/>
+    <path d="M532 680 L654 680 L644 716 Q593 726 542 716 Z" fill="#DFD4C2"/>
+    <circle cx="593" cy="716" r="4" fill="#C9A96E"/>
+
+    <ellipse cx="144" cy="716" rx="34" ry="18" fill="none" stroke="#D4B57B" stroke-width="2.4"/>
+    <circle cx="176" cy="716" r="3.5" fill="#EDE5D7"/>
+  </g>
+
+  <!-- subtle note kept clear of bottom-left web badge -->
+  <line x1="72" y1="846" x2="728" y2="846" stroke="#EDE5D7" stroke-opacity="0.16" stroke-width="1"/>
+  <text x="728" y="886" text-anchor="end" fill="#D4B57B" fill-opacity="0.82" font-family="Georgia, serif" font-size="13" letter-spacing="2">新春走亲 · 原创示意版画</text>
+</svg>

@@ -29,7 +29,12 @@ export function updateHeroPrice(stageElement, config) {
   const priceItem = stageElement.querySelector('[data-hero-price]');
   if (!priceItem) return;
   const priceText = formatHourlyLabel(resolveHourlyCents(config));
-  priceItem.textContent = priceText + '/小时，价格提前确认';
+  const valueEl = priceItem.querySelector('.hero-price-value');
+  if (valueEl) {
+    valueEl.textContent = priceText;
+  } else {
+    priceItem.textContent = priceText + '/小时，价格提前确认';
+  }
 }
 
 export function renderHeroMarkup(config) {
@@ -44,17 +49,18 @@ export function renderHeroMarkup(config) {
     '</div>',
     '<div class="hero-window-inner">',
     '<div class="hero-copy">',
-    '<p class="hero-eyebrow"><span class="hero-rule" aria-hidden="true"></span>广州 · 公共商场陪逛与穿搭建议</p>',
+    '<p class="hero-eyebrow"><span class="hero-rule" aria-hidden="true"></span>广州 · 商场陪逛搭配师 · 从头到脚帮你搭好</p>',
     '<h1 class="hero-title">一起逛，<br>找到你的<br>穿衣节奏。</h1>',
-    '<p class="hero-lead">按场景、预算与时间了解不同风格的搭配师，在公共商场把挑衣服的犹豫变成清晰选择。</p>',
+    '<p class="hero-lead">有人陪你逛广州公共商场：从全面形象分析、发型建议，到衣服、鞋子、包帽与配饰，当场试穿并带走形象卡片。</p>',
+    '<div class="hero-price-pill" data-hero-price><strong class="hero-price-value">' + esc(priceText) + '</strong><span>/ 小时 · 价格提前确认</span></div>',
     '<div class="hero-actions">',
-    '<a class="hero-cta-primary" href="#lookbook">先看场景造型 <span aria-hidden="true">↓</span></a>',
-    '<a class="hero-cta-secondary" href="#discover">直接筛选搭配师</a>',
+    '<a class="hero-cta-primary" href="#service-overview">看服务与价格 <span aria-hidden="true">↓</span></a>',
+    '<a class="hero-cta-secondary" href="#discover">直接挑选搭配师</a>',
     '</div>',
     '<ul class="hero-notes" aria-label="服务要点">',
-    '<li data-hero-price>' + esc(priceText) + '/小时，价格提前确认</li>',
     '<li>' + esc(REFUND_COPY) + '</li>',
     '<li>只在公共商场见面</li>',
+    '<li>买不买由你决定，不推销不代付</li>',
     '</ul>',
     '</div>',
     '</div>',
@@ -67,8 +73,6 @@ export function mountHero(stageElement) {
   const canvas = stageElement.querySelector('#silk-canvas');
   const silk = createSilkStage(canvas, { host: stageElement });
 
-  const lookLink = stageElement.querySelector('.hero-cta-primary');
-  const discoverLink = stageElement.querySelector('.hero-cta-secondary');
   const jump = event => {
     const href = event.currentTarget.getAttribute('href');
     if (!href || !href.startsWith('#')) return;
@@ -78,6 +82,8 @@ export function mountHero(stageElement) {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   };
+  const lookLink = stageElement.querySelector('.hero-cta-primary');
+  const discoverLink = stageElement.querySelector('.hero-cta-secondary');
   lookLink?.addEventListener('click', jump);
   discoverLink?.addEventListener('click', jump);
 

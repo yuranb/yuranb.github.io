@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-labelledby="t d">
+  <title id="t">约会造型示意版画</title>
+  <desc id="d">深炭棕暖暗调静物版画：暖象牙坑条半高领针织衫、同色垂感阔腿裤、墨绿短外套、极简手拿包、细项链与低跟单鞋。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E1B19"/>
+      <stop offset="55%" stop-color="#27221F"/>
+      <stop offset="100%" stop-color="#191614"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="0.62" cy="0.28" r="0.62">
+      <stop offset="0%" stop-color="#C9A96E" stop-opacity="0.24"/>
+      <stop offset="55%" stop-color="#8B6934" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#191614" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#F2ECE2"/>
+      <stop offset="55%" stop-color="#E4DBD0"/>
+      <stop offset="100%" stop-color="#CFC3B4"/>
+    </linearGradient>
+    <linearGradient id="ivoryDark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#DFD5C8"/>
+      <stop offset="100%" stop-color="#BEB1A1"/>
+    </linearGradient>
+    <linearGradient id="pine" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#2A463C"/>
+      <stop offset="55%" stop-color="#1E352D"/>
+      <stop offset="100%" stop-color="#13231E"/>
+    </linearGradient>
+    <linearGradient id="taupe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A413B"/>
+      <stop offset="100%" stop-color="#2E2723"/>
+    </linearGradient>
+    <pattern id="rib" width="10" height="20" patternUnits="userSpaceOnUse">
+      <line x1="2" y1="0" x2="2" y2="20" stroke="#A69784" stroke-width="1" stroke-opacity="0.34"/>
+      <line x1="7" y1="0" x2="7" y2="20" stroke="#FFFFFF" stroke-width="0.7" stroke-opacity="0.32"/>
+    </pattern>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0B0908" flood-opacity="0.52"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#lamp)"/>
+
+  <!-- subtle architectural wall line and table plane -->
+  <line x1="0" y1="742" x2="800" y2="742" stroke="#C9A96E" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="0" y="742" width="800" height="258" fill="#151210" fill-opacity="0.48"/>
+
+  <!-- editorial double hairline frame -->
+  <rect x="34" y="34" width="732" height="932" fill="none" stroke="#C9A96E" stroke-opacity="0.34" stroke-width="1"/>
+  <rect x="44" y="44" width="712" height="912" fill="none" stroke="#EDE7DC" stroke-opacity="0.14" stroke-width="0.8"/>
+
+  <!-- brass rail & top label -->
+  <text x="72" y="88" fill="#C9A96E" font-family="Georgia, serif" font-size="13" letter-spacing="4">PLATE 03 · EVENING</text>
+  <line x1="72" y1="138" x2="728" y2="138" stroke="#C9A96E" stroke-opacity="0.62" stroke-width="2"/>
+  <circle cx="72" cy="138" r="3" fill="#C9A96E" fill-opacity="0.7"/>
+  <circle cx="728" cy="138" r="3" fill="#C9A96E" fill-opacity="0.7"/>
+
+  <!-- left: deep pine short jacket on slim wooden hanger -->
+  <g filter="url(#softShadow)">
+    <path d="M235 138 C235 124 248 124 248 134 C248 142 241 146 241 156" fill="none" stroke="#C9A96E" stroke-width="2" stroke-linecap="round"/>
+    <path d="M174 196 Q241 162 308 196" fill="none" stroke="#8B6934" stroke-width="5" stroke-linecap="round"/>
+    <path d="M150 218 L188 196 L218 188 L264 188 L294 196 L332 218 L352 438 L314 446 L300 326 L296 502 L186 502 L182 326 L168 446 L130 438 Z" fill="url(#pine)"/>
+    <path d="M218 188 L241 294 L198 282 L205 246 L188 196 Z" fill="#172A23" stroke="#3E6154" stroke-opacity="0.45" stroke-width="1"/>
+    <path d="M264 188 L241 294 L284 282 L277 246 L294 196 Z" fill="#1F362E" stroke="#3E6154" stroke-opacity="0.45" stroke-width="1"/>
+    <line x1="241" y1="294" x2="241" y2="502" stroke="#0F1C18" stroke-width="1.4"/>
+    <circle cx="232" cy="368" r="4.5" fill="#C9A96E" fill-opacity="0.8"/>
+    <circle cx="232" cy="408" r="4.5" fill="#C9A96E" fill-opacity="0.8"/>
+    <rect x="195" y="424" width="32" height="5" rx="1" fill="#14241E" stroke="#456B5D" stroke-opacity="0.4" stroke-width="0.8"/>
+    <rect x="255" y="424" width="32" height="5" rx="1" fill="#14241E" stroke="#456B5D" stroke-opacity="0.4" stroke-width="0.8"/>
+    <path d="M188 196 L150 218 L130 438" fill="none" stroke="#4A7062" stroke-opacity="0.35" stroke-width="1"/>
+  </g>
+
+  <!-- right: warm ivory ribbed knit turtleneck set -->
+  <g filter="url(#softShadow)">
+    <path d="M510 138 C510 124 523 124 523 134 C523 142 516 146 516 156" fill="none" stroke="#C9A96E" stroke-width="2" stroke-linecap="round"/>
+    <path d="M446 196 Q516 164 586 196" fill="none" stroke="#8B6934" stroke-width="5" stroke-linecap="round"/>
+    <rect x="488" y="168" width="56" height="32" rx="4" fill="url(#ivory)" stroke="#B7A997" stroke-width="0.8"/>
+    <rect x="488" y="168" width="56" height="32" rx="4" fill="url(#rib)"/>
+    <path d="M432 212 L488 194 L544 194 L600 212 L636 456 L590 462 L568 308 L576 474 L456 474 L464 308 L442 462 L396 456 Z" fill="url(#ivory)"/>
+    <path d="M432 212 L488 194 L544 194 L600 212 L636 456 L590 462 L568 308 L576 474 L456 474 L464 308 L442 462 L396 456 Z" fill="url(#rib)"/>
+    <rect x="456" y="454" width="120" height="22" fill="#D9CFC1" stroke="#AFA18E" stroke-width="0.7"/>
+    <path d="M398 440 L444 446 L442 462 L396 456 Z" fill="#D9CFC1"/>
+    <path d="M588 446 L634 440 L636 456 L590 462 Z" fill="#D9CFC1"/>
+  </g>
+
+  <!-- wide-leg ribbed knit trousers -->
+  <g filter="url(#softShadow)">
+    <path d="M368 486 L496 486 L508 776 L446 776 L432 586 L418 776 L354 776 Z" fill="url(#ivoryDark)"/>
+    <path d="M368 486 L496 486 L508 776 L446 776 L432 586 L418 776 L354 776 Z" fill="url(#rib)" opacity="0.72"/>
+    <rect x="368" y="486" width="128" height="20" fill="#CFC4B4" stroke="#A89A87" stroke-width="0.7"/>
+    <line x1="432" y1="506" x2="432" y2="594" stroke="#9C8F7E" stroke-opacity="0.55" stroke-width="1"/>
+  </g>
+
+  <!-- delicate pendant necklace -->
+  <g opacity="0.92">
+    <path d="M180 568 Q242 648 304 568" fill="none" stroke="#D8BC87" stroke-width="1.4"/>
+    <circle cx="242" cy="614" r="5" fill="#C9A96E"/>
+    <circle cx="242" cy="614" r="9" fill="none" stroke="#C9A96E" stroke-opacity="0.5" stroke-width="1"/>
+    <circle cx="242" cy="628" r="2.2" fill="#EDE7DC"/>
+  </g>
+
+  <!-- minimalist structured evening clutch -->
+  <g filter="url(#softShadow)">
+    <rect x="128" y="692" width="174" height="92" rx="3" fill="url(#taupe)" stroke="#C9A96E" stroke-opacity="0.4" stroke-width="1"/>
+    <path d="M128 695 L215 742 L302 695" fill="#3B332E" stroke="#C9A96E" stroke-opacity="0.35" stroke-width="1"/>
+    <line x1="205" y1="742" x2="225" y2="742" stroke="#C9A96E" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- low-heel minimalist evening flats silhouette (no logos) -->
+  <g filter="url(#softShadow)">
+    <path d="M542 762 C558 762 562 738 568 724 C576 742 606 756 648 758 C674 759 690 767 694 776 L544 776 Z" fill="#161412" stroke="#7E7368" stroke-width="1"/>
+    <rect x="546" y="776" width="22" height="12" rx="1" fill="#2A2420"/>
+    <line x1="566" y1="778" x2="690" y2="778" stroke="#C9A96E" stroke-opacity="0.4" stroke-width="1.2"/>
+    <path d="M578 730 C596 746 626 754 662 758" fill="none" stroke="#C9A96E" stroke-opacity="0.28" stroke-width="1"/>
+  </g>
+
+  <!-- subtle note kept clear of bottom-left web badge -->
+  <line x1="72" y1="846" x2="728" y2="846" stroke="#EDE7DC" stroke-opacity="0.14" stroke-width="1"/>
+  <text x="728" y="886" text-anchor="end" fill="#C9A96E" fill-opacity="0.72" font-family="Georgia, serif" font-size="13" letter-spacing="2">晚间赴约 · 原创示意版画</text>
+</svg>

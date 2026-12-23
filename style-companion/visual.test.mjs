@@ -5,13 +5,20 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG, seedStylists } from './config.mjs';
 import {
+  LOOK_SCENES,
   describeInvitationOrder,
   renderInvitationCard,
+  renderLookbookMarkup,
   resolveStylistsList,
   getSceneStylistCount,
   getStylistVisual,
   getStylistGallery,
 } from './looks.mjs';
+import { renderHeroMarkup } from './hero.mjs';
+import { renderServiceOverviewMarkup, renderSampleCardsMarkup } from './service-showcase.mjs';
+import { SCENE_STORAGE_KEY, FILTERS_STORAGE_KEY, LAST_CARD_STORAGE_KEY, syncSceneStorage, readSavedFilters, writeSavedFilters, clearHomeSessionState } from './home.mjs';
+import { syncNoticeDock } from './notice-ui.mjs';
+import { SAMPLE_CARDS } from './service-content.mjs';
 import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocator } from './navigation.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -194,13 +201,15 @@ test('scene stylist count reads live list after s1 and s3 are suspended', () => 
   assert.equal(getSceneStylistCount(getter, 'date'), 2);
   assert.equal(getSceneStylistCount(getter, 'weekend'), 3);
   assert.equal(getSceneStylistCount(getter, 'travel'), 3);
+  assert.equal(getSceneStylistCount(getter, 'newyear'), 3);
 
-  // 模拟另一标签页暂停 s1（通勤）与 s3（约会）
+  // 模拟另一标签页暂停 s1（通勤）与 s3（约会/过年）
   current = current.map(entry => (entry.id === 's1' || entry.id === 's3'
     ? { ...entry, status: 'suspended' }
     : entry));
 
   assert.equal(getSceneStylistCount(getter, 'date'), 1);
+  assert.equal(getSceneStylistCount(getter, 'newyear'), 2);
   assert.equal(getSceneStylistCount(getter, 'commute'), 2);
   assert.equal(getSceneStylistCount(current, 'weekend'), 3);
   assert.equal(resolveStylistsList(null).length, 0);
@@ -350,4 +359,135 @@ test('focusViewTarget focuses h1 with tabindex -1, falling back to main when abs
   const focused2 = focusViewTarget(mainNoH1);
   assert.equal(focused2, mainNoH1);
   assert.deepEqual(calls[1], ['main', { preventScroll: true }]);
+});
+
+test('lookbook includes 5 scenes including daily and newyear, with replaced SVG plates and no removed webps', () => {
+  assert.deepEqual(LOOK_SCENES.map(s => s.id), ['commute', 'weekend', 'date', 'travel', 'newyear']);
+  assert.equal(LOOK_SCENES.find(s => s.id === 'weekend').label, '日常');
+  assert.equal(LOOK_SCENES.find(s => s.id === 'newyear').label, '过年');
+  assert.equal(LOOK_SCENES.find(s => s.id === 'date').image, './assets/look-date.svg');
+  assert.equal(LOOK_SCENES.find(s => s.id === 'travel').image, './assets/look-travel.svg');
+  assert.equal(LOOK_SCENES.find(s => s.id === 'newyear').image, './assets/look-newyear.svg');
+  assert.ok(!fs.existsSync(path.join(HERE, 'assets/look-date.webp')));
+  assert.ok(!fs.existsSync(path.join(HERE, 'assets/look-travel.webp')));
+  for (const scene of LOOK_SCENES) {
+    const file = path.join(HERE, scene.image.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(file), `missing look asset: ${file}`);
+  }
+  const html = renderLookbookMarkup(seedStylists, 'newyear');
+  assert.match(html, /过年/);
+  assert.match(html, /日常/);
+  assert.match(html, /look-newyear\.svg/);
+  assert.doesNotMatch(html, /周末/);
+});
+
+test('stylist visual profiles are distinct and s2-s8 galleries never reuse s1 tailor suit', () => {
+  const accents = new Set();
+  const materials = new Set();
+  for (const person of seedStylists) {
+    const visual = getStylistVisual(person, 0);
+    assert.ok(visual.accentColor, person.id);
+    assert.ok(visual.materialLabel, person.id);
+    assert.match(visual.motifSvg, /<svg/, person.id);
+    accents.add(visual.accentColor);
+    materials.add(visual.materialLabel);
+
+    const gallery = getStylistGallery(person, 0);
+    assert.equal(gallery.length, 3, person.id);
+    assert.notEqual(gallery[2].src, gallery[0].src, `${person.id} third image must not duplicate main`);
+    if (person.id !== 's1') {
+      assert.notEqual(gallery[2].src, './assets/swatch-tailor.webp', `${person.id} must not reuse s1 tailor suit`);
+    }
+  }
+  assert.equal(accents.size, 8);
+  assert.equal(materials.size, 8);
+});
+
+test('hero and service showcase compute prices dynamically and never leak stylist/platform splits', () => {
+  const defaultHero = renderHeroMarkup(CONFIG);
+  assert.match(defaultHero, /¥200/);
+  assert.match(defaultHero, /从头到脚帮你搭好/);
+  assert.doesNotMatch(defaultHero, /¥50|¥150|到手|分成/);
+
+  const customConfig = { ...CONFIG, hourlyCents: 30000, stylistCents: 9000 };
+  const html = renderServiceOverviewMarkup(customConfig);
+  assert.match(html, /¥300\.00/);
+  assert.match(html, /¥600\.00/);
+  assert.match(html, /¥900\.00/);
+  assert.match(html, /全面形象分析/);
+  assert.match(html, /发型建议/);
+  assert.match(html, /plan-options/);
+  assert.match(html, /plan-card/);
+  assert.match(html, /service-steps/);
+  assert.match(html, /service-step/);
+  assert.doesNotMatch(html, /¥90\.00|¥210\.00|¥50\.00|¥150\.00|到手|分成/);
+});
+
+test('sample cards section reserves renderCard injection point and defaults to SAMPLE_CARDS placeholders', () => {
+  const defaultHtml = renderSampleCardsMarkup();
+  for (const sample of SAMPLE_CARDS) {
+    assert.ok(defaultHtml.includes(sample.title), sample.id);
+    assert.ok(defaultHtml.includes(sample.badge), sample.id);
+  }
+  assert.match(defaultHtml, /outfit-art\.mjs/);
+
+  const calls = [];
+  const injectedHtml = renderSampleCardsMarkup(SAMPLE_CARDS, {
+    renderCard(payload) {
+      calls.push(payload);
+      return `<div class="mock-card">${payload.title}</div>`;
+    },
+  });
+  assert.equal(calls.length, SAMPLE_CARDS.length);
+  assert.deepEqual(Object.keys(calls[0]).sort(), ['badge', 'card', 'facts', 'look', 'title']);
+  assert.match(injectedHtml, /mock-card/);
+  assert.doesNotMatch(injectedHtml, /待接入 outfit-art\.mjs/);
+});
+
+test('home sessionStorage helpers persist and clear filters and style-companion-scene', () => {
+  const map = new Map();
+  const storage = {
+    getItem: key => (map.has(key) ? map.get(key) : null),
+    setItem: (key, val) => map.set(key, String(val)),
+    removeItem: key => map.delete(key),
+  };
+
+  syncSceneStorage(storage, 'newyear');
+  assert.equal(storage.getItem(SCENE_STORAGE_KEY), 'newyear');
+  assert.equal(readSavedFilters(storage).scene, 'newyear');
+
+  writeSavedFilters(storage, { query: '小禾', area: '天河路商圈', scene: 'commute' });
+  assert.equal(storage.getItem(SCENE_STORAGE_KEY), 'commute');
+  assert.ok(storage.getItem(FILTERS_STORAGE_KEY));
+  assert.equal(readSavedFilters(storage).area, '天河路商圈');
+
+  writeSavedFilters(storage, { query: '', area: '', scene: '' });
+  assert.equal(storage.getItem(SCENE_STORAGE_KEY), null);
+  assert.equal(storage.getItem(FILTERS_STORAGE_KEY), null);
+
+  storage.setItem(SCENE_STORAGE_KEY, 'travel');
+  storage.setItem(LAST_CARD_STORAGE_KEY, 's2');
+  clearHomeSessionState(storage);
+  assert.equal(storage.getItem(SCENE_STORAGE_KEY), null);
+  assert.equal(storage.getItem(LAST_CARD_STORAGE_KEY), null);
+});
+
+test('notice dock sync toggles open state, clears inline top, and toggles close button', () => {
+  let removed = false;
+  const dock = { dataset: { open: 'false' } };
+  const notice = {
+    textContent: '模拟支付成功',
+    style: { removeProperty(prop) { if (prop === 'top') removed = true; } },
+  };
+  const closeBtn = { hidden: true };
+
+  assert.equal(syncNoticeDock(dock, notice, closeBtn), true);
+  assert.equal(dock.dataset.open, 'true');
+  assert.equal(closeBtn.hidden, false);
+  assert.equal(removed, true);
+
+  notice.textContent = '';
+  assert.equal(syncNoticeDock(dock, notice, closeBtn), false);
+  assert.equal(dock.dataset.open, 'false');
+  assert.equal(closeBtn.hidden, true);
 });
