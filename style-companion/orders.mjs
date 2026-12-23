@@ -121,7 +121,28 @@ export function notifyDone(ctx, message, wait = 4000) {
   later();
 }
 
+// 只在跨过断点时调整单套说明，手机上手动展开过的回到手机宽度后仍展开。
+export function bindCardDetails(folds, wide) {
+  const mobileOpen = new Set();
+  const sync = () => {
+    for (const fold of folds) {
+      if (wide.matches) {
+        if (fold.open) mobileOpen.add(fold);
+        fold.open = true;
+      } else {
+        fold.open = mobileOpen.has(fold);
+      }
+    }
+    if (!wide.matches) mobileOpen.clear();
+  };
+  if (wide.matches) sync();
+  wide.addEventListener('change', sync);
+  return () => wide.removeEventListener('change', sync);
+}
+
 export function bindOrders(ctx) {
+  const folds = document.querySelectorAll('.image-sheet .outfit-card-face + .outfit-card-more');
+  if (folds.length) ctx.onCleanup(bindCardDetails(folds, matchMedia('screen and (min-width: 768px)')));
   document.querySelectorAll('[data-order]').forEach(element => {
     const index = () => ctx.state.orders.findIndex(order => order.id === element.dataset.order);
     const target = element.querySelector('[data-photo]');
