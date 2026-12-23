@@ -20,6 +20,8 @@ const PHOTO_FACTS = {
 };
 
 const PHOTO_USES = {
+  'travel-f-warm': '热天旅行穿，宽裤腿走动时透风。',
+  'travel-m-warm': '热天出游穿，短袖配短裤凉快。',
   'daily-f': '平时出门穿，热了可以脱开衫。',
   'daily-m': '平时出门穿，胸包空出双手。',
   'commute-f': '上班穿，衬衫下摆收进裙腰。',

@@ -76,6 +76,7 @@ test('the warm travel choice selects matching summer photos, reasons and wearing
     assert.equal(photo.id, 'travel-' + suffix + '-warm');
     assert.ok(photo.title.includes(item) && plan.cut.includes(item));
     assert.ok(sheet.summary.includes('短袖') && sheet.detail.includes(tip));
+    assert.match(outfitCopy(b, sheet.look, true).summary, /^热天/);
     assert.ok(sheet.extras.split('、').every(name => photo.items.includes(name)));
     validateSheet(sheet, b, true);
     validateImagePlan(plan, { hours: 3, brief: b, sheet });

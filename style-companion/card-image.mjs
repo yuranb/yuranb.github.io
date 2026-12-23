@@ -4,6 +4,7 @@ import { lookColors } from './outfit-library.mjs';
 import { renderOutfit } from './outfit-art.mjs';
 import { isBlank } from './moderation.mjs';
 import { esc } from './ui.mjs';
+import { textOnColor } from './color-contrast.mjs';
 
 const WIDTH = 1080;
 const EDGE = 64;
@@ -130,7 +131,8 @@ export function layoutCard(card, measure, theme = silk) {
     const each = width / look.colors.length;
     look.colors.forEach(({ label, hex }, index) => {
       ops.push({ fill: hex, x: x + each * index, y: y + height, width: each + 1, height: 76 });
-      put(label, x + each * index + 24, y + height + 14, each - 30, width > 700 ? 34 : 30, { color: inkOn(hex), leading: 1.4 });
+      const color = theme === silk ? inkOn(hex) : textOnColor(hex);
+      put(label, x + each * index + 24, y + height + 14, each - 30, width > 700 ? 34 : 30, { color, leading: 1.4 });
     });
     return y + height + 76;
   };
