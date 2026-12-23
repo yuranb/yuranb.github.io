@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { OCCASIONS, GENDERS, GOODS_BUDGETS, SERVICES, STYLES } from '../../service-content.mjs';
-import { seedStylists } from '../../config.mjs';
+import { seedStylists } from '../config.mjs';
 import { ITEMS, LOOKS, PLACES, SLOTS, WOMENS_BAGS, MAX_CHARS, MAX_LINES, cardFor, changeAt, lookFor, orderOf, placeFor, planFor } from './looks.mjs';
 import { FACES } from './stylists.mjs';
 
