@@ -214,9 +214,7 @@ export function directoryPrice(config) {
 export function stylistCard(person, index, sceneId = '') {
   const visual = getStylistVisual(person, index);
   const scene = SCENES.find(entry => entry.id === sceneId);
-  const ratingMarkup = person.rating === null
-    ? '<span class="stylist-rating is-new">新入驻</span>'
-    : '<span class="stylist-rating">★ ' + esc(person.rating) + ' · 示例评分</span>';
+  const ratingMarkup = '<span class="stylist-rating">示例人物</span>';
   return [
     '<article class="stylist-card" data-stylist-id="' + esc(person.id) + '" style="--stylist-accent:' + esc(visual.fabric) + '">',
     '<figure class="look-plate">',
@@ -286,7 +284,7 @@ export function home(ctx) {
     '<label>可约时间<select name="time">' + option('', '不限时段') + option('10', '10:00 开始') + option('14', '14:00 开始') + option('19', '19:00 开始') + '</select></label>',
     '</form>',
     '<div id="active-scene-bar" class="active-scene-bar" aria-live="polite"></div>',
-    '<p class="directory-verify-note">人物和评价都是虚构示例，配图不是本人照片。实名和学生认证只是「演示，未核验」。</p>',
+    '<p class="directory-verify-note">人物都是虚构示例，未做实名核验。配图是 AI 示意图。</p>',
     '<div id="results" class="grid"></div>',
     '</section>',
     '<section class="trust">',

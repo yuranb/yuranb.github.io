@@ -284,7 +284,7 @@ test('financial display follows customer, stylist and administrator visibility',
   const state = freshState();
   const order = { ...completed(), id: 'visibility-example' };
   const customer = orderCard({ state, role: 'customer' }, order);
-  assert.match(customer, /客户实付/);
+  assert.match(customer, /已付（模拟）/);
   assert.doesNotMatch(customer, /平台|搭配师结算|50\.00|150\.00/);
   const stylist = orderCard({ state, role: 'stylist' }, order);
   assert.match(stylist, /我的到手金额/);

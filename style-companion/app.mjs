@@ -349,7 +349,7 @@ function receiveStorage() {
 }
 
 $('#brand').textContent = CONFIG.brand;
-document.title = CONFIG.brand + ' · 广州陪逛搭配师演示';
+document.title = CONFIG.brand + ' · 广州陪逛搭配师（演示）';
 $('.skip').onclick = event => {
   event.preventDefault();
   $('#main').focus();

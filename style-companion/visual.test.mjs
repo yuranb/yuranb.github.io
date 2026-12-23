@@ -169,7 +169,7 @@ test('invitation card reflects every order status, actual refund, and never leak
       assert.ok(html.includes(tc.expectExtra), `${tc.name}: missing extra detail`);
     }
     // 绝不泄露平台分成、搭配师到手金额或内部字段值（仅允许商场免责声明中的“与平台没有合作关系”）
-    const withoutDisclaimer = html.replaceAll('商场仅作见面地点示例，与平台没有合作关系。', '');
+    const withoutDisclaimer = html.replaceAll('商场只是见面地点，和平台没有合作。', '');
     assert.ok(!withoutDisclaimer.includes('平台'), `${tc.name}: must not mention 平台 outside mall disclaimer`);
     assert.ok(!html.includes('分成'), `${tc.name}: must not mention 分成`);
     assert.ok(!html.includes('¥150.00'), `${tc.name}: must not leak platform split`);
@@ -612,7 +612,7 @@ test('collapsed filter button shows how many filters are on', () => {
 });
 
 test('hero says image analysis needs its own hours, service list has no empty tab stops', () => {
-  assert.match(renderHeroMarkup(CONFIG), /全面形象分析建议 3 小时/);
+  assert.match(renderHeroMarkup(CONFIG), /只挑一两件，约 1 小时。全面形象分析约 3 小时。/);
   const html = renderServiceOverviewMarkup(CONFIG);
   assert.doesNotMatch(html, /一次配齐|悬停/);
   assert.doesNotMatch(html, /service-row[^>]*tabindex/);
