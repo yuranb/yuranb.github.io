@@ -67,4 +67,3 @@ export function home(ctx) {
   $('#join').onclick = () => ctx.setRole('stylist', 'apply');
   filter();
 }
-

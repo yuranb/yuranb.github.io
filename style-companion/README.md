@@ -22,7 +22,7 @@ Node 24。切换客户、搭配师、管理员体验流程；接单台可选择�
 - `rules.mjs`：不依赖 DOM 的金额、字符串元转分、状态机、取消、裁决、超时、内容和评价规则；`blocked-words.mjs` 为独立词表。
 - `store.mjs`：数据版本、结构校验和恢复。
 - `app.mjs`：角色与路由、演示时钟和状态保存。
-- `home.mjs / detail.mjs`、`stylist.mjs`、`admin.mjs`、`orders.mjs`：各角色视图与共享订单流程；`ui.mjs` 为转义、表单错误及展示函数。
+- `home.mjs`、`detail.mjs`、`stylist.mjs`、`admin.mjs`、`orders.mjs`：各角色视图与共享订单流程；`ui.mjs` 为转义、表单错误及展示函数。
 - `rules.test.mjs`：Node 自带测试，不引入 DOM 或第三方测试工具。
 
 所有认证状态、订单、支付、退款、投诉和求助均是演示。实名与学生状态均未核验，不要填写真实个人资料。仅限成年人在商场公共区域陪逛、给搭配建议，不代付、不推销、不私下联系。商场仅作见面地点示例，与平台没有合作关系。
