@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#c3ff29" />
+    <link rel="icon" href="kick.svg" />
+    <title>搭伴 · 广州出街企划</title>
+    <link rel="stylesheet" href="street.css" />
+  </head>
+  <body>
+    <div class="demo">演示版，不产生真实交易，人物均为虚构</div>
+    <header>
+      <a class="brand" href="#"
+        ><i aria-hidden="true">✳</i>搭伴<span>DA<br />BAN</span></a
+      >
+      <nav aria-label="主导航">
+        <a class="wide" href="#service">陪逛服务</a><a href="#price">价格</a><a href="#crew">搭配师</a
+        ><a href="#lab">试搭 ↘</a>
+      </nav>
+      <span class="location"
+        ><svg width="18" height="20" viewBox="0 0 20 24" aria-hidden="true">
+          <path
+            fill="currentColor"
+            fill-rule="evenodd"
+            d="M10 23Q1 13 1 10A9 9 0 0 1 19 10Q19 13 10 23M6 10A4 4 0 1 0 14 10A4 4 0 1 0 6 10"
+          /></svg
+        >广州 / GUANGZHOU</span
+      >
+    </header>
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">广州 · 商场陪逛搭配师</p>
+          <h1>
+            穿什么，<br /><span class="flash">一起搞掂</span><em>!</em>
+          </h1>
+          <p class="intro">从发型到鞋包，搭配师陪你到店试。<br />买不买，你说了算。</p>
+          <div class="hero-action">
+            <a class="button" href="#lab">试搭一套 <span>↘</span></a>
+            <p><strong class="hourly"></strong> / 小时<br /><small>陪逛服务费 · 商品另付</small></p>
+          </div>
+        </div>
+        <div class="poster">
+          <div class="poster-top" aria-hidden="true">LET’S<br />GO!</div>
+          <img src="kick.svg" width="680" height="560" alt="手绘荧光鞋带运动鞋，搭配示意图" />
+          <svg class="face" aria-hidden="true" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="56" fill="#c3ff29" stroke="#141414" stroke-width="4" />
+            <g fill="#141414">
+              <ellipse cx="45" cy="46" rx="6" ry="15" />
+              <ellipse cx="73" cy="46" rx="6" ry="15" />
+            </g>
+            <path
+              d="M26 64Q59 120 94 64M21 68L31 60M88 60L99 68"
+              fill="none"
+              stroke="#141414"
+              stroke-linecap="round"
+              stroke-width="5"
+            />
+          </svg>
+          <span class="label">出街有搭伴 ★</span>
+          <span class="poster-bottom" aria-hidden="true">GZ – 020</span>
+        </div>
+      </section>
+      <div class="ticker">
+        <div aria-hidden="true"></div>
+        <button type="button" aria-label="暂停商圈字带">Ⅱ</button>
+      </div>
+      <section id="service" class="services section">
+        <div class="section-head">
+          <p class="kicker">01 / THE WHOLE LOOK</p>
+          <h2>从头到脚，<br />陪你挑。</h2>
+          <p>不用先变成懂时尚的人。<br />把你平时的样子带来就行。</p>
+        </div>
+        <div id="services" class="service-list"></div>
+        <aside class="truth">
+          <span>REAL TALK ↗</span>
+          <p>想剪这款刘海？你现在头发太短，<br />先留到眉毛，再约发型设计。</p>
+          <small>发型建议示例 · 只给建议，不剪不染。</small>
+        </aside>
+      </section>
+      <section id="price" class="plans section">
+        <div class="section-head">
+          <p class="kicker">02 / PICK YOUR TIME</p>
+          <h2>时间你选。<br />价格摆明。</h2>
+        </div>
+        <div id="plans" class="plan-list"></div>
+        <div class="plan-end">
+          <p id="plan-note" class="note"></p>
+          <a class="button" href="../../index.html#home">去预约 <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+      <section id="crew" class="crew section">
+        <div class="section-head">
+          <p class="kicker">03 / FIND YOUR PEOPLE</p>
+          <h2>找对人，<br />逛街不费劲。</h2>
+          <p>看看谁最懂你的烦恼。<br />以下 8 位均为虚构演示人物。</p>
+        </div>
+        <div id="filters" role="group" class="filters" aria-label="按场合筛选搭配师"></div>
+        <p id="crew-count" class="note" aria-live="polite"></p>
+        <div id="stylists" class="stylist-list"></div>
+      </section>
+      <section id="lab" class="lab section">
+        <div class="section-head">
+          <p class="kicker">04 / YOUR STREET PASS</p>
+          <h2>这次出街，怎么搭？</h2>
+          <p>仅场合必填。刷新清空，不保存、不上传。</p>
+        </div>
+        <div class="lab-grid">
+          <form id="profile" autocomplete="off">
+            <div class="form-top">
+              <div id="mini" aria-hidden="true"></div>
+              <span id="feedback" aria-live="polite">选好场合就可以试搭</span>
+            </div>
+            <div id="fields"></div>
+            <button class="button" type="submit">查看我的形象卡 <span>↗</span></button>
+          </form>
+          <div class="card-wrap">
+            <article
+              tabindex="-1"
+              id="look-card"
+              class="look-card"
+              aria-live="polite"
+              aria-label="搭配示意"
+            ></article>
+            <p class="note">搭配示意仅供参考，实际建议需见面沟通。<br />试搭资料不会带到预约页。</p>
+            <a class="button book" href="../../index.html#home"
+              >去预约 <span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+      </section>
+      <section class="process section">
+        <div class="section-head">
+          <p class="kicker">05 / LET'S GO</p>
+          <h2>第一次约？<br />四步走。</h2>
+        </div>
+        <div id="steps" class="step-list"></div>
+        <div class="safe">
+          <strong>规矩简单，逛得安心。</strong>
+          <p>只在公共商场 / 签到前取消全额退款<br />不代付、不推销 / 双方均须满 18 岁</p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="#">搭伴<span>穿得像自己，就很好。</span></a
+      ><a href="../index.html">返回风格总览 ↗</a>
+      <p>广州陪逛搭配师平台 · 演示版</p>
+    </footer>
+    <script type="module" src="street.mjs"></script>
+  </body>
+</html>
