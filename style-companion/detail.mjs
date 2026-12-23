@@ -35,7 +35,7 @@ export function detail(ctx, id) {
     '<div class="detail-gallery" aria-label="风格示意图画廊">',
     '<figure class="detail-gallery-main">',
     '<img src="' + esc(mainImg.src) + '" width="' + mainImg.width + '" height="' + mainImg.height + '" alt="' + esc(mainImg.alt) + '" decoding="async">',
-    '<figcaption class="look-badge">造型示意图 · 非本人照片或真实作品</figcaption>',
+    '<figcaption class="look-badge">AI 示意图 · 非本人照片或作品</figcaption>',
     '</figure>',
     '<div class="detail-gallery-side">',
     secondaryImgs.map(item => [

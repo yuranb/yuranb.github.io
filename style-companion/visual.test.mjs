@@ -464,7 +464,7 @@ test('stylist visual profiles are distinct and s2-s8 galleries never reuse s1 ta
     assert.equal(gallery.length, 3, person.id);
     assert.notEqual(gallery[2].src, gallery[0].src, `${person.id} third image must not duplicate main`);
     if (person.id !== 's1') {
-      assert.notEqual(gallery[2].src, './assets/swatch-tailor.webp', `${person.id} must not reuse s1 tailor suit`);
+      assert.notEqual(gallery[2].src, './assets/covers/s1.webp', `${person.id} must not reuse s1 tailor suit`);
     }
   }
   assert.equal(accents.size, 8);

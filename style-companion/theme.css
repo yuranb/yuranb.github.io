@@ -1617,7 +1617,6 @@ textarea:focus {
   aspect-ratio: 4 / 5;
   object-fit: cover;
   display: block;
-  filter: saturate(0.84) contrast(1.03) sepia(0.06);
 }
 
 /* 标注放在图外，不压衣服 */
@@ -3282,7 +3281,7 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
   .section-head {
     margin: 22px 0 10px;
   }
-  /* 手机端搭配师卡：左侧严格锁定 4:5 (108×135px)，绝不拉成长窄条 */
+  /* 手机端搭配师卡：左图右文，图保持 4:5 */
   .grid {
     grid-template-columns: 1fr;
     gap: 14px;

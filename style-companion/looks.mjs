@@ -38,56 +38,51 @@ export function getSceneStylistCount(source, sceneId) {
   return countStylistsForScene(source, sceneId);
 }
 
-const SWATCH_POOL = [
-  { key: 'tailor', family: 'commute', src: './assets/swatch-tailor.webp', alt: '精纺西装外套与木桌剪裁细节风格示意', tone: 'dark' },
-  { key: 'casual', family: 'casual', src: './assets/swatch-casual.webp', alt: '柔和中性色卫衣悬挂于植绒衣架风格示意', tone: 'light' },
-  { key: 'retro', family: 'retro', src: './assets/swatch-retro.webp', alt: '灰黑与大地色外套层次悬挂陈列风格示意', tone: 'mid' },
-  { key: 'atelier', family: 'commute', src: './assets/swatch-atelier.webp', alt: '中性色极简服装陈列架风格示意', tone: 'light' },
-  { key: 'knit', family: 'casual', src: './assets/swatch-knit.webp', alt: '米白麻花针织开衫与灰绿色毛衣叠放风格示意', tone: 'mid' },
-  { key: 'earth', family: 'retro', src: './assets/swatch-earth.webp', alt: '姜黄、象牙白与驼色三件坑条毛衣袖口风格示意', tone: 'mid' },
-  { key: 'shirt', family: 'commute', src: './assets/swatch-shirt.webp', alt: '米白色亚麻衬衫整齐挂于木质衣架风格示意', tone: 'light' },
-  { key: 'denim', family: 'casual', src: './assets/swatch-denim.webp', alt: '浅蓝水洗羊羔绒领牛仔外套悬挂静物风格示意', tone: 'light' },
-];
-
-const FAMILY_POOLS = {
-  commute: ['tailor', 'atelier', 'shirt'],
-  casual: ['casual', 'knit', 'denim'],
-  retro: ['retro', 'earth'],
-};
-
 const MOTIFS = {
-  tailor: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3 15 L15 3 M3 9 L9 3 M9 15 L15 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
-  casual: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><circle cx="6" cy="6" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="6" r="1.4" fill="currentColor" opacity="0.55"/><circle cx="6" cy="12" r="1.4" fill="currentColor" opacity="0.55"/></svg>',
-  retro: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M4 2 V16 M9 2 V16 M14 2 V16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/></svg>',
-  atelier: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><rect x="3" y="3" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 9 H15 M9 3 V15" fill="none" stroke="currentColor" stroke-width="1" opacity="0.6"/></svg>',
-  knit: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M2 6 Q5.5 2 9 6 T16 6 M2 12 Q5.5 8 9 12 T16 12" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>',
-  earth: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><polygon points="9,2.5 15.5,9 9,15.5 2.5,9" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>',
-  shirt: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3 5 H15 M3 9 H15 M3 13 H11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>',
-  denim: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M2 12 L12 2 M6 16 L16 6 M2 6 L6 2 M12 16 L16 12" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+  s1: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3 15 L15 3 M3 9 L9 3 M9 15 L15 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+  s2: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><circle cx="6" cy="6" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="6" r="1.4" fill="currentColor" opacity="0.55"/><circle cx="6" cy="12" r="1.4" fill="currentColor" opacity="0.55"/></svg>',
+  s3: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M4 2 V16 M9 2 V16 M14 2 V16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/></svg>',
+  s4: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><rect x="3" y="3" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 9 H15 M9 3 V15" fill="none" stroke="currentColor" stroke-width="1" opacity="0.6"/></svg>',
+  s5: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M2 6 Q5.5 2 9 6 T16 6 M2 12 Q5.5 8 9 12 T16 12" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>',
+  s6: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><polygon points="9,2.5 15.5,9 9,15.5 2.5,9" fill="none" stroke="currentColor" stroke-width="1.35"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>',
+  s7: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3 5 H15 M3 9 H15 M3 13 H11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>',
+  s8: '<svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M2 12 L12 2 M6 16 L16 6 M2 6 L6 2 M12 16 L16 12" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
 };
 
-// 详情页副图都从本人封面里取局部，不借别人的封面，也不借首页的搭配照片。
-const SWATCH_DETAILS = {
-  tailor: ['领口和前襟', '口袋和面料纹理'],
-  casual: ['连帽和抓绒面料', '黄色系卫衣'],
-  retro: ['斜纹布和水洗牛仔', '灯芯绒外套'],
-  atelier: ['米白和砖红上衣', '高腰阔腿裤'],
-  knit: ['麻花和蜂巢针法', '灰绿罗纹'],
-  earth: ['姜黄毛衣袖口', '驼色毛衣袖口'],
-  shirt: ['衬衫领口', '亚麻面料'],
-  denim: ['羊羔绒领口', '口袋和下摆'],
-};
-
-// 8 位示例搭配师专属视觉档案：主色、材质、抽象织纹标识与配图一一绑定，杜绝串台。
+// 8 位示例搭配师各有一张平铺封面 assets/covers/<id>.webp，详情页两张副图是同一张封面的局部，不借别人的，也不借首页的。
 const STYLIST_VISUAL_PROFILES = {
-  s1: { swatchKey: 'tailor', styleFamily: 'commute', accentColor: '#1B352D', materialLabel: '墨绿 · 精纺毛料' },
-  s2: { swatchKey: 'casual', styleFamily: 'casual', accentColor: '#4A6B82', materialLabel: '雾蓝 · 轻磅棉' },
-  s3: { swatchKey: 'retro', styleFamily: 'retro', accentColor: '#6B4226', materialLabel: '焦糖棕 · 灯芯绒' },
-  s4: { swatchKey: 'atelier', styleFamily: 'commute', accentColor: '#8F6A4A', materialLabel: '暖驼 · 垂感衣橱' },
-  s5: { swatchKey: 'knit', styleFamily: 'casual', accentColor: '#5C7263', materialLabel: '灰松绿 · 麻花针织' },
-  s6: { swatchKey: 'earth', styleFamily: 'retro', accentColor: '#B07D2B', materialLabel: '姜黄 · 坑条羊毛' },
-  s7: { swatchKey: 'shirt', styleFamily: 'commute', accentColor: '#7A7366', materialLabel: '亚麻米 · 府绸衬衫' },
-  s8: { swatchKey: 'denim', styleFamily: 'casual', accentColor: '#3F5D75', materialLabel: '丹宁蓝 · 水洗斜纹' },
+  s1: {
+    styleFamily: 'commute', accentColor: '#3A3B3F', materialLabel: '炭灰 · 双排扣西装',
+    alt: '平铺搭配：炭灰双排扣西装、白衬衫、炭灰西裤、黑色乐福鞋和皮带', details: ['西装领口', '黑色乐福鞋'],
+  },
+  s2: {
+    styleFamily: 'casual', accentColor: '#A08C70', materialLabel: '燕麦色 · 连帽卫衣',
+    alt: '平铺搭配：燕麦色连帽卫衣、灰色运动裤、灰蓝棒球帽、帆布包和白色板鞋', details: ['卫衣帽子', '棒球帽和帆布包'],
+  },
+  s3: {
+    styleFamily: 'retro', accentColor: '#4A2E1E', materialLabel: '深棕 · 灯芯绒',
+    alt: '平铺搭配：深棕灯芯绒西装、酒红毛衣、格纹百褶裙、棕色雕花皮鞋和邮差包', details: ['灯芯绒领口', '棕色邮差包'],
+  },
+  s4: {
+    styleFamily: 'commute', accentColor: '#16181A', materialLabel: '米白配黑 · 长衬衫',
+    alt: '平铺搭配：米白长衬衫、黑色西裤、黑色手提包和银色手镯', details: ['衬衫领口', '黑色手提包'],
+  },
+  s5: {
+    styleFamily: 'casual', accentColor: '#6F7D66', materialLabel: '灰绿 · 运动面料',
+    alt: '平铺搭配：灰绿半拉链运动上衣、黑色短裤、橙色跑鞋、腰包和水壶', details: ['半拉链领口', '橙色跑鞋'],
+  },
+  s6: {
+    styleFamily: 'retro', accentColor: '#B4822F', materialLabel: '驼色配姜黄 · 羊毛',
+    alt: '平铺搭配：驼色系带大衣、姜黄毛衣、琥珀色项链、墨绿围巾和棕色短靴', details: ['姜黄毛衣和项链', '棕色短靴'],
+  },
+  s7: {
+    styleFamily: 'commute', accentColor: '#8FA9C4', materialLabel: '浅蓝配米白 · 半裙',
+    alt: '平铺搭配：浅蓝衬衫、米白长裙、裸粉平底鞋、灰褐手提包和珍珠耳钉', details: ['衬衫领口', '平底鞋和手提包'],
+  },
+  s8: {
+    styleFamily: 'casual', accentColor: '#3F5D75', materialLabel: '丹宁蓝 · 牛仔',
+    alt: '平铺搭配：水洗牛仔外套、白色 T 恤、黑色工装裤、黑色高帮帆布鞋和红色毛线帽', details: ['牛仔外套领口', '红色毛线帽'],
+  },
 };
 
 const FAMILY_ACCENT = {
@@ -118,47 +113,37 @@ function inferFamily(person) {
 
 function resolveProfile(person) {
   const known = STYLIST_VISUAL_PROFILES[person?.id];
-  if (known) return known;
+  if (known) return { ...known, cover: person.id };
+  // 新入驻的搭配师还没有自己的封面，按风格固定取一张。
   const family = inferFamily(person);
-  const pool = FAMILY_POOLS[family];
-  const hash = stableHash(String(person?.id || person?.name || 'stylist'));
-  const swatchKey = pool[hash % pool.length];
-  return {
-    swatchKey,
-    styleFamily: family,
-    accentColor: FAMILY_ACCENT[family].accentColor,
-    materialLabel: FAMILY_ACCENT[family].materialLabel,
-  };
+  const pool = Object.keys(STYLIST_VISUAL_PROFILES).filter(id => STYLIST_VISUAL_PROFILES[id].styleFamily === family);
+  const cover = pool[stableHash(String(person?.id || person?.name || 'stylist')) % pool.length];
+  return { ...STYLIST_VISUAL_PROFILES[cover], ...FAMILY_ACCENT[family], cover };
 }
 
 export function getStylistVisual(person, _index = 0) {
-  const profile = resolveProfile(person);
-  const chosen = SWATCH_POOL.find(item => item.key === profile.swatchKey) || SWATCH_POOL[0];
-  const name = String(person?.name || '搭');
+  const { cover, alt, accentColor, materialLabel, styleFamily } = resolveProfile(person);
   return {
-    src: chosen.src,
-    width: 800,
-    height: 1000,
-    alt: chosen.alt,
-    tone: chosen.tone,
-    initial: name.slice(-1),
-    caption: '风格示意 · 非本人照片',
-    accentColor: profile.accentColor,
-    materialLabel: profile.materialLabel,
-    styleFamily: profile.styleFamily,
-    motifSvg: MOTIFS[chosen.key] || MOTIFS.atelier,
+    src: './assets/covers/' + cover + '.webp',
+    width: 720,
+    height: 960,
+    alt,
+    caption: 'AI 示意图 · 非本人照片',
+    accentColor,
+    materialLabel,
+    styleFamily,
+    motifSvg: MOTIFS[cover],
   };
 }
 
 export function getStylistGallery(person, index = 0) {
-  const main = getStylistVisual(person, index);
-  const { swatchKey } = resolveProfile(person);
-  return [main, ...SWATCH_DETAILS[swatchKey].map((text, i) => ({
-    src: './assets/detail-' + swatchKey + '-' + (i + 1) + '.webp',
+  const { cover, details } = resolveProfile(person);
+  return [getStylistVisual(person, index), ...details.map((text, i) => ({
+    src: './assets/covers/' + cover + '-' + (i + 1) + '.webp',
     width: 400,
     height: 500,
     alt: text + '，封面图局部',
-    caption: text + ' · 风格示意',
+    caption: text + ' · AI 示意图',
   }))];
 }
 
