@@ -2,7 +2,7 @@
 // 规矩：每一句都对得上当前那张照片。照片里没有的，只能说“换成”“加一件”，不能说成已经有了。每行不超过 24 字。
 import { OUTFIT_PHOTOS } from '../../outfit-photos.mjs';
 
-export const CLIMATES = ['冷', '不冷'];
+export const CLIMATES = ['冷', '热'];
 const byId = id => OUTFIT_PHOTOS.find(photo => photo.id === id);
 
 // 场合 → 照片。没有专门照片的场合借用最合适的一张，并自己写穿法。
@@ -10,7 +10,7 @@ const PLAN = {
   daily: { title: '出门不用想', f: ['daily-f'], m: ['daily-m'] },
   commute: { title: '见客户也不慌', f: ['commute-f'], m: ['commute-m'] },
   cold: { title: '去冷的地方', f: ['travel-f'], m: ['travel-m'] },
-  warm: { title: '不冷，轻装就好',
+  warm: { title: '天热，轻装就好',
     f: ['daily-f', '开衫随身带，空调冷就披上', '帆布包够大，脱下的开衫放得进'],
     m: ['daily-m', '翻领短袖配工装裤，一身轻便', '胸包斜挎，手空出来拍照'] },
   newyear: { title: '有年味，不扎眼', f: ['newyear-f'], m: ['newyear-m'] },
@@ -58,20 +58,20 @@ function styleLine(style, id, formal) {
 
 const HAIR = {
   女: { daily: '低马尾就好，露出脖子显利落', commute: '头发别到耳后，脸更清楚', cold: '戴帽子的日子，扎低马尾最省事', warm: '扎起来，走路拍照都利落', newyear: '提前一周修，别赶在除夕前', date: '洗干净吹蓬松，自然就好', wedding: '半扎起来，低头也不挡脸', interview: '扎起来，说话时手别碰头发' },
-  男: { daily: '太短先别剪，留到眉毛再设计', commute: '两侧修短，上面留一点', cold: '帽子压过的头发，沾水抓一抓', warm: '出发前几天修短，路上好打理', newyear: '提前一周剪，长出来才自然', date: '提前三天剪，别当天剪', wedding: '前一周修，当天少抹发油', interview: '露出额头，看着精神' },
+  男: { daily: '不用提前剪，见面看脸型和发长再定', commute: '两侧修短，上面留一点', cold: '帽子压过的头发，沾水抓一抓', warm: '出发前几天修短，路上好打理', newyear: '提前一周剪，长出来才自然', date: '提前三天剪，别当天剪', wedding: '前一周修，当天少抹发油', interview: '露出额头，看着精神' },
 };
 
 const heightLine = (height, skirt) => skirt
   ? (height < 163 ? '裙长先试短一点的' : height > 177 ? '裙长先试长一点的' : '裙长先试常规款')
   : (height < 163 ? '裤脚改短到鞋面' : height > 177 ? '裤子先试加长款' : '裤长先试常规款');
 const budgetLine = (budget, lead) => ({
-  '300 元以内': '只添一件，其余用家里的', '300–800 元': '先买鞋，再添一件上衣', '800–1500 元': `钱先花在${lead}，别的慢慢添`,
+  '300 元以内': '只添一件，其余用家里的', '300–800 元': '一双鞋，再添一件上衣', '800–1500 元': `钱先花在${lead}，别的慢慢添`,
   '1500 元以上': '可以配齐一套，但别急着买', '先逛再说': '先试三件，不急着买',
 })[budget];
 
 // 选“其他”性别时不替人决定，两套都给看，用 second 切换。
 export function buildLook({ occasion, gender, climate, style, goal, budget, height, second }) {
-  const key = occasion.id === 'travel' ? (climate === '不冷' ? 'warm' : 'cold') : occasion.id;
+  const key = occasion.id === 'travel' ? (climate === '热' ? 'warm' : 'cold') : occasion.id;
   const plan = PLAN[key], [id, wear, carry] = plan[gender === '女' || (gender === '其他' && !second) ? 'f' : 'm'];
   const photo = byId(id), fit = FIT[id], tall = height && heightLine(height, fit.skirt);
   return {

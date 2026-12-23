@@ -50,9 +50,9 @@ test('形象卡片：身高和目标一起决定版型那一行，互不覆盖',
   for (const base of every()) assert.equal(new Set(GOALS.map(goal => buildLook({ ...base, goal, height: 150 }).lines[3][1])).size, GOALS.length);
 });
 
-test('形象卡片：旅行分冷和不冷，主要场合男女用不同照片', () => {
+test('形象卡片：旅行分冷和热，主要场合男女用不同照片', () => {
   const travel = OCCASIONS.find(item => item.id === 'travel');
-  for (const gender of ['女', '男']) assert.notEqual(buildLook({ occasion: travel, gender, climate: '冷' }).id, buildLook({ occasion: travel, gender, climate: '不冷' }).id);
+  for (const gender of ['女', '男']) assert.notEqual(buildLook({ occasion: travel, gender, climate: '冷' }).id, buildLook({ occasion: travel, gender, climate: '热' }).id);
   for (const occasion of OCCASIONS) assert.notEqual(buildLook({ occasion, gender: '女' }).id, buildLook({ occasion, gender: '男' }).id);
 });
 
