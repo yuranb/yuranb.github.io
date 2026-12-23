@@ -1,8 +1,19 @@
 /* 一页形象卡片。只用系统字体；尺寸跟着卡片宽度走，手机和电脑是同一张版面。 */
-.outfit-card {
+:root {
   --card-ink: #17201d;
   --card-soft: #5c6662;
   --card-rule: #d9dcd6;
+}
+html[data-skin] {
+  --card-ink: var(--ink-primary);
+  --card-soft: var(--ink-secondary);
+  --card-rule: var(--line-hairline);
+  --card-art: var(--bg-stone);
+  --card-trim: var(--accent-light-ui);
+  --card-hint: var(--accent-ink);
+  --card-dash: var(--line-strong);
+}
+.outfit-card {
   container-type: inline-size;
   box-sizing: border-box;
   width: 100%;
@@ -10,7 +21,7 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: #fff;
+  background: var(--bg-surface, #fff);
   border: 1px solid var(--card-rule);
   border-radius: 2px;
   box-shadow: 0 1px 2px rgb(23 32 29 / 6%), 0 14px 34px -18px rgb(23 32 29 / 28%);
@@ -60,7 +71,7 @@
   flex: 1 0 auto;
   place-items: center;
   /* 比白衣服略深的中性底，浅色衣服也看得清 */
-  background: #e9eae5;
+  background: var(--card-art, #e9eae5);
 }
 .outfit-card-art :is(svg, img),
 .outfit-art { display: block; width: 100%; height: auto; }
@@ -108,7 +119,7 @@
 .outfit-card-more summary::-webkit-details-marker { display: none; }
 .outfit-card-more summary::after { content: ""; width: 7px; height: 7px; margin: -4px 3px 0 0; border: solid currentcolor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .outfit-card-more[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
-.outfit-card-more summary:focus-visible { outline: 2px solid #1d4035; outline-offset: -2px; }
+.outfit-card-more summary:focus-visible { outline: 2px solid var(--brand-hover, #1d4035); outline-offset: -2px; }
 .outfit-card-more p { padding-bottom: 12px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
 
 /* 3 小时单：结论在上，两套搭配点一下切换。浏览器不支持 :has() 时两套一起显示。 */
@@ -140,20 +151,20 @@
 }
 .outfit-tabs input { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; opacity: 0; pointer-events: none; }
 .outfit-tabs label:has(input:checked) { color: var(--card-ink); font-weight: 600; box-shadow: inset 0 -3px var(--card-ink); }
-.outfit-tabs label:has(input:focus-visible) { outline: 2px solid #1d4035; outline-offset: -3px; }
+.outfit-tabs label:has(input:focus-visible) { outline: 2px solid var(--brand-hover, #1d4035); outline-offset: -3px; }
 .outfit-look-note { color: var(--card-soft); font-size: clamp(11.5px, 2.8cqw, 13px); }
 .outfit-card-image .outfit-card-shared { padding: 0 5.4cqw 8px; }
 
 /* 写理由的地方，旁边就是客户说过的话。 */
-.sheet-form .sheet-asked { max-width: none; margin: 16px 0 0; padding: 10px 14px; background: #fff; border-left: 2px solid #a98d56; color: #17201d; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
+.sheet-form .sheet-asked { max-width: none; margin: 16px 0 0; padding: 10px 14px; background: var(--bg-surface, #fff); border-left: 2px solid var(--card-trim, #a98d56); color: var(--card-ink); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
 .sheet-asked b { margin-right: 8px; font-weight: 600; }
-.sheet-asked small { display: block; color: #5c6662; font-size: 13px; }
+.sheet-asked small { display: block; color: var(--card-soft); font-size: 13px; }
 
 /* 搭配换了、文字没跟着改的那一格，提示放在输入框下面。 */
-.line-check:not([hidden]) { display: block; grid-column: -2; color: #8a5a12; font-size: 14px; line-height: 1.5; }
+.line-check:not([hidden]) { display: block; grid-column: -2; color: var(--card-hint, #8a5a12); font-size: 14px; line-height: 1.5; }
 
 /* 旧单早先写过、现在不用填的几项。 */
-.kept-plan { margin: 20px 0; padding: 4px 14px 14px; border: 1px dashed #b9beb8; }
+.kept-plan { margin: 20px 0; padding: 4px 14px 14px; border: 1px dashed var(--card-dash, #b9beb8); }
 .kept-plan > p { max-width: none; margin: 0 0 8px; font-size: 14px; }
 .kept-plan > button { margin-top: 12px; }
 
@@ -165,17 +176,17 @@
   flex: 0 0 92px;
   width: 92px;
   padding: 4px;
-  background: #fff;
-  border: 1px solid #d9dcd6;
-  color: #17201d;
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--card-rule);
+  color: var(--card-ink);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.5;
 }
 .outfit-pick img { display: block; width: 100%; height: auto; margin-bottom: 2px; }
-.outfit-picks .outfit-pick[aria-pressed="true"] { border-color: #132c24; box-shadow: inset 0 0 0 2px #132c24; font-weight: 600; }
+.outfit-picks .outfit-pick[aria-pressed="true"] { border-color: var(--brand-deep, #132c24); box-shadow: inset 0 0 0 2px var(--brand-deep, #132c24); font-weight: 600; }
 .outfit-pick[aria-pressed="true"] span::before { content: "✓ "; }
-.outfit-picker[data-invalid] .outfit-picks { outline: 2px solid #a6261c; }
+.outfit-picker[data-invalid] .outfit-picks { outline: 2px solid var(--danger, #a6261c); }
 /* 改单品时预览停在顶上，换颜色马上看得到。 */
 .outfit-picker [data-preview]:has(.outfit-card) { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--bg-cotton, #faf8f4); }
 /* 键盘走到下面的控件时，给预览留出位置。 */
@@ -186,7 +197,7 @@
 /* 屏幕够宽时照片和短句并排，整张卡一屏看完。 */
 @media screen and (min-width: 720px) {
   /* 居中的一张礼卡：留一圈白边，压一道细金线。 */
-  .image-sheet > .outfit-card { max-width: 744px; margin-inline: auto; padding: 12px; outline: 1px solid #b89b5e; outline-offset: -7px; }
+  .image-sheet > .outfit-card { max-width: 744px; margin-inline: auto; padding: 12px; outline: 1px solid var(--card-trim, #b89b5e); outline-offset: -7px; }
   .outfit-card-image .outfit-look,
   .image-sheet .outfit-card-face:has(.outfit-card-art) {
     display: grid;

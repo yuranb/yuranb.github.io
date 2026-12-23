@@ -9,10 +9,12 @@ import { $, esc, yuan, option, options, times, verification, boundary, mallDiscl
 import { getStylistGallery, coverMarkup } from './looks.mjs';
 import { STYLIST_COPY } from './stylist-copy.mjs';
 import { planChoice } from './plan-choice.mjs';
+import { readHandoff, rememberEdit, clearHandoff } from './handoff.mjs';
+import { isRestoring } from './drafts.mjs';
 
 const PAY = '模拟支付并预约';
 
-// 换一位搭配师时带过去的资料。只在这个页面的内存里，下单或重置后清空，不写任何存储。
+// 换一位搭配师时优先保留本页草稿。风格版另由 handoff 保存可跨页的资料。
 // 方案、时长和服务不在这里，和首页共用 plan-choice.mjs 那一份。
 // 场合和时间还可能来自首页，各自记住填的时候首页选的是什么；首页换了哪一项，只有那一项改用新的。
 const SOURCES = { occasion: 'scene', start: 'time' };
@@ -67,6 +69,8 @@ export function detail(ctx, id) {
   // 商场没有默认值，只带客户自己选过的。上次选的这位不去，就空着写明原因。
   const lostMall = carried?.mall && !malls.includes(carried.mall) ? carried.mall : '';
   const ratingClass = person.rating === null ? 'status is-new' : 'status';
+  const handoff = ctx.skin && readHandoff();
+  const imported = handoff && (Object.keys(handoff.data).length || handoff.plan);
 
   $('#main').innerHTML = [
     '<a class="back-link" href="#home">← 返回全部搭配师</a>',
@@ -116,6 +120,7 @@ export function detail(ctx, id) {
     '<h2>约个时间，一起逛</h2>',
     '<p class="muted booking-hours">每天 ' + person.available[0] + ':00–' + person.available[1] + ':00 可约 · ' + yuan(ctx.state.config.hourlyCents) + ' / 小时</p>',
     '<form id="booking" class="form-grid">',
+    imported ? '<div class="full handoff">已带入你刚才填的，可以改<button type="button" id="clear-handoff" class="quiet">清除带入内容</button></div>' : '',
     '<fieldset class="plan-options full" id="plans"><legend>服务方案</legend>',
     PLANS.map((plan, index) => [
       '<label class="plan-card"><input type="radio" name="plan" value="' + esc(plan.id) + '"' + (!index ? ' checked' : '') + '>',
@@ -124,7 +129,7 @@ export function detail(ctx, id) {
     ].join('')).join(''),
     '<label class="plan-card" id="plan-custom" hidden><input type="radio" name="plan" value="custom"><strong>自定义</strong><span id="plan-custom-text"></span></label>',
     '</fieldset><p class="full">' + esc(PLAN_NOTE) + '</p>',
-    '<label>日期<input type="date" name="date" min="' + date + '" value="' + date + '" required></label>',
+    '<label>日期<input type="date" name="date" min="' + date + '" value="' + (ctx.skin ? '' : date) + '" required></label>',
     '<label>时长<select name="hours">' + [1, 2, 3, 4, 5, 6, 7, 8].map(hours => option(hours, hours + ' 小时')).join('') + '</select></label>',
     '<fieldset class="full slot-options" id="slots"><legend class="slot-label">选开始时间（划掉的时间约不了）</legend>',
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),
@@ -153,12 +158,23 @@ export function detail(ctx, id) {
     if (note.required) $('#more').open = true;
     $('#note-required').textContent = note.required ? ' *' : '';
   };
-  const choices = homeChoices();
+  const choices = ctx.skin ? {} : homeChoices();
   restoreCarried(form, choices);
+  if (handoff) {
+    for (const [name, value] of Object.entries(handoff.data)) {
+      if (Object.hasOwn(carried || {}, name)) continue;
+      const group = controls(form, name);
+      if (Array.isArray(value)) {
+        if (!group.some(input => input.checked)) {
+          for (const input of group) input.checked = value.includes(input.value);
+        }
+      } else if (!group[0].value) group[0].value = value;
+    }
+  }
   if (lostMall) mall.value = '';
   showChoice(form, planChoice.get());
   const wanted = Number(hours.value);
-  if (!carried?.date && wanted > 1 && person.available[1] - person.available[0] >= wanted) {
+  if (!ctx.skin && !carried?.date && wanted > 1 && person.available[1] - person.available[0] >= wanted) {
     dateInput.value = firstBookableDate(person, ctx.state.orders, ctx.now(), wanted);
   }
   occasion.onchange = hint;
@@ -201,9 +217,10 @@ export function detail(ctx, id) {
     const duration = Number(hours.value);
     const selectedDate = dateInput.value;
     const now = ctx.now();
-    const { selected, reason } = updateSlots(slots, form.dataset, person, ctx.state.orders, selectedDate, duration, now);
+    const { selected, reason } = updateSlots(slots, form.dataset, person, ctx.state.orders, selectedDate, duration, now, !ctx.skin);
     const problem = $('#slot-problem');
     if (problem.textContent !== reason) problem.textContent = reason;
+    if (ctx.skin) $('#slots .slot-label').textContent = selectedDate ? '选开始时间（划掉的时间约不了）' : '先选日期，再选开始时间';
     hasValidSlot = Boolean(selected);
     syncButtons();
     const range = selected ? selected.value + ':00–' + (Number(selected.value) + duration) + ':00' : '';
@@ -212,9 +229,14 @@ export function detail(ctx, id) {
     syncPlan(form, duration, services, amount);
     rememberChoice(form);
     if (lostMall) $('#mall-lost').textContent = mall.value ? '' : person.name + '不去' + lostMall + '，请重选商场。';
+    let schedule = '这天没有连续 ' + duration + ' 小时的空档，换一天看看';
+    if (ctx.skin && !selectedDate) schedule = '请选择日期';
+    else if (reason) schedule = reason;
+    else if (selected) schedule = selectedDate + ' · ' + range;
+    else if (ctx.skin && slots.some(slot => !slot.disabled)) schedule = '请选择开始时间';
     const summary = [
       durationLabel,
-      selected ? selectedDate + ' · ' + range : reason || '这天没有连续 ' + duration + ' 小时的空档，换一天看看',
+      schedule,
       mall.value ? meetingPlace({ mall: mall.value, meet: meet.value }) : '还没选商场',
       services.length ? briefNeeds({ occasion: 'daily', services })[1] : '',
     ].filter(Boolean).join('\n');
@@ -230,7 +252,8 @@ export function detail(ctx, id) {
     lastTotal = amount;
     lastSummary = summary;
     $('#sticky-total').textContent = amount;
-    $('#sticky-summary').textContent = duration + ' 小时 · ' + (selected ? selectedDate.slice(5) + ' ' + range : '请重选时间')
+    const timeHint = ctx.skin && !form.dataset.requested ? '请选择时间' : '请重选时间';
+    $('#sticky-summary').textContent = duration + ' 小时 · ' + (selected ? selectedDate.slice(5) + ' ' + range : timeHint)
       + '\n' + (mall.value || '还没选商场');
   }
   form.addEventListener('change', event => {
@@ -273,10 +296,41 @@ export function detail(ctx, id) {
   };
   refresh();
   // 点一下只有时段算选过；下拉框点开没选，不算改。
-  const remember = event => { if (event.type !== 'click' || event.target.name === 'start') carry(form, event.target.name, choices); };
+  const remember = event => {
+    const { name } = event.target;
+    if (event.type === 'click' && name !== 'start') return;
+    carry(form, name, choices);
+    if (ctx.skin && !isRestoring()) {
+      if (['hours', 'services', 'plan'].includes(name)) rememberEdit('plan');
+      else rememberEdit(name, carried?.[name]);
+    }
+  };
   for (const type of ['input', 'change', 'click']) form.addEventListener(type, remember);
   for (const type of ['input', 'change']) form.addEventListener(type, syncButtons);
   bindBookingValidation(form, ctx, person);
+  if (imported) $('#clear-handoff').onclick = () => {
+    // 只撤掉带入的值。用户改过的格子、日期和商场不跟着清空。
+    const clearPlan = handoff.plan && !readHandoff().edited.includes('plan');
+    clearHandoff(clearPlan);
+    for (const name of Object.keys(handoff.data)) {
+      if (Object.hasOwn(carried || {}, name)) continue;
+      for (const input of controls(form, name)) {
+        if (input.type === 'checkbox') input.checked = false;
+        else input.value = '';
+      }
+    }
+    if (clearPlan) {
+      delete form.dataset.extras;
+      delete form.dataset.dropped;
+      delete form.dataset.trimmed;
+      showChoice(form, { ...PLANS[0], extras: [], dropped: [] });
+    }
+    $('#clear-handoff').parentNode.remove();
+    hint();
+    form.dispatchEvent(new Event('input'));
+    refresh();
+    $('#plans').querySelector('input:checked')?.focus();
+  };
   form.onsubmit = event => {
     event.preventDefault();
     if (submitting || gap()) return;
@@ -294,6 +348,7 @@ export function detail(ctx, id) {
         ctx.state.orders.unshift(order);
         await ctx.save();
         clearBookingDraft();
+        clearHandoff(Boolean(ctx.skin));
         ctx.go('confirmation/' + order.id);
       } catch (error) {
         if (error.field === 'start') {
@@ -345,7 +400,7 @@ function goToGap(form, name) {
   target.focus({ preventScroll: true });
 }
 
-export function updateSlots(slots, selection, person, orders, date, hours, now) {
+export function updateSlots(slots, selection, person, orders, date, hours, now, autoSelect = true) {
   for (const slot of slots) {
     slot.disabled = !slotAvailable(person, orders, date, Number(slot.value), hours, now);
     if (slot.disabled) slot.checked = false;
@@ -362,7 +417,8 @@ export function updateSlots(slots, selection, person, orders, date, hours, now) 
       reason = selection.requested + ':00 ' + (selection.picked ? '约不了，请重选' : '这天约不了，请选一个') + '连续 ' + hours + ' 小时的时段。';
     } else selected = requested;
   } else {
-    selected = slots.find(slot => slot.checked) || slots.find(slot => !slot.disabled);
+    selected = slots.find(slot => slot.checked);
+    if (!selected && autoSelect) selected = slots.find(slot => !slot.disabled);
     if (selected) selection.requested = selected.value;
   }
   for (const slot of slots) slot.checked = slot === selected;

@@ -5,13 +5,26 @@ import { freshState, loadStateInfo, serializeState, STORAGE_KEY } from './store.
 import { mergeStates, writeSingleTab } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
-import { home } from './home.mjs';
-import { detail, clearBookingDraft } from './detail.mjs';
+import { getSkin } from './skins.mjs';
+import { detail, clearBookingDraft } from './detail.mjs?v=4';
+import { clearHandoff } from './handoff.mjs';
 import { orders } from './orders.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { isAnchorPath, decideHashNavigation, focusViewTarget, createNavIdAllocator } from './navigation.mjs';
+
+const skin = getSkin(document.documentElement?.dataset.skin);
+// 首页模块会绑定筛选事件并下载 WebGL 布料。风格页有自己的首页。
+let home;
+if (skin) {
+  document.querySelector('meta[name="theme-color"]').content = skin.themeColor;
+  $('#brand').href = skin.home;
+} else {
+  const loading = import('./home.mjs');
+  if (window.bootApp) window.bootApp.pending = loading;
+  ({ home } = await loading);
+}
 
 function readLatest() {
   try {
@@ -127,6 +140,7 @@ function adopt(state) {
 }
 
 const ctx = {
+  skin,
   state: initial.state,
   role: 'customer',
   now: () => Date.now() + ctx.state.clockOffset,
@@ -221,13 +235,26 @@ function resolveView(path) {
 function updateNav(path, viewName) {
   const links = ctx.role === 'customer' ? [['home', '寻找搭配师'], ['orders', '我的订单']]
     : ctx.role === 'stylist' ? [['desk', '接单台'], ['apply', '入驻申请']] : [['admin', '管理概览']];
-  $('#nav').innerHTML = links.map(([target, text]) =>
-    '<a href="#' + target + '"' + (path === target || (target === 'orders' && viewName === 'confirmation') ? ' aria-current="page"' : '') + '>' + text + '</a>').join('');
+  $('#nav').innerHTML = links.map(([target, text]) => {
+    const href = skin && target === 'home' ? skin.home + skin.anchor : '#' + target;
+    const current = path === target || (target === 'orders' && viewName === 'confirmation');
+    return '<a href="' + href + '"' + (current ? ' aria-current="page"' : '') + '>' + text + '</a>';
+  }).join('');
 }
 
 function renderView(preserve = false) {
   const path = location.hash.slice(1) || 'home';
+  if (skin) {
+    // 刷新、前进和后退时，体验角色跟着地址走。
+    ctx.role = path === 'admin' ? 'admin' : ['apply', 'desk'].includes(path) ? 'stylist' : 'customer';
+    $('#role').value = ctx.role;
+  }
   const viewName = resolveView(path);
+  if (skin && viewName === 'home') {
+    location.replace(skin.home + (isAnchorPath(path) ? skin.anchor : ''));
+    $('#main').textContent = '正在返回首页…';
+    return false;
+  }
   updateNav(path, viewName);
 
   // 异步同步或超时刷新停留在首页时，原地更新价格与列表，避免重建 WebGL 上下文、闪烁或跳回顶部。
@@ -245,6 +272,11 @@ function renderView(preserve = false) {
   else if (viewName === 'confirmation') confirmationView(ctx, path.split('/')[1]);
   else if (viewName === 'orders') orders(ctx);
   else home(ctx);
+  if (skin) {
+    for (const link of $('#main').querySelectorAll('a[href="#home"]')) {
+      link.href = skin.home + (viewName === 'confirmation' ? '' : skin.anchor);
+    }
+  }
   return false;
 }
 
@@ -332,6 +364,7 @@ $('#role').disabled = Boolean(saving);
 $('#reset').onclick = () => ctx.run(async () => {
   await ctx.save(true);
   clearBookingDraft();
+  clearHandoff();
   ctx.setRole('customer', 'home');
   render();
   notify('演示数据与快进时间已重置。');

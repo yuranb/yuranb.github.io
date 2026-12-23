@@ -1,0 +1,18 @@
+html[data-skin="minimal"] {
+  --font-serif: var(--font-sans);
+  --bg-paper: #f3a9b6;
+  --bg-surface: #ffffff;
+  --bg-stone: #fbe8eb;
+  --bg-cotton: #fff6f8;
+  --ink-primary: #2a0d14;
+  --ink-secondary: #482132;
+  --ink-tertiary: #633347;
+  --line-hairline: #deb5bc;
+  --line-strong: #855363;
+  --brand-deep: #2a0d14;
+  --brand-hover: #60223b;
+  --ink-on-dark: #ffffff;
+  --accent-light-ui: #7a1840;
+  --accent-ink: #641032;
+  --accent-wash: #fce1e7;
+}
