@@ -7,6 +7,14 @@ export { moderate };
 
 export const HOUR = 3600000;
 export const REFUND_COPY = '搭配师签到前取消，全额退款（演示）';
+const ACCEPT_HOURS = 2;
+const CONFIRM_HOURS = 24;
+const TIMEOUT_COPY = {
+  '待接单': '下单满 ' + ACCEPT_HOURS + ' 小时没接单，自动取消，全额退款。',
+  '待确认': '结束满 ' + CONFIRM_HOURS + ' 小时没确认，自动完成。',
+};
+// 邀约函和订单页写同样的规则，跟着订单状态走。
+export const orderRule = status => (TIMEOUT_COPY[status] || '') + REFUND_COPY + '。';
 export const RESOLVED = ['投诉已裁决·全额退款', '投诉已裁决·部分退款', '投诉已裁决·不退款'];
 export const REPORT_REASONS = ['未按约提供服务', '不当言行', '要求私下交易', '其他服务问题'];
 
@@ -132,7 +140,7 @@ export function transition(order, action, role, now = 0) {
   const next = transitions[order.status]?.[action];
   ensure(next && next[0] === role, '非法状态跳转或角色无权操作。', 'status');
   ensure(!(order.status === '待接单' && ['accept', 'reject'].includes(action)
-    && now - order.createdAt >= 2 * HOUR), '订单已超时，请刷新查看自动取消结果。', 'status');
+    && now - order.createdAt >= ACCEPT_HOURS * HOUR), '订单已超时，请刷新查看自动取消结果。', 'status');
   ensure(action !== 'cancel' || order.checkedInAt === null, '搭配师已签到，请通过投诉处理。', 'status');
   if (action === 'end' && order.brief) validateDelivery(order);
   const updated = { ...order, status: next[1] };
@@ -180,11 +188,11 @@ export function validatePartialRefund(paid, amount) {
 export function expireOrders(orders, now) {
   ensure(Number.isSafeInteger(now) && now >= 0, '演示时间无效。', 'now');
   return orders.map(order => {
-    if (order.status === '待接单' && now - order.createdAt >= 2 * HOUR) {
-      return { ...transition(order, 'cancel', 'customer', now), timeout: '待接单满 2 小时自动取消' };
+    if (order.status === '待接单' && now - order.createdAt >= ACCEPT_HOURS * HOUR) {
+      return { ...transition(order, 'cancel', 'customer', now), timeout: '待接单满 ' + ACCEPT_HOURS + ' 小时自动取消' };
     }
-    if (order.status === '待确认' && Number.isSafeInteger(order.endedAt) && now - order.endedAt >= 24 * HOUR) {
-      return { ...transition(order, 'confirm', 'customer', now), timeout: '待确认满 24 小时自动完成' };
+    if (order.status === '待确认' && Number.isSafeInteger(order.endedAt) && now - order.endedAt >= CONFIRM_HOURS * HOUR) {
+      return { ...transition(order, 'confirm', 'customer', now), timeout: '待确认满 ' + CONFIRM_HOURS + ' 小时自动完成' };
     }
     return order;
   });

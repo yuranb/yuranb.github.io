@@ -1,6 +1,6 @@
 // 按场合看搭配模块、搭配师风格示意映射与预约邀约函组件。
 import { SCENES } from './config.mjs';
-import { REFUND_COPY, RESOLVED } from './rules.mjs';
+import { orderRule, RESOLVED } from './rules.mjs';
 import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
 import { esc, yuan, mallDisclaimer, meetingRows } from './ui.mjs';
 import { briefNeeds } from './brief.mjs';
@@ -403,7 +403,7 @@ export function renderInvitationCard(order, person, malls = []) {
     needs ? '<p>场合：' + esc(needs[0]) + '</p><p>服务：' + esc(needs[1]) + '</p>' + (order.brief.note ? '<p>备注：' + esc(order.brief.note) + '</p>' : '')
       : '<p>' + esc(order.note) + '</p>',
     '</div>',
-    '<p class="invitation-foot">' + REFUND_COPY + '。' + mallDisclaimer + '</p>',
+    '<p class="invitation-foot">' + orderRule(order.status) + mallDisclaimer + '</p>',
     '<div class="invitation-actions">',
     '<a class="button" href="#orders">前往我的订单</a>',
     '<a class="button quiet" href="#home">返回首页继续浏览</a>',

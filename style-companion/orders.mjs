@@ -6,7 +6,7 @@ import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX, IMAGE_FIELDS, OCCASIONS, S
 import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
 import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
 import { OUTFITS, selectedLook, setValue, sheetFiller, writeLook } from './sheet-fill.mjs';
-import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
+import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, orderRule, REPORT_REASONS, recognized } from './rules.mjs';
 import { $, esc, yuan, option, options, meetingRows, checkedText, handleForm, liveModeration, liveValidation, clearErrors, clearNotice, fieldError } from './ui.mjs';
 
 const customerActions = {
@@ -49,7 +49,7 @@ export function orderCard(ctx, order) {
     order.refund ? '<p class="warning">已模拟退款 ' + yuan(order.refund) + (order.refund === order.money.paid ? '（全额）' : '（部分）') + '</p>' : '',
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
-    '<p class="subtle">' + REFUND_COPY + '。签到后只能通过投诉处理。</p>',
+    '<p class="subtle">' + orderRule(order.status) + '签到后只能通过投诉处理。</p>',
     order.status === '待接单' && ctx.role === 'customer' ? '<p>等待搭配师接单（演示：把右上角角色切到‘搭配师’即可接单）</p>' : '',
     delivers ? '<p class="deliver-note">暂存的卡片只有你能看到。结束后，客户就能看到。</p>' : '',
     '<div class="actions">' + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '') + ' data-action="' + action + '">'
