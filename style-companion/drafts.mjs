@@ -26,6 +26,7 @@ export function captureDrafts(root) {
       id: form.id,
       conflict: form.dataset.remoteConflict,
       requested: form.dataset.requested,
+      extras: form.dataset.extras,
       reselect: form.dataset.reselect,
       detailOpen: form.querySelector?.('details')?.open,
       open: form.closest('details')?.open,
@@ -48,6 +49,7 @@ export function restoreDrafts(root, snapshot) {
     if (!form || !root.contains(form)) continue;
     if (draft.conflict) form.dataset.remoteConflict = draft.conflict;
     if (draft.requested) form.dataset.requested = draft.requested;
+    if (draft.extras) form.dataset.extras = draft.extras;
     if (draft.reselect) form.dataset.reselect = draft.reselect;
     if ((form.id === 'pricing' || form.id.startsWith('sheet-')) && draft.controls.length
       && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) {

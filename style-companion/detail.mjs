@@ -155,6 +155,13 @@ export function detail(ctx, id) {
     $('#sticky-total').textContent = amount;
     $('#sticky-summary').textContent = selected ? selectedDate + ' ' + range : '请更换日期、时段或时长';
   }
+  form.addEventListener('change', event => {
+    if (event.target.name !== 'services') return;
+    const extras = new Set((form.dataset.extras || '').split(',').filter(Boolean));
+    if (event.target.checked) extras.add(event.target.value);
+    else extras.delete(event.target.value);
+    form.dataset.extras = [...extras].join(',');
+  });
   for (const input of form.querySelectorAll('[name=plan]')) {
     input.onchange = () => {
       const plan = PLANS.find(entry => entry.id === input.value);
@@ -238,7 +245,8 @@ export function applyPlan(form, plan) {
   const { hours } = form.elements;
   hours.value = plan.hours;
   const services = form.querySelectorAll('[name=services]');
-  for (const item of services) item.checked = plan.services.includes(item.value);
+  const extras = (form.dataset.extras || '').split(',');
+  for (const item of services) item.checked = plan.services.includes(item.value) || extras.includes(item.value);
   services[0].dispatchEvent(new Event('input', { bubbles: true }));
   hours.dispatchEvent(new Event('change', { bubbles: true }));
 }

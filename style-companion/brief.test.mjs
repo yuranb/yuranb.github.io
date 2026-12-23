@@ -230,6 +230,7 @@ test('lost selection stays empty across refreshes instead of silently scheduling
 test('book requires brief, ignores unrecognized top-level client data and checks combined free text', () => {
   assert.throws(() => booking({ brief: undefined, note: '通勤' }));
   assert.ok(!Object.hasOwn(booking({ height: 166 }), 'height'));
+  assert.equal(load({ ...booking(), height: 166 }).recovered, true);
   assert.throws(() => validateBrief(brief({ size: '138 0013', avoid: '8000' })));
   assert.throws(() => validateBrief(brief({ size: '微信', avoid: 'abc12345' })));
   validateBrief(brief({ size: '衣'.repeat(500), avoid: '甲'.repeat(500), note: '乙'.repeat(500) }));
@@ -256,7 +257,7 @@ test('selecting each plan updates hours and services, then recalculates the curr
   const { applyPlan, bookingTotal } = await import('./detail.mjs');
   const hours = new EventTarget();
   const services = SERVICES.map(service => Object.assign(new EventTarget(), { value: service.id }));
-  const form = { elements: { hours }, querySelectorAll: () => services };
+  const form = { dataset: {}, elements: { hours }, querySelectorAll: () => services };
   let changes = 0;
   hours.addEventListener('change', () => changes++);
   for (const plan of PLANS) {
@@ -268,6 +269,9 @@ test('selecting each plan updates hours and services, then recalculates the curr
     assert.match(bookingTotal(5, plan.id, config).durationLabel, /已改为 5 小时/);
   }
   assert.equal(changes, PLANS.length);
+  form.dataset.extras = 'hair';
+  applyPlan(form, PLANS[0]);
+  assert.deepEqual(services.filter(item => item.checked).map(item => item.value), ['hair', 'outfit']);
 });
 
 test('sticky payment waits until the slot section clears the fixed bar', async () => {
@@ -319,4 +323,24 @@ test('the no-lock app refuses stale saves both before work and immediately befor
       else delete globalThis[name];
     }
   }
+});
+
+test('sample outfits use the occasion and gender photo, a custom color switches to illustration', async () => {
+  const { photoSource, isExampleLook } = await import('./brief.mjs');
+  const b = brief({ gender: '男', occasion: 'daily' });
+  const library = {
+    OUTFIT_PHOTOS: { daily: { src: './assets/sample.webp', alt: '日常' } },
+    pickPhoto(occasion, gender) {
+      assert.equal(occasion, 'daily');
+      assert.equal(gender, '男');
+      return 'daily';
+    },
+  };
+  assert.match(photoSource(library, b).src, /assets\/sample.webp$/);
+  assert.equal(photoSource({ pickPhoto: () => undefined }, b), null);
+  assert.equal(photoSource({ pickPhoto: () => ({ src: 'https://example.com/photo.webp' }) }, b), null);
+  const { look } = exampleSheet(b);
+  assert.equal(isExampleLook(b, look), true);
+  look.top[1] = 'red';
+  assert.equal(isExampleLook(b, look), false);
 });

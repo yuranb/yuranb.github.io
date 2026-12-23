@@ -1,4 +1,4 @@
-import { renderBrief, renderSheet, validateSheet, exampleSheet, sheetFields, sheetRequired, renderOutfit } from './brief.mjs';
+import { renderBrief, renderSheet, validateSheet, exampleSheet, sheetFields, sheetRequired, showOutfit } from './brief.mjs';
 import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX } from './service-content.mjs';
 import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
 import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
@@ -25,8 +25,10 @@ export function orderCard(ctx, order) {
     '<div class="order-top"><h3>' + esc(person.name) + ' · ' + esc(order.date) + '</h3>',
     '<span class="status">' + esc(order.status) + '</span></div>',
     '<small>订单 ' + esc(order.id.slice(0, 8)) + ' · ' + order.start + ':00–' + (order.start + order.hours) + ':00 · ' + esc(order.mall) + '</small>',
-    order.brief ? renderBrief(order, ctx.role) : '<p>' + esc(order.note) + '</p>',
     renderSheet(order, ctx.role),
+    order.brief && order.endedAt !== null && ctx.role === 'customer'
+      ? '<details><summary>查看预约资料</summary>' + renderBrief(order, ctx.role) + '</details>'
+      : order.brief ? renderBrief(order, ctx.role) : '<p>' + esc(order.note) + '</p>',
     ctx.role === 'stylist' && order.status === '服务中' && order.brief ? sheetForm(order, person) : '',
     ctx.role === 'admin' ? '<p class="subtle">下单快照：客户 ' + yuan(order.money.paid) + ' / 搭配师 ' + yuan(order.money.stylist) + ' / 平台 ' + yuan(order.money.platform) + '</p>' : '',
     '<div class="money"><span>客户实付（模拟）<b>' + yuan(order.money.paid) + '</b></span>',
@@ -98,6 +100,11 @@ export function orderCard(ctx, order) {
 export function bindOrders(ctx) {
   document.querySelectorAll('[data-order]').forEach(element => {
     const index = () => ctx.state.orders.findIndex(order => order.id === element.dataset.order);
+    const target = element.querySelector('[data-outfit]');
+    if (target) {
+      const order = ctx.state.orders[index()];
+      showOutfit(target, order.brief, order.sheet.look, order.sheet);
+    }
     const sheet = element.querySelector('.sheet-form');
     if (sheet) bindSheet(sheet, ctx, index);
     element.querySelectorAll('[data-action]').forEach(button => {
@@ -278,7 +285,9 @@ function bindSheet(form, ctx, index) {
   const preview = () => {
     const look = selectedLook(form);
     const problem = look && lookProblem(look);
-    form.querySelector('[data-preview]').innerHTML = !look ? '' : problem ? esc(problem) : renderOutfit(look);
+    const target = form.querySelector('[data-preview]');
+    target.innerHTML = !look ? '' : problem ? esc(problem) : '<div class="oc-art"></div>';
+    if (look && !problem) showOutfit(target.firstElementChild, ctx.state.orders[index()].brief, look);
   };
   form.addEventListener('change', preview);
   preview();

@@ -2,7 +2,7 @@ import {
   OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS,
   CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS,
 } from './service-content.mjs';
-import { lookItems, lookProblem } from './outfit-library.mjs';
+import { lookItems, lookProblem, SLOTS } from './outfit-library.mjs';
 import { moderate } from './moderation.mjs';
 import { checkedText, esc } from './ui.mjs';
 
@@ -147,24 +147,74 @@ export function renderBrief(order, role) {
     + (role === 'admin' ? '<p>身材资料不向管理员显示</p>' : '');
 }
 
-// 临时渲染入口，绘图模块就绪后替换为同名导入。
-export function renderOutfit(look) {
-  return '<p>' + esc(lookItems(look).map(x => x.text).join('、')) + '</p>';
+// 样卡使用同场合的实物参考图。改过款式或颜色后，按实际选择绘图。
+export function isExampleLook(brief, look) {
+  if (!look) return false;
+  const sample = exampleSheet(brief).look;
+  return SLOTS.every(slot => sample[slot]?.[0] === look[slot]?.[0] && sample[slot]?.[1] === look[slot]?.[1]);
 }
 
-function renderCard({ title, facts, card, look, badge }) {
-  return '<h3>' + esc(title) + '</h3><p>' + esc(badge) + ' · ' + esc(facts.join(' · ')) + '</p>'
-    + (look ? renderOutfit(look) : '')
-    + CARD_FIELDS.filter(f => card[f.id]).map(f => '<p class="image-sheet-row">' + esc(f.label) + ' · ' + esc(card[f.id]) + '</p>').join('')
-    + (card.detail ? '<details><summary>' + esc(CARD_DETAIL.label) + '</summary>' + esc(card.detail) + '</details>' : '');
+export function photoSource(library, brief) {
+  const chosen = library.pickPhoto(brief.occasion, brief.gender);
+  const photo = typeof chosen === 'string' ? library.OUTFIT_PHOTOS?.[chosen] ?? chosen : chosen;
+  const src = typeof photo === 'string' ? photo : photo?.src;
+  if (!src) return null;
+  const url = new URL(src, import.meta.url);
+  if (url.origin !== new URL(import.meta.url).origin || !['https:', 'http:', 'file:'].includes(url.protocol)) return null;
+  return { src: url.href, alt: photo.alt || displayValue('occasion', brief.occasion) + '穿搭示例' };
+}
+
+function placeholder(look) {
+  return '<p class="subtle">搭配参考 · ' + esc(lookItems(look).map(item => item.text).join('、')) + '</p>';
+}
+
+export async function showOutfit(target, brief, look, sheet) {
+  const sample = isExampleLook(brief, look);
+  const fallback = placeholder(look);
+  target.innerHTML = fallback;
+  try {
+    if (sample) {
+      const photo = photoSource(await import('./outfit-photos.mjs'), brief);
+      if (!photo || !target.isConnected) return;
+      const image = new Image();
+      image.setAttribute('width', '100%');
+      image.alt = photo.alt;
+      image.src = photo.src;
+      await image.decode();
+      if (target.isConnected) target.replaceChildren(image);
+    } else {
+      const { renderCard, renderOutfit } = await import('./outfit-art.mjs');
+      if (!target.isConnected) return;
+      if (sheet) {
+        const { look: outfit, ...card } = sheet;
+        target.closest('.image-sheet').innerHTML = renderCard({ ...cardHeading(brief), card, look: outfit });
+      } else {
+        target.innerHTML = renderOutfit(look) || fallback;
+      }
+    }
+  } catch {
+    // 独立演示分支可先于照片和绘图模块上线，资源缺失时保留单品清单。
+  }
+}
+
+function cardHeading({ occasion, styles, goals }) {
+  return { title: displayValue('occasion', occasion) + '穿搭', facts: [...styles, ...goals].slice(0, 3), badge: '形象卡片 · 演示' };
 }
 
 export function renderSheet(order, role) {
   if (!order.sheet || !Number.isSafeInteger(order.endedAt) || !['customer', 'stylist'].includes(role)) return '';
   const { look, ...card } = order.sheet;
-  const { occasion, styles, goals } = order.brief;
-  return '<section class="image-sheet">' + renderCard({
-    title: displayValue('occasion', occasion) + '穿搭', facts: [...styles, ...goals].slice(0, 3),
-    card, look, badge: '形象卡片 · 演示',
-  }) + '</section>';
+  const { title, facts, badge } = cardHeading(order.brief);
+  const rows = CARD_FIELDS.filter(field => card[field.id]).map(field =>
+    '<div><dt>' + esc(field.label) + '</dt><dd><p>' + esc(card[field.id]) + '</p></dd></div>');
+  return [
+    '<section class="image-sheet"><article class="outfit-card"><div class="oc-heading">',
+    '<h3>' + esc(title) + '</h3><span class="oc-badge">' + esc(badge) + '</span>',
+    facts.length ? '<div class="oc-facts">' + esc(facts.join(' · ')) + '</div>' : '',
+    '</div>',
+    look ? '<div class="oc-art" data-outfit>' + placeholder(look) + '</div>' : '',
+    '<dl>' + rows.join('') + '</dl>',
+    card.detail ? '<details><summary>' + esc(CARD_DETAIL.label) + '</summary><p>' + esc(card.detail) + '</p></details>' : '',
+    '</article></section>',
+  ].join('');
 }

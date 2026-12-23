@@ -42,7 +42,10 @@ export function validState(state, now = Number.MAX_SAFE_INTEGER) {
     for (const order of state.orders) {
       if (!order || !isText(order.id) || orderIds.has(order.id) || !ids.has(order.stylistId)) return false;
       orderIds.add(order.id);
-      if (order.brief !== undefined) validateBrief(order.brief);
+      if (order.brief !== undefined) {
+        validateBrief(order.brief);
+        if (Object.keys(order.brief).some(key => key !== 'note' && Object.hasOwn(order, key))) return false;
+      }
       if (order.sheet !== undefined) {
         if (!order.brief || order.checkedInAt === null) return false;
         validateSheet(order.sheet, order.brief, order.endedAt !== null);
