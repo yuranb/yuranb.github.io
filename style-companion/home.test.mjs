@@ -167,7 +167,7 @@ test('3 hour sample shows colors, fit and two outfits, marked as fictional', () 
   assert.equal(card.match(/class="sample-card-swatch"/g).length, 3);
   const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
   assert.ok(card.includes('<b>为什么适合你</b>' + FULL_SAMPLE.why));
-  assert.deepEqual(lines, FULL_SAMPLE.photos.map((photo, i) => '第' + '一二'[i] + '套：' + photo.title));
+  assert.deepEqual(lines, ['第一套：上班见客户穿，西装配衬衫够正式。', '第二套：约会出门穿，夹克可以敞开。']);
   const others = SAMPLE_CARDS.map(sample => pickPhoto(...sample.id.split('-')).src);
   FULL_SAMPLE.photos.forEach(photo => assert.ok(!others.includes(photo.src)));
 });

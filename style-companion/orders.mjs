@@ -50,7 +50,7 @@ export function orderCard(ctx, order) {
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
     '<p class="subtle">' + orderRule(order.status, ctx.role) + '</p>',
-    order.status === '待接单' && ctx.role === 'customer' ? '<p>等搭配师接单。演示时，把“体验角色”切到“搭配师”，再点“接单”。</p>' : '',
+    order.status === '待接单' && ctx.role === 'customer' ? '<p>等搭配师接单。想试接单，点右上角的‘客户’，切到‘搭配师’，再点‘接单’。</p>' : '',
     delivers ? '<p class="deliver-note">暂存的卡片只有你能看到。结束后，客户就能看到。</p>' : '',
     '<div class="actions">' + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '') + ' data-action="' + action + '">'
       + (action === 'end' && !delivers ? '结束服务' : label) + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">看预约单</a>' : '') + '</div>',
@@ -241,7 +241,7 @@ export function bindOrders(ctx) {
 export function orders(ctx) {
   $('#main').innerHTML = '<p class="eyebrow">预约与服务记录</p><h1>我的订单</h1>'
     + (ctx.state.orders.length ? ctx.state.orders.map(order => orderCard(ctx, order)).join('')
-      : '<p class="empty">还没有订单。<a href="#home">了解搭配师</a></p>');
+      : '<p class="empty">还没有订单。<a href="#home">去选搭配师</a></p>');
   bindOrders(ctx);
 }
 
