@@ -3393,10 +3393,8 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
     aspect-ratio: 3 / 4;
   }
   .boot-photo {
+    margin-bottom: 23px;
     background: rgba(243, 245, 244, 0.05);
-  }
-  .boot-looks {
-    padding-bottom: 23px;
   }
   .hero-looks figcaption {
     position: static;

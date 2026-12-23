@@ -36,7 +36,7 @@
       <div class="hero-window-inner">
         <p class="hero-eyebrow"><span class="hero-rule" aria-hidden="true"></span>广州 · 商场陪逛 · 从头到脚帮你搭好</p>
         <h1 class="hero-title">不知道<br>穿什么？<br>找人陪你挑。</h1>
-        <figure class="hero-looks boot-looks" aria-hidden="true"><span class="boot-photo"></span></figure>
+        <figure class="hero-looks boot-looks" id="boot-looks" aria-hidden="true"><span class="boot-photo"></span></figure>
         <div class="hero-copy">
           <p class="hero-lead">搭配师在广州的商场和你见面，陪你挑衣服、鞋和包，发型也给建议。当场试穿，最后给你一张形象卡片。</p>
           <div class="hero-price"><strong class="hero-price-value">¥200</strong><span>/ 小时 · 价格提前确认</span></div>
@@ -116,6 +116,10 @@
       bootStatus.textContent = '你的浏览器版本太旧，选人和预约打不开。请更新浏览器，或换一个新一点的再试。';
     } else {
       bootStatus.textContent = '正在打开搭配师名录…';
+      // 手机打开首页时，首屏图不等脚本，先放进占位里。图和 hero.mjs 的手机图是同一张。
+      if (/^#?(home)?$/.test(location.hash) && typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches) {
+        document.getElementById('boot-looks').innerHTML = '<img class="hero-look hero-look-front" src="./assets/outfits/daily-f.webp" width="900" height="1200" alt=""><figcaption>AI 示意图</figcaption>';
+      }
       var bootApp = document.createElement('script');
       bootApp.type = 'module';
       // 网页文件会缓存 10 分钟。改了 app.mjs 就换这个版本号，免得新页面配上旧脚本。

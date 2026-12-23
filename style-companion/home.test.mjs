@@ -226,6 +226,7 @@ test('static summary matches the live hero, price and services', () => {
 
 // 把 index.html 里的启动脚本单独跑一遍，记下它加载了什么、动了哪些存储。
 function boot({ missing, storage = memoryStorage(), page: extra } = {}) {
+  const looks = {};
   const status = { textContent: '', parentNode: { appendChild: node => buttons.push(node) } };
   const buttons = [];
   const scripts = [];
@@ -234,7 +235,7 @@ function boot({ missing, storage = memoryStorage(), page: extra } = {}) {
   const watched = { get: () => { touched++; return storage; } };
   const page = {
     document: {
-      getElementById: () => status,
+      getElementById: id => (id === 'boot-looks' ? looks : status),
       createElement: tag => (tag === 'script' && missing !== 'noModule' ? { noModule: false } : {}),
       body: { appendChild: node => scripts.push(node) },
     },
@@ -248,7 +249,7 @@ function boot({ missing, storage = memoryStorage(), page: extra } = {}) {
   if (missing === 'structuredClone') delete page.structuredClone;
   if (missing === 'hasOwn') vm.runInContext('delete Object.hasOwn', context);
   vm.runInContext(read('index.html').match(/<script>([\s\S]*?)<\/script>/)[1], context);
-  return { status, buttons, scripts, reloads: () => reloads, touched: () => touched };
+  return { status, looks, buttons, scripts, reloads: () => reloads, touched: () => touched };
 }
 
 test('the app only loads after the browser check, so an old browser never touches saved orders', () => {
@@ -292,6 +293,17 @@ test('a module that fails to download reloads the page once, then offers a butto
   const fourth = boot({ storage });
   fourth.scripts[0].onerror();
   assert.equal(fourth.reloads(), 1);
+});
+
+test('phones show the same labelled hero photo while booting, other screens and pages do not fetch it early', () => {
+  const at = (hash, narrow) => boot({ page: { location: { hash, reload() {} }, matchMedia: query => ({ matches: narrow && query === '(max-width: 600px)' }) } }).looks.innerHTML;
+  const front = renderHeroMarkup(CONFIG).match(/<img class="hero-look hero-look-front" src="([^"]+)"/)[1];
+  for (const hash of ['', '#home']) {
+    assert.deepEqual(imagesIn(at(hash, true)).map(src => new URL(src, import.meta.url).href), [front]);
+    assert.match(at(hash, true), /<figcaption>AI 示意图<\/figcaption>/);
+    assert.equal(at(hash, false), undefined);
+  }
+  for (const hash of ['#orders', '#detail/s1', '#discover']) assert.equal(at(hash, true), undefined, hash);
 });
 
 test('modules that load but do not fit together count as a failure, and are fetched past the cache before the reload', async () => {
