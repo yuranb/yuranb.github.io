@@ -2707,6 +2707,49 @@ details summary {
   font-size: 11px;
 }
 
+/* 怎么碰头：邀约函和双方订单页共用 */
+.meeting-plan {
+  margin: 14px 0 20px;
+  padding: 14px 16px;
+  background: var(--accent-wash);
+  border-left: 2px solid var(--accent-ink);
+}
+
+.meeting-plan :is(h2, h4) {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.meeting-plan dl {
+  margin: 0;
+}
+
+.meeting-plan dl > div {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.meeting-plan dt {
+  color: var(--ink-secondary);
+}
+
+.meeting-plan dd {
+  margin: 0;
+  color: var(--ink-primary);
+}
+
+.field-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-secondary);
+}
+
 .invitation-refund {
   margin-bottom: 18px;
   padding: 12px 14px;

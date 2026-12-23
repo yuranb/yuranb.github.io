@@ -1,6 +1,7 @@
 import { PLANS, PLAN_NOTE, SERVICE_STEPS, OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, PROFILE_COPY, planFor, planTitle } from './service-content.mjs';
 import { readBrief, briefNeeds } from './brief.mjs';
 import { CONFIG } from './config.mjs';
+import { MEETING_POINTS, MEETING_NOTE } from './meeting.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
 import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, notify, handleForm, liveModeration } from './ui.mjs';
@@ -11,7 +12,7 @@ import { planChoice } from './plan-choice.mjs';
 // 方案、时长和服务不在这里，和首页共用 plan-choice.mjs 那一份。
 // 场合和时间还可能来自首页，各自记住填的时候首页选的是什么；首页换了哪一项，只有那一项改用新的。
 const SOURCES = { occasion: 'scene', start: 'time' };
-const CARRIED = ['date', 'occasion', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
+const CARRIED = ['date', 'meet', 'occasion', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
 let carried = null;
 
 export function clearBookingDraft() {
@@ -116,6 +117,7 @@ export function detail(ctx, id) {
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),
     '<span id="slot-problem" class="field-error full" role="alert"></span></fieldset>',
     '<label>公共商场<select name="mall" required>' + options(CONFIG.malls.filter(mall => mall.area === person.area).map(mall => mall.name)) + '</select></label>',
+    '<label>汇合点<select name="meet">' + options(MEETING_POINTS) + '</select><small class="field-hint">' + MEETING_NOTE + '</small></label>',
     profileMarkup(),
     '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已年满 18 岁，同意公共区域陪逛及服务边界</label>',
     '<div class="total full" id="total" aria-live="polite" aria-atomic="true"></div>',
@@ -251,7 +253,7 @@ export function detail(ctx, id) {
         const brief = readBrief(form);
         const data = Object.fromEntries(new FormData(form));
         const order = book({
-          date: data.date, mall: data.mall, brief, city: CONFIG.city, stylistId: id,
+          date: data.date, mall: data.mall, meet: data.meet, brief, city: CONFIG.city, stylistId: id,
           start: Number(data.start), hours: Number(data.hours), adult: data.adult === 'on',
         }, person, ctx.state.orders, ctx.state.config, dateString(ctx.now()), ctx.now());
         order.id = newId();

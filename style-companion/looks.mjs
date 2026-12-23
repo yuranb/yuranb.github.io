@@ -1,7 +1,8 @@
 // 按场合看搭配模块、搭配师风格示意映射与预约邀约函组件。
 import { SCENES } from './config.mjs';
 import { REFUND_COPY, RESOLVED } from './rules.mjs';
-import { esc, yuan, mallDisclaimer } from './ui.mjs';
+import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
+import { esc, yuan, mallDisclaimer, meetingRows } from './ui.mjs';
 import { briefNeeds } from './brief.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
 
@@ -333,7 +334,7 @@ export function describeInvitationOrder(order, name = '搭配师') {
     title = '预约已提交，等' + name + '接单';
     subtitle = '这是演示，没有真的扣款，也不会通知对方。';
   } else if (status === '已接单') {
-    title = name + '已接单，到时候见';
+    title = name + '已接单，' + order.start + ':00 在' + (order.meet || order.mall) + '见';
     subtitle = '只在约好的商场公共区域见面（演示）。';
   } else if (status === '服务中') {
     title = '正在和' + name + '逛街';
@@ -400,7 +401,8 @@ export function renderInvitationCard(order, person, malls = []) {
   const needs = order.brief ? briefNeeds(order.brief) : null;
   const mall = malls.find(entry => entry.name === order.mall);
   const address = mall?.address || ('广州 · ' + (person?.area || ''));
-  const code = String(order.id || '').slice(0, 8).toUpperCase();
+  const code = orderCode(order);
+  const meeting = meetingPlan(order, person?.name || '搭配师', 'customer');
   const slotRange = order.start + ':00–' + (order.start + order.hours) + ':00';
   const refundExtras = [
     info.timeout ? '<p class="invitation-detail-line">' + esc(info.timeout) + '</p>' : '',
@@ -418,9 +420,10 @@ export function renderInvitationCard(order, person, malls = []) {
     '<dl class="invitation-grid">',
     '<div><dt>搭配师</dt><dd>' + esc(person?.name || '示例搭配师') + '<span>' + esc(person?.styles || '') + ' · 实名状态：演示，未核验</span></dd></div>',
     '<div><dt>见面时间</dt><dd>' + esc(order.date) + ' ' + esc(slotRange) + '<span>共 ' + esc(order.hours) + ' 小时 · ' + esc(info.status) + '</span></dd></div>',
-    '<div><dt>公共商场</dt><dd>' + esc(order.mall) + '<span>' + esc(address) + '</span></dd></div>',
+    '<div><dt>公共商场</dt><dd>' + esc(meetingPlace(order)) + '<span>' + esc(address) + '</span></dd></div>',
     '<div><dt>本单服务费</dt><dd class="invitation-money">' + yuan(info.paidCents) + '<span>不含商品和交通费用</span></dd></div>',
     '</dl>',
+    meeting.length ? '<section class="meeting-plan"><h2>怎么碰头</h2>' + meetingRows(meeting) + '</section>' : '',
     info.showRefund ? '<div class="invitation-refund"><strong>退款</strong><p>' + esc(info.refundLabel) + '</p>' + refundExtras + '</div>' : '',
     '<div class="invitation-note"><strong>需求记录</strong>',
     needs ? '<p>场合：' + esc(needs[0]) + '</p><p>服务：' + esc(needs[1]) + '</p>' + (order.brief.note ? '<p>备注：' + esc(order.brief.note) + '</p>' : '')

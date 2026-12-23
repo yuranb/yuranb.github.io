@@ -1,5 +1,6 @@
 import { invitationNote, validateBrief, validateDelivery } from './brief.mjs';
 import { CONFIG } from './config.mjs';
+import { MEETING_POINTS } from './meeting.mjs';
 import { isBlank, moderate } from './moderation.mjs';
 import { shanghaiDate, startInstant, nextDate } from './time.mjs';
 export { moderate };
@@ -106,12 +107,13 @@ export function book(data, stylist, orders, config, _legacyToday, now = 0) {
   ensure(!conflicts(orders, data), '该搭配师时段已被预约，请换一个时间。', 'start');
   ensure(slotAvailable(stylist, orders, data.date, data.start, data.hours, now), '请选择尚未开始且在搭配师可约范围内的时段。', 'start');
   ensure(CONFIG.malls.some(mall => mall.name === data.mall && mall.area === stylist.area), '请选择服务商圈内的公共商场，不能填写私人住址。', 'mall');
+  ensure(data.meet === undefined || MEETING_POINTS.includes(data.meet), '请选择汇合点。', 'meet');
   const brief = structuredClone(validateBrief(data.brief));
   ensure(brief.occasion !== 'other' || !isBlank(brief.note), '其他场合请填写补充说明。', 'note');
   ensure(!Object.hasOwn(data, 'sheet'), '预约时不能填写形象卡片。');
   const { city, stylistId, date, start, hours, mall, adult } = data;
   return {
-    city, stylistId, date, start, hours, mall, adult, brief, note: invitationNote(brief), money, status: '待接单', refund: 0,
+    city, stylistId, date, start, hours, mall, ...(data.meet && { meet: data.meet }), adult, brief, note: invitationNote(brief), money, status: '待接单', refund: 0,
     settlement: allocation(money, 0), reviews: {}, complaints: [],
     createdAt: now, checkedInAt: null, endedAt: null, completedAt: null,
     adjudication: null, timeout: null,

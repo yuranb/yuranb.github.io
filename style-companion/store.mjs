@@ -1,5 +1,6 @@
 import { validateBrief, validateImagePlan, validateSheet } from './brief.mjs';
 import { CONFIG, SCENES, seedStylists } from './config.mjs';
+import { MEETING_MAX } from './meeting.mjs';
 import { price, allocation, RESOLVED } from './rules.mjs';
 
 export const STORAGE_KEY = 'style-companion-v3';
@@ -56,6 +57,8 @@ export function validState(state, now = Number.MAX_SAFE_INTEGER) {
         validateImagePlan(order.imagePlan, order);
       }
       if (!statuses.includes(order.status) || !['date', 'mall', 'note', 'city'].every(key => isText(order[key]))) return false;
+      // 只查类型和长度，不查名单：以后换了汇合点，旧订单照样能读。
+      if (order.meet !== undefined && (!isText(order.meet) || order.meet.length > MEETING_MAX)) return false;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(order.date) || !Number.isInteger(order.start) || !Number.isInteger(order.hours)) return false;
       if (order.hours < 1 || order.hours > 8 || order.start < 10 || order.start + order.hours > 21) return false;
       if (!isTime(order.createdAt) || ![order.checkedInAt, order.endedAt, order.completedAt].every(nullableTime)) return false;

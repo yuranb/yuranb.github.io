@@ -9,6 +9,7 @@ export const yuan = cents => '¥' + (cents / 100).toFixed(2);
 export const decimal = cents => (cents / 100).toFixed(2);
 export const option = (value, label = value) => '<option value="' + esc(value) + '">' + esc(label) + '</option>';
 export const options = values => values.map(value => option(value)).join('');
+export const meetingRows = rows => '<dl>' + rows.map(([label, text]) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(text) + '</dd></div>').join('') + '</dl>';
 export const times = Array.from({ length: 11 }, (_, index) => index + 10);
 export const verification = '<p class="subtle">实名状态：演示，未核验<br>学生认证状态：演示，未核验</p>';
 export const boundary = '只在商场公共区域陪逛和给搭配建议，不代付、不推销、不私下联系';
