@@ -365,6 +365,25 @@ function readSheet(form, order, complete = false) {
   }
 }
 
+// 吸顶的预览压住控件时，返回要往回滚多少。
+export function coveredBy(preview, control, gap = 8) {
+  return control.top < preview.bottom + gap && control.bottom > preview.top ? Math.ceil(preview.bottom + gap - control.top) : 0;
+}
+
+// 浏览器会先把焦点平滑滚进画面，等它停下再量。
+function keepClear(section, preview, last = NaN, frames = 0) {
+  requestAnimationFrame(() => {
+    if (window.scrollY !== last && frames < 90) {
+      keepClear(section, preview, window.scrollY, frames + 1);
+      return;
+    }
+    const control = document.activeElement;
+    if (!preview.firstElementChild || preview.contains(control) || !section.contains(control)) return;
+    const top = coveredBy(preview.getBoundingClientRect(), (control.closest('label') || control).getBoundingClientRect());
+    if (top) window.scrollBy({ top: -top, behavior: 'instant' });
+  });
+}
+
 function bindOutfit(form, section, brief) {
   const key = section.dataset.outfit;
   const { prefix, copy } = OUTFITS[key];
@@ -394,6 +413,7 @@ function bindOutfit(form, section, brief) {
     previous = look;
     if (photo) target.textContent = '';
     else showOutfit(target, look);
+    if (event) keepClear(section, target);
   };
   for (const pick of picks) {
     pick.onclick = event => {
@@ -401,6 +421,7 @@ function bindOutfit(form, section, brief) {
       sync(event);
     };
   }
+  section.addEventListener('focusin', () => keepClear(section, target));
   form.addEventListener('change', event => {
     if (SLOTS.some(slot => [prefix + slot, prefix + slot + 'Color'].includes(event.target.name))) sync(event);
   });

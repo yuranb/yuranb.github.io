@@ -12,8 +12,9 @@ export const OCCASIONS = [
   { id: 'other', label: '其他', scene: '', hint: '请说说是什么场合。' },
 ];
 
+// short 用在预约和订单里：那里“全面形象分析”只指 3 小时的方案，单选这一项就叫“形象分析”。
 export const SERVICES = [
-  { id: 'analysis', label: '全面形象分析', desc: '看肤色、脸型、身形比例和平时习惯，找出适合你的颜色、版型和风格方向。' },
+  { id: 'analysis', label: '全面形象分析', short: '形象分析', desc: '看肤色、脸型、身形比例和平时习惯，找出适合你的颜色、版型和风格方向。' },
   { id: 'hair', label: '发型建议', desc: '结合脸型、发量和你愿意花多少时间打理，推荐长度、刘海和发色。只给建议，不剪不染。' },
   { id: 'outfit', label: '服装搭配', desc: '上衣、下装、外套或裙子，陪你在店里试，说清楚为什么合适。' },
   { id: 'shoes', label: '鞋子', desc: '按场合和要走多少路来选，顺便把裤长、裙长配好。' },
@@ -25,19 +26,25 @@ export const SERVICE_STEPS = [
   { title: '先说说你的情况', text: '选好场合，填身高、体重、年龄段、喜欢的风格和预算。不想说的可以空着。' },
   { title: '见面聊清楚', text: '在约好的商场见面。搭配师对着你的资料，再问问平时怎么穿、最想改变什么。' },
   { title: '从头到脚搭一遍', text: '发型给建议，衣服和鞋子进店试，再配上包、帽子和首饰。买不买由你决定。' },
-  { title: '带走一张形象卡片', text: '这次的搭配、发型和鞋包放在一页上。约 3 小时的，还有适合的颜色、版型和第二套。' },
+  { title: '带走一张形象卡片', text: '这次的搭配、发型和鞋包放在一页上。选全面形象分析并约满 3 小时，会给你颜色、版型建议和两套搭配。' },
 ];
 
+// core 是这一档的核心服务，少一项就不再叫这个名字，改叫“自定义”。
 // 只建议时长，价格一律用现有的 price(hours, config) 计算，不在这里写金额。
 export const PLANS = [
-  { id: 'focus', hours: 1, title: '解决一件事', text: '比如挑一件外套，或者给一条裙子配鞋和包。', services: ['outfit'] },
-  { id: 'full', hours: 2, title: '从头到脚搭一套', text: '围绕一个场合，把发型建议、衣服、鞋、包和配饰配齐。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'] },
-  { id: 'image', hours: 3, title: '全面形象分析', text: '先做形象分析，再搭两套不同场合的衣服。', services: ['analysis', 'hair', 'outfit', 'shoes', 'bags', 'accessories'] },
+  { id: 'focus', hours: 1, title: '解决一件事', text: '比如挑一件外套，或者给一条裙子配鞋和包。', services: ['outfit'], core: ['outfit'] },
+  { id: 'full', hours: 2, title: '从头到脚搭一套', text: '围绕一个场合，把发型建议、衣服、鞋、包和配饰配齐。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['hair', 'outfit', 'shoes'] },
+  { id: 'image', hours: 3, title: '全面形象分析', text: '给你颜色和版型建议，再搭两套衣服。', services: ['analysis', 'hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['analysis', 'outfit'] },
 ];
-// 方案由时长和服务推出来：3 小时但没选形象分析，或时长不在三档里，都算自定义。
+const hasCore = (plan, services) => plan.core.every(id => services.includes(id));
+// 方案由时长和服务推出来：核心服务不齐，或时长不在三档里，都算自定义。
 export function planFor(hours, services = []) {
-  return PLANS.find(plan => plan.hours === hours
-    && (!plan.services.includes('analysis') || services.includes('analysis')));
+  return PLANS.find(plan => plan.hours === hours && hasCore(plan, services));
+}
+// 要不要给颜色、版型和两套搭配。名字、星号、结束校验和卡片都看同一份核心服务；约得更久也照给。
+export function givesTwoLooks(hours, services = []) {
+  const plan = PLANS.find(entry => entry.id === 'image');
+  return hours >= plan.hours && hasCore(plan, services);
 }
 export const planTitle = (hours, services) => planFor(hours, services)?.title || '自定义';
 export const PLAN_NOTE = '时长是建议，能试几套要看商场和当天情况。服务费不含商品，也不保证一定买到。';
