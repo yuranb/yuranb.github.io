@@ -14,7 +14,7 @@ const PLAN = {
     f: ['daily-f', '开衫随身带，空调冷就披上', '帆布包够大，脱下的开衫放得进'],
     m: ['daily-m', '翻领短袖配工装裤，一身轻便', '胸包斜挎，手空出来拍照'] },
   newyear: { title: '有年味，不扎眼', f: ['newyear-f'], m: ['newyear-m'] },
-  date: { title: '像你，再用心一点', f: ['date-f'], m: ['date-m'] },
+  date: { title: '不隆重，但用了心', f: ['date-f'], m: ['date-m'] },
   wedding: { title: '得体，不抢风头',
     f: ['newyear-f', '奶白外套配深棕裙，避开全白', '梅子色毛衣和包呼应，够喜气'],
     m: ['commute-m', '藏蓝西装配白衬衫，扣好外套', '黑皮鞋先擦亮，公文包留家里'] },
@@ -58,7 +58,7 @@ function styleLine(style, id, formal) {
 
 const HAIR = {
   女: { daily: '低马尾就好，露出脖子显利落', commute: '头发别到耳后，脸更清楚', cold: '戴帽子的日子，扎低马尾最省事', warm: '扎起来，走路拍照都利落', newyear: '提前一周修，别赶在除夕前', date: '洗干净吹蓬松，自然就好', wedding: '半扎起来，低头也不挡脸', interview: '扎起来，说话时手别碰头发' },
-  男: { daily: '不用提前剪，见面看脸型和发长再定', commute: '两侧修短，上面留一点', cold: '帽子压过的头发，沾水抓一抓', warm: '出发前几天修短，路上好打理', newyear: '提前一周剪，长出来才自然', date: '提前三天剪，别当天剪', wedding: '前一周修，当天少抹发油', interview: '露出额头，看着精神' },
+  男: { daily: '不用提前剪，见面看脸型和发长再定', commute: '两侧修短，上面留一点', cold: '帽子压过的头发，沾水抓一抓', warm: '出发前几天修短，路上好打理', newyear: '提前一周剪，长出来才自然', date: '要剪就提前三天，太短先留着', wedding: '前一周修，当天少抹发油', interview: '露出额头，看着精神' },
 };
 
 const heightLine = (height, skirt) => skirt
