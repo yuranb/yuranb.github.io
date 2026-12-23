@@ -10,10 +10,10 @@ export function moderate(value = '') {
       const before = compact.slice(0, index);
       const after = compact.slice(index + word.length);
       const excluded = (word === '色情' && after.startsWith('侣'))
-        || (word === '做爱' && after.startsWith('豆'))
+        || (word === '做爱' && /^(?:豆|马仕|心|用|美|好)/.test(after))
         || (word === '开房' && after.startsWith('车'))
         || (word === '性服务' && /(?:一次|弹)$/.test(before))
-        || (word === '包养' && after.startsWith('护'))
+        || (word === '包养' && (after.startsWith('护') || /^眼(?!前)/.test(after)))
         || (['特殊服务', '上门服务'].includes(word) && /(?:没有|不需要|不要)$/.test(before));
       if (!excluded) throw new Error('内容含违禁服务词，请仅填写正规的陪逛与穿搭需求。');
       index = compact.indexOf(word, index + word.length);
