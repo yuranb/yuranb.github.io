@@ -1,6 +1,6 @@
 import {
   OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS,
-  CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS,
+  CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, IMAGE_FIELDS, SECOND_SUMMARY, SAMPLE_IMAGE,
 } from './service-content.mjs';
 import { pickPhoto, OUTFIT_PHOTOS } from './outfit-photos.mjs';
 import { renderCard, renderOutfit } from './outfit-art.mjs';
@@ -89,23 +89,68 @@ export function sheetRequired(field, brief) {
     && (!field.services || field.services.some(id => brief.services.includes(id)));
 }
 
-export function validateSheet(sheet, brief, complete = false) {
+// 订单约了 3 小时以上并选了形象分析，卡片要多给颜色、版型和第二套。
+export function hasImagePlan(order) {
+  return order.hours >= 3 && Boolean(order.brief?.services.includes('analysis'));
+}
+
+function lookGap(id, label, look, needed) {
+  const problem = look === undefined ? needed && '请选一套' : lookProblem(look);
+  return problem ? [{ id, label: label + (look === undefined ? '' : '（' + problem + '）'), tip: problem + '。' }] : [];
+}
+
+function requireAll(missing) {
+  if (!missing.length) return;
+  throw Object.assign(new Error('请补全形象卡片：' + missing.map(gap => gap.label).join('、')),
+    { field: missing[0].id, missing });
+}
+
+function sheetGaps(sheet, brief, complete) {
   requireValue(brief && record(sheet) && Object.keys(sheet).every(key => sheetIds.includes(key)), '形象卡片格式错误。');
   const missing = [];
   for (const field of sheetFields) {
     const value = Object.hasOwn(sheet, field.id) ? sheet[field.id] : '';
     checkText(value, field.id, field === CARD_DETAIL ? CARD_DETAIL_MAX : CARD_LINE_MAX);
     if (field !== CARD_DETAIL) requireValue(!/[\r\n]/.test(value), '请写在一行内。', field.id);
-    if (complete && sheetRequired(field, brief) && !value) missing.push(field);
+    if (complete && sheetRequired(field, brief) && !value) missing.push({ id: field.id, label: field.label, tip: '这里还没填。' });
   }
-  if (Object.hasOwn(sheet, 'look')) {
-    const problem = lookProblem(sheet.look);
-    if (problem) missing.push({ id: 'look', label: '搭配图（' + problem + '）' });
-  } else if (complete && brief.services.includes('outfit')) {
-    missing.push({ id: 'look', label: '搭配图' });
-  }
-  requireValue(!missing.length, '请补全形象卡片：' + missing.map(f => f.label).join('、'), missing[0]?.id);
+  const needed = complete && brief.services.includes('outfit');
+  return [...missing, ...lookGap('look', '搭配图', Object.hasOwn(sheet, 'look') ? sheet.look ?? null : undefined, needed)];
+}
+
+export function validateSheet(sheet, brief, complete = false) {
+  requireAll(sheetGaps(sheet, brief, complete));
   return sheet;
+}
+
+function imageGaps(plan, order, complete) {
+  requireValue(record(plan), '形象卡片格式错误。');
+  const missing = [];
+  for (const field of [...IMAGE_FIELDS, SECOND_SUMMARY]) {
+    const value = Object.hasOwn(plan, field.id) ? plan[field.id] : '';
+    checkText(value, field.id, CARD_LINE_MAX);
+    requireValue(!/[\r\n]/.test(value), '请写在一行内。', field.id);
+    if (complete && field !== SECOND_SUMMARY && !value) missing.push({ id: field.id, label: field.label, tip: '这里还没填。' });
+  }
+  const second = Object.hasOwn(plan, 'secondLook') ? plan.secondLook ?? null : undefined;
+  const gaps = lookGap('secondLook', '第二套搭配', second, complete && order.brief.services.includes('outfit'));
+  if (complete && second && !gaps.length && sameLook(second, order.sheet?.look)) {
+    gaps.push({ id: 'secondLook', label: '第二套搭配（和第一套一样）', tip: '和第一套一样，请换一套。' });
+  }
+  return [...missing, ...gaps];
+}
+
+export function validateImagePlan(plan, order) {
+  requireAll(imageGaps(plan, order, false));
+  return plan;
+}
+
+// 结束服务前检查整张卡片，缺的一次说全，顺序和填卡表单一致。
+export function validateDelivery(order) {
+  const card = sheetGaps(order.sheet === undefined ? {} : order.sheet, order.brief, true);
+  const image = hasImagePlan(order) ? imageGaps(order.imagePlan === undefined ? {} : order.imagePlan, order, true) : [];
+  const leads = gap => ['colors', 'cut', 'look'].includes(gap.id);
+  requireAll([...image.filter(leads), ...card.filter(leads), ...card.filter(gap => !leads(gap)), ...image.filter(gap => !leads(gap))]);
 }
 
 // 照片用于原样展示。下拉菜单用单品库里最接近的款式和颜色作为修改起点。
@@ -128,25 +173,40 @@ export function samplePhotos({ occasion, gender }) {
   return Array.isArray(photos) ? photos : [photos];
 }
 
+// 搭配师能选的整套照片：这次的场合排最前，后面是同性别的其他场合。
+export function outfitPhotos(brief) {
+  const gender = { 女: 'f', 男: 'm' }[brief.gender];
+  return [...new Set([...samplePhotos(brief), ...OUTFIT_PHOTOS.filter(photo => !gender || photo.gender === gender)])];
+}
+
+function sameLook(left, right) {
+  return Boolean(left && right) && SLOTS.every(slot => left[slot]?.[0] === right[slot]?.[0] && left[slot]?.[1] === right[slot]?.[1]);
+}
+
+export const photoLook = photo => structuredClone(photoLooks[photo.id]);
+
 export function matchingPhoto(brief, look) {
-  if (!look) return;
-  return samplePhotos(brief).find(({ id }) => SLOTS.every(slot => {
-    const piece = photoLooks[id][slot];
-    return piece?.[0] === look[slot]?.[0] && piece?.[1] === look[slot]?.[1];
-  }));
+  return outfitPhotos(brief).find(photo => sameLook(photoLooks[photo.id], look));
 }
 
 export function exampleSheet(brief, photoId) {
-  const photos = samplePhotos(brief);
+  const photos = outfitPhotos(brief);
   const photo = photos.find(entry => entry.id === photoId) || photos[0];
   const [summary, extras, detail] = photo.lines;
-  const sheet = { summary, extras, look: structuredClone(photoLooks[photo.id]) };
+  const sheet = { summary, extras, look: photoLook(photo) };
   if (detail) sheet.detail = detail;
   if (brief.services.includes('hair')) {
     const sample = SAMPLE_CARDS.find(x => x.id === (photo.gender === 'm' ? 'daily-m' : 'travel-f'));
     sheet.hairNow = photo.gender === 'm' ? sample.card.hairNow : sample.card.hairNow.split('，')[0];
   }
   return sheet;
+}
+
+export function exampleImagePlan(brief, firstLook) {
+  const photos = outfitPhotos(brief);
+  const first = matchingPhoto(brief, firstLook) || photos[0];
+  const second = photos.find(photo => photo.occasion !== first.occasion && photo.gender === first.gender);
+  return { ...SAMPLE_IMAGE[first.gender], secondSummary: second.lines[0], secondLook: photoLook(second) };
 }
 
 // 只更新示例自带的文字。搭配师自己写过的内容保留。
@@ -179,8 +239,12 @@ function displayValue(key, value) {
   return Array.isArray(value) ? value.join('、') : value;
 }
 
+export function briefNeeds(brief) {
+  return [displayValue('occasion', brief.occasion), displayValue('services', brief.services)];
+}
+
 export function invitationNote(brief) {
-  return brief.note || [displayValue('occasion', brief.occasion), displayValue('services', brief.services)].join(' · ');
+  return brief.note || briefNeeds(brief).join(' · ');
 }
 
 export function renderBrief(order, role) {
@@ -201,7 +265,8 @@ function borrowingNote(brief, photo) {
 }
 
 function photoMarkup(photo) {
-  return '<div class="outfit-card-art"><img width="100%" src="' + esc(photo.src) + '" alt="' + esc(photo.alt) + '"></div>'
+  return '<div class="outfit-card-art"><img src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt)
+    + '" loading="lazy" decoding="async"></div>'
     + '<ul class="outfit-card-colors" aria-label="这套的颜色">' + photo.colors.map(({ label, hex }) => {
       const [r, g, b] = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16));
       const ink = .299 * r + .587 * g + .114 * b > 135 ? '#111' : '#fff';
@@ -222,16 +287,71 @@ export function bindPhoto(target) {
   photoFallback(target, photo);
 }
 
-export function showOutfit(target, brief, look) {
-  const photo = matchingPhoto(brief, look);
-  if (!photo) {
-    target.innerHTML = '<div class="outfit-card"><div class="outfit-card-art">' + renderOutfit(look) + '</div></div>';
-    return;
+// 改过单品后没有对应照片，用单品库里最接近的款式画出来。
+const DRAWN_NOTE = '绘图示意 · 近似款式';
+
+export function showOutfit(target, look) {
+  target.innerHTML = '<div class="outfit-card"><div class="outfit-card-head"><p>' + DRAWN_NOTE + '</p></div>'
+    + '<div class="outfit-card-art">' + renderOutfit(look) + '</div></div>';
+}
+
+let cardCount = 0;
+const rowsMarkup = rows => {
+  const filled = rows.filter(([, value]) => value);
+  return filled.length ? '<dl>' + filled.map(([label, value]) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>').join('') + '</dl>' : '';
+};
+
+// 3 小时单的卡片：先给结论，再给两套，点一下切换。只靠标记和 card.css，不需要脚本。
+// looks 每项为 { tab, note, photo 或 look, lead, rows }。
+export function renderImageCard({ title, facts = [], conclusions, looks, rows = [], more = [] }) {
+  const name = 'outfit-look-' + ++cardCount;
+  const tabs = looks.length > 1 ? '<div class="outfit-tabs" role="radiogroup" aria-label="切换搭配">' + looks.map((entry, index) =>
+    '<label><input type="radio" name="' + name + '"' + (index ? '' : ' checked') + '>' + esc(entry.tab) + '</label>').join('') + '</div>' : '';
+  const panels = looks.map(({ tab, note, photo, look, lead, rows: lines = [] }) =>
+    '<section class="outfit-look" aria-label="' + esc(tab) + '"' + (photo ? ' data-look-photo="' + esc(photo.id) + '"' : '') + '>'
+      + (photo ? photoMarkup(photo) : '<div class="outfit-card-art">' + renderOutfit(look, { title: tab }) + '</div>')
+      + '<div class="outfit-card-text"><small class="outfit-look-note">' + esc(note) + '</small>'
+      + '<p class="outfit-card-lead">' + esc(lead) + '</p>' + rowsMarkup(lines) + '</div></section>').join('');
+  const text = more.filter(Boolean).map(line => '<p>' + esc(line) + '</p>').join('');
+  return '<article class="outfit-card outfit-card-image"><div class="outfit-card-head"><h3>' + esc(title) + '</h3><p>'
+    + esc(facts.join(' · ')) + '</p></div><div class="outfit-card-verdict">' + rowsMarkup(conclusions) + '</div>'
+    + tabs + panels + (rows.some(([, value]) => value) ? '<div class="outfit-card-text outfit-card-shared">' + rowsMarkup(rows) + '</div>' : '')
+    + (text ? '<details class="outfit-card-more"><summary>' + esc(CARD_DETAIL.label) + '</summary>' + text + '</details>' : '')
+    + '</article>';
+}
+
+export function bindImageCard(target) {
+  for (const panel of target.querySelectorAll('[data-look-photo]')) {
+    photoFallback(panel, OUTFIT_PHOTOS.find(photo => photo.id === panel.dataset.lookPhoto));
   }
-  target.innerHTML = '<div class="outfit-card"><div class="outfit-card-head"><p>'
-    + esc([photo.title, borrowingNote(brief, photo), 'AI 示意图'].filter(Boolean).join(' · ')) + '</p></div>'
-    + photoMarkup(photo) + '</div>';
-  photoFallback(target, photo);
+}
+
+const pieces = (photo, look) => (photo ? photo.items : lookItems(look).map(item => item.text)).join('、');
+
+function imageCard({ brief, sheet, imagePlan }) {
+  const occasion = displayValue('occasion', brief.occasion);
+  const label = id => CARD_FIELDS.find(field => field.id === id).label;
+  const looks = [];
+  for (const [look, first] of [[sheet.look, true], [imagePlan.secondLook, false]]) {
+    if (!look) continue;
+    const photo = matchingPhoto(brief, look);
+    const place = first ? occasion : photo && displayValue('occasion', photo.occasion);
+    looks.push({
+      tab: [first ? '第一套' : '第二套', place].filter(Boolean).join(' · '), photo, look,
+      note: photo ? [first && borrowingNote(brief, photo), 'AI 示意图'].filter(Boolean).join(' · ') : DRAWN_NOTE,
+      lead: first ? sheet.summary : imagePlan.secondSummary || photo?.title || pieces(photo, look),
+      rows: first ? [[label('extras'), sheet.extras]] : [],
+    });
+  }
+  return renderImageCard({
+    title: '你的形象卡片', facts: [occasion, ...brief.styles, ...brief.goals].slice(0, 3),
+    conclusions: IMAGE_FIELDS.map(field => [field.label, imagePlan[field.id]]), looks,
+    rows: [...(looks.length ? [] : [['一句话', sheet.summary], [label('extras'), sheet.extras]]), [label('hairNow'), sheet.hairNow]],
+    more: [
+      sheet.hairNext && label('hairNext') + '：' + sheet.hairNext, sheet.next && label('next') + '：' + sheet.next, sheet.detail,
+      ...looks.map(({ tab, photo, look }) => tab + '：' + pieces(photo, look) + '。'),
+    ],
+  });
 }
 
 export function renderSheet(order, role) {
@@ -239,6 +359,8 @@ export function renderSheet(order, role) {
   const { brief, sheet } = order;
   if (!sheet || sheetFields.some(field => sheetRequired(field, brief) && !sheet[field.id])
     || (brief.services.includes('outfit') && !sheet.look)) return '<p>未填写形象卡片</p>';
+  const gaps = hasImagePlan(order) ? imageGaps(order.imagePlan || {}, order, true) : [];
+  if (hasImagePlan(order) && !gaps.length) return '<section class="image-sheet">' + imageCard(order) + '</section>';
   const { look, ...card } = sheet;
   const photo = matchingPhoto(brief, look);
   const occasion = displayValue('occasion', brief.occasion);
@@ -247,8 +369,11 @@ export function renderSheet(order, role) {
   const html = renderCard({
     title: photo?.title || occasion + '穿搭',
     facts: [occasion, note, ...brief.styles, ...brief.goals].filter(Boolean).slice(0, 3),
-    badge: photo ? 'AI 示意图' : '形象卡片 · 演示',
+    badge: photo ? 'AI 示意图' : DRAWN_NOTE,
     card, look: photo ? undefined : look,
   });
-  return '<section class="image-sheet"' + (photo ? ' data-photo="' + esc(photo.id) + '"' : '') + '>' + html + '</section>';
+  return '<section class="image-sheet"' + (photo ? ' data-photo="' + esc(photo.id) + '"' : '') + '>' + html + '</section>'
+    // 旧版页面结束的 3 小时单没有这几项，照实说明。
+    + (gaps.length ? '<p class="warning">这单还缺：' + esc(gaps.map(gap => gap.label).join('、')) + '。'
+      + (role === 'customer' ? '有疑问可以在下面提交投诉（演示）。' : '') + '</p>' : '');
 }

@@ -62,7 +62,7 @@
   /* 比白衣服略深的中性底，浅色衣服也看得清 */
   background: #e9eae5;
 }
-.outfit-card-art svg,
+.outfit-card-art :is(svg, img),
 .outfit-art { display: block; width: 100%; height: auto; }
 
 .outfit-card-colors {
@@ -110,7 +110,66 @@
 .outfit-card-more summary:focus-visible { outline: 2px solid #1d4035; outline-offset: -2px; }
 .outfit-card-more p { padding-bottom: 12px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
 
+/* 3 小时单：结论在上，两套搭配点一下切换。浏览器不支持 :has() 时两套一起显示。 */
+.outfit-card-image dl > div { padding: 0; border: 0; }
+.outfit-card-image .outfit-card-lead + dl { margin-top: 4px; }
+.outfit-card-image .outfit-look .outfit-card-text { padding: 8px 5.4cqw; }
+.outfit-card-verdict { padding: 0 5.4cqw 3cqw; }
+.outfit-card-verdict dl > div { grid-template-columns: 6.6em 1fr; }
+.outfit-card-verdict dd { font-weight: 600; }
+.outfit-tabs { display: none; }
+@supports selector(:has(input)) {
+  .outfit-tabs { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; border-top: 1px solid var(--card-rule); }
+  .outfit-card:has(.outfit-tabs label:first-child input:checked) .outfit-look:not(.outfit-tabs + .outfit-look),
+  .outfit-card:has(.outfit-tabs label:last-child input:checked) .outfit-tabs + .outfit-look { display: none; }
+}
+.outfit-tabs label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--card-soft);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: center;
+  cursor: pointer;
+}
+.outfit-tabs input { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; opacity: 0; pointer-events: none; }
+.outfit-tabs label:has(input:checked) { color: var(--card-ink); font-weight: 600; box-shadow: inset 0 -3px var(--card-ink); }
+.outfit-tabs label:has(input:focus-visible) { outline: 2px solid #1d4035; outline-offset: -3px; }
+.outfit-look-note { color: var(--card-soft); font-size: clamp(11.5px, 2.8cqw, 13px); }
+.outfit-card-image .outfit-card-shared { padding: 0 5.4cqw 8px; }
+
+/* 填卡：一排整套照片，点哪张用哪张。 */
+.outfit-picker { min-width: 0; }
+.outfit-picker h4 { margin: 16px 0 8px; }
+.outfit-picks { display: flex; gap: 8px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; }
+.outfit-picks .outfit-pick {
+  flex: 0 0 92px;
+  width: 92px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #d9dcd6;
+  color: #17201d;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.outfit-pick img { display: block; width: 100%; height: auto; margin-bottom: 2px; }
+.outfit-picks .outfit-pick[aria-pressed="true"] { border-color: #132c24; box-shadow: inset 0 0 0 2px #132c24; font-weight: 600; }
+.outfit-pick[aria-pressed="true"] span::before { content: "✓ "; }
+.outfit-picker[data-invalid] .outfit-picks { outline: 2px solid #a6261c; }
+/* 改单品时预览停在顶上，换颜色马上看得到。 */
+.outfit-picker [data-preview]:has(.outfit-card) { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--bg-cotton, #faf8f4); }
+.outfit-picker [data-preview] .outfit-card { max-width: 220px; margin: 0 auto; }
+.outfit-picker [data-preview] .outfit-card-head { padding: 6px 10px; }
+
 @media print {
+  .outfit-tabs { display: none; }
+  .outfit-card.outfit-card-image .outfit-look { display: block !important; }
   .outfit-card { box-shadow: none; break-inside: avoid; }
   .outfit-card-more:not([open]) { display: none; }
 }

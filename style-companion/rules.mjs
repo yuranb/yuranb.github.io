@@ -1,4 +1,4 @@
-import { invitationNote, validateBrief, validateSheet } from './brief.mjs';
+import { invitationNote, validateBrief, validateDelivery } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { moderate } from './moderation.mjs';
 import { shanghaiDate, startInstant, nextDate } from './time.mjs';
@@ -131,7 +131,7 @@ export function transition(order, action, role, now = 0) {
   ensure(!(order.status === '待接单' && ['accept', 'reject'].includes(action)
     && now - order.createdAt >= 2 * HOUR), '订单已超时，请刷新查看自动取消结果。', 'status');
   ensure(action !== 'cancel' || order.checkedInAt === null, '搭配师已签到，请通过投诉处理。', 'status');
-  if (action === 'end' && order.brief) validateSheet(order.sheet === undefined ? {} : order.sheet, order.brief, true);
+  if (action === 'end' && order.brief) validateDelivery(order);
   const updated = { ...order, status: next[1] };
   if (['已拒单', '已取消'].includes(updated.status)) {
     updated.refund = order.money.paid;
