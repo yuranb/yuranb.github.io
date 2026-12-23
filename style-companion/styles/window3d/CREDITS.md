@@ -12,3 +12,7 @@ Create one transparent PNG photo sprite sheet for a high-end fashion e-commerce 
 - `props.webp`：直筒裤和百褶裙由 `collection.webp` 里的阔腿裤重新塑形得到；公文包、双肩包、梳子、色卡、项链由本项目用代码建模渲染，不含第三方素材。
 - 同一件单品的其他颜色由 CSS 滤镜调色得到。
 - 形象卡照片来自全站共用的 `../../assets/outfits/`，来源见该目录的 CREDITS.md。
+
+## 搭配师橱窗
+
+`displays/s1.webp` 至 `displays/s8.webp` 为本版八扇橱窗的浏览器渲染图。原陈列取自 80efa93 的 `app.mjs` 和 `style.css`，只使用上述两张素材表和原有打光。首页与预约页共用同一张图。
