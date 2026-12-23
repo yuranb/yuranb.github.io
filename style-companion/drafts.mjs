@@ -29,7 +29,8 @@ export function captureDrafts(root) {
       slotDate: form.dataset.slotDate,
       extras: form.dataset.extras,
       reselect: form.dataset.reselect,
-      detailOpen: form.querySelector?.('details')?.open,
+      picked: form.dataset.picked,
+      folds: [...(form.querySelectorAll?.('details') || [])].map(fold => fold.open),
       open: form.closest('details')?.open,
       initial: tracked.get(form)?.initial || {},
       controls: [...form.elements].filter(input => input.name && tracked.get(form)?.dirty.has(input.name)).map(input => ({
@@ -53,15 +54,17 @@ export function restoreDrafts(root, snapshot) {
       form.dataset.slotDate = draft.slotDate;
       form.elements.date.value = draft.slotDate;
       delete form.dataset.requested;
+      delete form.dataset.picked;
     }
     if (draft.requested) form.dataset.requested = draft.requested;
+    if (draft.picked) form.dataset.picked = draft.picked;
     if (draft.extras) form.dataset.extras = draft.extras;
     if (draft.reselect) form.dataset.reselect = draft.reselect;
     if ((form.id === 'pricing' || form.id.startsWith('sheet-')) && draft.controls.length
       && Object.entries(draft.initial).some(([name, entry]) => form.elements.namedItem(name)?.value !== entry.value)) {
       form.dataset.remoteConflict = 'true';
     }
-    if (draft.detailOpen !== undefined && form.querySelector('details')) form.querySelector('details').open = draft.detailOpen;
+    form.querySelectorAll?.('details').forEach((fold, index) => { fold.open = draft.folds?.[index] ?? fold.open; });
     if (draft.open !== undefined && form.closest('details')) form.closest('details').open = draft.open;
     const changed = [];
     for (const entry of draft.controls) {

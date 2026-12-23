@@ -1,10 +1,14 @@
-// 首页“夜晚的精品店橱窗”首屏模块：实时丝绸背景与杂志感标题排版。
+// 首页首屏：实时丝绸背景，上面放两张平铺穿搭照片。index.html 里有同文案的静态版，改字时两处一起改。
 import { CONFIG } from './config.mjs';
 import { REFUND_COPY } from './rules.mjs';
 import { loadState, STORAGE_KEY } from './store.mjs';
 import { PLANS } from './service-content.mjs';
 import { esc, yuan } from './ui.mjs';
 import { createSilkStage } from './silk.mjs';
+import { pickPhoto } from './outfit-photos.mjs';
+
+// 首页其他位置默认不出现这两套，避免一屏接一屏看到同一张。
+const HERO_PHOTOS = [pickPhoto('newyear', 'm'), pickPhoto('daily', 'f')];
 
 const ANALYSIS_HOURS = PLANS.find(plan => plan.services.includes('analysis')).hours;
 
@@ -51,15 +55,19 @@ export function renderHeroMarkup(config) {
     '<div class="hero-scrim"></div>',
     '</div>',
     '<div class="hero-window-inner">',
+    '<p class="hero-eyebrow"><span class="hero-rule" aria-hidden="true"></span>广州 · 商场陪逛 · 从头到脚帮你搭好</p>',
+    '<h1 class="hero-title">不知道<br>穿什么？<br>找人陪你挑。</h1>',
+    '<figure class="hero-looks">',
+    HERO_PHOTOS.map(photo => '<img src="' + esc(photo.src) + '" width="900" height="1200" alt="' + esc(photo.alt) + '" decoding="async">').join(''),
+    '<figcaption>AI 示意图</figcaption>',
+    '</figure>',
     '<div class="hero-copy">',
-    '<p class="hero-eyebrow"><span class="hero-rule" aria-hidden="true"></span>广州 · 商场陪逛搭配师 · 从头到脚帮你搭好</p>',
-    '<h1 class="hero-title">一起逛，<br>找到你的<br>穿衣节奏。</h1>',
-    '<p class="hero-lead">有人陪你逛广州公共商场：从全面形象分析、发型建议，到衣服、鞋子、包帽与配饰，当场试穿并带走形象卡片。</p>',
+    '<p class="hero-lead">搭配师在广州的商场和你见面，陪你挑衣服、鞋和包，发型也给建议。当场试穿，最后给你一张形象卡片。</p>',
     '<div class="hero-price-pill" data-hero-price><strong class="hero-price-value">' + esc(priceText) + '</strong><span>/ 小时 · 价格提前确认</span></div>',
     '<p class="hero-price-note">1 小时先解决一件事，全面形象分析建议 ' + ANALYSIS_HOURS + ' 小时。</p>',
     '<div class="hero-actions">',
-    '<a class="hero-cta-primary" href="#service-overview">看服务与价格 <span aria-hidden="true">↓</span></a>',
-    '<a class="hero-cta-secondary" href="#discover">直接挑选搭配师</a>',
+    '<a class="hero-cta-primary" href="#discover">直接去选人 <span aria-hidden="true">↓</span></a>',
+    '<a class="hero-cta-secondary" href="#service-overview">先看服务和价格</a>',
     '</div>',
     '<ul class="hero-notes" aria-label="服务要点">',
     '<li>' + esc(REFUND_COPY) + '</li>',
@@ -85,15 +93,14 @@ export function mountHero(stageElement) {
     event.preventDefault();
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    // 焦点跟着过去，下一次 Tab 就从那一块开始。
+    target.querySelector('h2[tabindex]')?.focus({ preventScroll: true });
   };
-  const lookLink = stageElement.querySelector('.hero-cta-primary');
-  const discoverLink = stageElement.querySelector('.hero-cta-secondary');
-  lookLink?.addEventListener('click', jump);
-  discoverLink?.addEventListener('click', jump);
+  const links = [...stageElement.querySelectorAll('.hero-actions a')];
+  links.forEach(link => link.addEventListener('click', jump));
 
   return () => {
-    lookLink?.removeEventListener('click', jump);
-    discoverLink?.removeEventListener('click', jump);
+    links.forEach(link => link.removeEventListener('click', jump));
     silk.destroy();
   };
 }

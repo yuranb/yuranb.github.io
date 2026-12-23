@@ -1,3 +1,4 @@
+import './notice-ui.mjs';
 import { CONFIG } from './config.mjs';
 import { expireOrders } from './rules.mjs';
 import { freshState, loadStateInfo, serializeState, STORAGE_KEY } from './store.mjs';
@@ -5,7 +6,7 @@ import { mergeStates, writeSingleTab } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
 import { home } from './home.mjs';
-import { detail } from './detail.mjs';
+import { detail, clearBookingDraft } from './detail.mjs';
 import { orders } from './orders.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
@@ -325,6 +326,7 @@ $('#role').onchange = async event => {
 };
 $('#reset').onclick = () => ctx.run(async () => {
   await ctx.save(true);
+  clearBookingDraft();
   ctx.setRole('customer', 'home');
   render();
   notify('演示数据与快进时间已重置。');

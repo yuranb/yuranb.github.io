@@ -58,58 +58,50 @@ test('invitation card reflects every order status, actual refund, and never leak
     {
       name: '待接单',
       order: makeOrder({ status: '待接单' }),
-      expectTitle: '已为您生成本次陪逛邀约。',
-      forbidGenerated: false,
+      expectTitle: '预约已提交，等小禾接单',
       expectRefund: false,
     },
     {
       name: '已接单',
       order: makeOrder({ status: '已接单' }),
-      expectTitle: '搭配师已接单，请按约定时间赴约。',
-      forbidGenerated: true,
+      expectTitle: '小禾已接单，到时候见',
       expectRefund: false,
     },
     {
       name: '服务中',
       order: makeOrder({ status: '服务中' }),
-      expectTitle: '本次陪逛服务进行中。',
-      forbidGenerated: true,
+      expectTitle: '正在和小禾逛街',
       expectRefund: false,
     },
     {
       name: '待确认',
       order: makeOrder({ status: '待确认' }),
-      expectTitle: '服务已结束，请确认订单完成。',
-      forbidGenerated: true,
+      expectTitle: '逛完了，等你确认',
       expectRefund: false,
     },
     {
       name: '已完成',
       order: makeOrder({ status: '已完成' }),
-      expectTitle: '本次陪逛订单已完成。',
-      forbidGenerated: true,
+      expectTitle: '这次陪逛已完成',
       expectRefund: false,
     },
     {
       name: '投诉处理中',
       order: makeOrder({ status: '投诉处理中' }),
-      expectTitle: '本单正在投诉处理中。',
-      forbidGenerated: true,
+      expectTitle: '投诉正在处理',
       expectRefund: false,
     },
     {
       name: '已取消（手动）',
       order: makeOrder({ status: '已取消', refund: 20000 }),
-      expectTitle: '本单已取消。',
-      forbidGenerated: true,
+      expectTitle: '这单已取消',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥200.00（全额）',
     },
     {
       name: '已取消（超时）',
       order: makeOrder({ status: '已取消', refund: 20000, timeout: '待接单满 2 小时自动取消' }),
-      expectTitle: '本单已超时取消。',
-      forbidGenerated: true,
+      expectTitle: '小禾没及时接单，已自动取消',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥200.00（全额）',
       expectExtra: '待接单满 2 小时自动取消',
@@ -117,8 +109,7 @@ test('invitation card reflects every order status, actual refund, and never leak
     {
       name: '已拒单',
       order: makeOrder({ status: '已拒单', refund: 20000 }),
-      expectTitle: '搭配师已拒单，本单已退款。',
-      forbidGenerated: true,
+      expectTitle: '小禾接不了这单，已退款',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥200.00（全额）',
     },
@@ -129,8 +120,7 @@ test('invitation card reflects every order status, actual refund, and never leak
         refund: 20000,
         adjudication: { kind: 'full', reason: '未按约到场' },
       }),
-      expectTitle: '投诉已裁决，本单全额退款。',
-      forbidGenerated: true,
+      expectTitle: '投诉有结果了，全额退款',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥200.00（全额）',
       expectExtra: '未按约到场',
@@ -143,8 +133,7 @@ test('invitation card reflects every order status, actual refund, and never leak
         settlement: { refund: 6667, stylist: 3333, platform: 10000 },
         adjudication: { kind: 'partial', reason: '服务缩短二十分钟' },
       }),
-      expectTitle: '投诉已裁决，本单部分退款。',
-      forbidGenerated: true,
+      expectTitle: '投诉有结果了，部分退款',
       expectRefund: true,
       expectRefundText: '已模拟退款 ¥66.67（部分）',
       expectExtra: '服务缩短二十分钟',
@@ -157,8 +146,7 @@ test('invitation card reflects every order status, actual refund, and never leak
         settlement: { refund: 0, stylist: 5000, platform: 15000 },
         adjudication: { kind: 'none', reason: '核实已按约完成' },
       }),
-      expectTitle: '投诉已裁决，本单不退款。',
-      forbidGenerated: true,
+      expectTitle: '投诉有结果了，不退款',
       expectRefund: true,
       expectRefundText: '退款 ¥0.00',
       expectExtra: '核实已按约完成',
@@ -166,7 +154,7 @@ test('invitation card reflects every order status, actual refund, and never leak
   ];
 
   for (const tc of cases) {
-    const info = describeInvitationOrder(tc.order);
+    const info = describeInvitationOrder(tc.order, samplePerson.name);
     assert.equal(info.status, tc.order.status, tc.name);
     assert.equal(info.title, tc.expectTitle, tc.name);
     assert.equal(info.showRefund, tc.expectRefund, tc.name);
@@ -175,9 +163,7 @@ test('invitation card reflects every order status, actual refund, and never leak
     assert.ok(html.includes(tc.order.status), `${tc.name}: should display exact status`);
     assert.ok(html.includes(tc.expectTitle), `${tc.name}: should display status title`);
     assert.ok(!html.includes('待搭配师接单'), `${tc.name}: should not hardcode 待搭配师接单`);
-    if (tc.forbidGenerated) {
-      assert.ok(!html.includes('已为您生成本次陪逛邀约'), `${tc.name}: must not say generated`);
-    }
+    assert.doesNotMatch(html, /已为|您/, tc.name);
     if (tc.expectRefundText) {
       assert.ok(html.includes(tc.expectRefundText), `${tc.name}: missing refund text`);
     }
@@ -239,6 +225,11 @@ test('stylist visual assets exist on disk, never reference removed linen, and st
     assert.deepEqual(v0, v7, `${person.id} visual must not change with filter index 7`);
     assert.ok(!v0.src.includes('linen'), `${person.id} must not use deleted linen swatch`);
 
+    if (!person.id.startsWith('s')) {
+      assert.equal(v0.src, '', `${person.id} must not borrow a cover`);
+      assert.equal(getStylistGallery(person, 0).length, 1);
+      continue;
+    }
     const assetPath = assetFile(v0.src);
     assert.ok(fs.existsSync(assetPath), `${person.id} asset missing: ${assetPath}`);
 
@@ -423,7 +414,7 @@ test('coming back to home keeps the look being viewed, in markup and after mount
   assert.deepEqual([...map], [[LOOK_STORAGE_KEY, 'm']], '只记款式，不混进筛选');
 
   writeSavedFilters(storage, { scene: 'travel' });
-  assert.deepEqual(Object.keys(JSON.parse(map.get(FILTERS_STORAGE_KEY))).sort(), ['area', 'budget', 'language', 'query', 'scene', 'style', 'time']);
+  assert.deepEqual(Object.keys(JSON.parse(map.get(FILTERS_STORAGE_KEY))).sort(), ['area', 'language', 'query', 'scene', 'style', 'time']);
   const look = readSavedLook(storage);
   assert.ok(renderLookbookMarkup(seedStylists, 'travel', look).includes(pickPhoto('travel', 'm').src));
   const second = fakeLookbook();
@@ -464,7 +455,7 @@ test('stylist visual profiles are distinct and s2-s8 galleries never reuse s1 ta
     assert.equal(gallery.length, 3, person.id);
     assert.notEqual(gallery[2].src, gallery[0].src, `${person.id} third image must not duplicate main`);
     if (person.id !== 's1') {
-      assert.notEqual(gallery[2].src, './assets/swatch-tailor.webp', `${person.id} must not reuse s1 tailor suit`);
+      assert.notEqual(gallery[2].src, './assets/covers/s1.webp', `${person.id} must not reuse s1 tailor suit`);
     }
   }
   assert.equal(accents.size, 8);
@@ -535,7 +526,8 @@ test('head-to-toe photo only gets its address once it scrolls near', () => {
 test('sample cards are one photo, three named colors and at most three short lines', () => {
   const html = renderSampleCardsMarkup();
   assert.doesNotMatch(html, /待接入|预留|\.mjs|<details/);
-  const cards = html.split('<article').slice(1);
+  // 第一张是 3 小时的示例，结构不同，在 home.test.mjs 里单独测。
+  const cards = html.split('<article').slice(2);
   assert.equal(cards.length, SAMPLE_CARDS.length);
   cards.forEach((card, index) => {
     const sample = SAMPLE_CARDS[index];
