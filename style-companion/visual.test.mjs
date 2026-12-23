@@ -12,6 +12,7 @@ import {
   getStylistVisual,
   getStylistGallery,
 } from './looks.mjs';
+import { isAnchorPath, decideHashNavigation, focusViewTarget } from './navigation.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -242,4 +243,73 @@ test('stylist visual assets exist on disk, never reference removed linen, and st
 
   // 8 位示例搭配师配图互不重复
   assert.equal(seedImages.size, 8);
+});
+
+test('hash navigation policy distinguishes active navigation, history restore, and in-page anchors', () => {
+  const known = new Set([0, 1, 2]);
+
+  assert.equal(isAnchorPath('lookbook'), true);
+  assert.equal(isAnchorPath('discover'), true);
+  assert.equal(isAnchorPath('detail/s1'), false);
+
+  // 主动跳转（detail→confirmation, orders→confirmation, home→detail）回顶并聚焦标题
+  assert.deepEqual(
+    decideHashNavigation({ path: 'confirmation/abc', currentView: 'detail', isActiveTrigger: true, historyStateId: 1, knownHistoryIds: known }),
+    { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' },
+  );
+  assert.deepEqual(
+    decideHashNavigation({ path: 'confirmation/abc', currentView: 'orders', isActiveTrigger: true, historyStateId: null, knownHistoryIds: known }),
+    { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' },
+  );
+  assert.deepEqual(
+    decideHashNavigation({ path: 'detail/s4', currentView: 'home', isActiveTrigger: true, historyStateId: null, knownHistoryIds: known }),
+    { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' },
+  );
+
+  // 新开或未知历史条目（非主动点击但无已知记录）也回顶并聚焦
+  assert.deepEqual(
+    decideHashNavigation({ path: 'detail/s2', currentView: 'home', isActiveTrigger: false, historyStateId: null, knownHistoryIds: known }),
+    { action: 'navigate', rerender: true, scroll: 'top', focus: 'heading' },
+  );
+
+  // 浏览器后退到已知历史项恢复原滚动位置
+  assert.deepEqual(
+    decideHashNavigation({ path: 'home', currentView: 'detail', isActiveTrigger: false, historyStateId: 0, knownHistoryIds: known }),
+    { action: 'history', rerender: true, scroll: 'restore', historyId: 0, focus: 'none' },
+  );
+
+  // 页内锚点在首页不重渲染（保护 WebGL），从内页跳转重渲染并滚至锚点
+  assert.deepEqual(
+    decideHashNavigation({ path: 'lookbook', currentView: 'home', isActiveTrigger: false, historyStateId: null, knownHistoryIds: known }),
+    { action: 'anchor', rerender: false, scroll: 'anchor', anchorId: 'lookbook', focus: 'none' },
+  );
+  assert.deepEqual(
+    decideHashNavigation({ path: 'discover', currentView: 'detail', isActiveTrigger: false, historyStateId: null, knownHistoryIds: known }),
+    { action: 'navigate-anchor', rerender: true, scroll: 'anchor', anchorId: 'discover', focus: 'none' },
+  );
+});
+
+test('focusViewTarget focuses h1 with tabindex -1, falling back to main when absent', () => {
+  const calls = [];
+  const heading = {
+    tabIndex: undefined,
+    hasAttribute: () => false,
+    focus(opts) { calls.push(['h1', opts]); },
+  };
+  const mainWithH1 = {
+    querySelector: sel => (sel === 'h1' ? heading : null),
+    focus(opts) { calls.push(['main', opts]); },
+  };
+  const focused1 = focusViewTarget(mainWithH1);
+  assert.equal(focused1, heading);
+  assert.equal(heading.tabIndex, -1);
+  assert.deepEqual(calls[0], ['h1', { preventScroll: true }]);
+
+  const mainNoH1 = {
+    querySelector: () => null,
+    focus(opts) { calls.push(['main', opts]); },
+  };
+  const focused2 = focusViewTarget(mainNoH1);
+  assert.equal(focused2, mainNoH1);
+  assert.deepEqual(calls[1], ['main', { preventScroll: true }]);
 });
