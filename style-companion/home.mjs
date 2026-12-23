@@ -1,6 +1,6 @@
 import { CONFIG, SCENES } from './config.mjs';
 import { REFUND_COPY, price } from './rules.mjs';
-import { PLAN_STORAGE_KEY, readSavedPlan, writeSavedPlan, rememberPlanEdit, sessionStore as safeSessionStorage } from './plan-choice.mjs';
+import { planChoice, sessionStore as safeSessionStorage } from './plan-choice.mjs';
 import { $, esc, yuan, option, options, boundary, mallDisclaimer } from './ui.mjs';
 import { renderHeroMarkup, mountHero, updateHeroPrice } from './hero.mjs';
 import { renderLookbookMarkup, mountLookbook, getStylistVisual, coverMarkup, LOOK_GENDERS } from './looks.mjs';
@@ -81,12 +81,12 @@ export function writeSavedLook(storage, look) {
 }
 
 export function clearHomeSessionState(storage = safeSessionStorage()) {
+  planChoice.clear();
   if (!storage) return;
   try {
     storage.removeItem(SCENE_STORAGE_KEY);
     storage.removeItem(FILTERS_STORAGE_KEY);
     storage.removeItem(LOOK_STORAGE_KEY);
-    storage.removeItem(PLAN_STORAGE_KEY);
   } catch {
     // 忽略不可用存储
   }
@@ -125,7 +125,6 @@ export function bindHomeSession(doc, win, storage = safeSessionStorage()) {
     clearHomeSessionState(storage);
     detailReturn.reset();
   }, true);
-  doc.addEventListener('change', event => rememberPlanEdit(event, storage));
   // app.mjs 引入本模块后才注册自己的 hashchange，所以这里先记下来源，再轮到它渲染首页。
   win.addEventListener('hashchange', event => {
     detailReturn.navigate(new URL(event.oldURL).hash, new URL(event.newURL).hash);
@@ -154,10 +153,10 @@ function summarizeFilters(filters) {
 }
 
 // 已选方案的提示：选了什么、多少钱，进详情后还能改。
-export function planBarMarkup(saved, config) {
+export function planBarMarkup(saved, config, stored = true) {
   if (!saved) return '';
-  return '<span>已选「<strong>' + esc(saved.plan.title) + '</strong>」，' + saved.hours + ' 小时 ' + yuan(price(saved.hours, config).paid)
-    + '。选好人就按这个约，也可以再改。</span>'
+  return '<span>已选「<strong>' + esc(saved.title) + '</strong>」，' + saved.hours + ' 小时 ' + yuan(price(saved.hours, config).paid)
+    + '。选好人就按这个约，也可以再改。' + (stored ? '' : '浏览器没存下来，刷新后要重选。') + '</span>'
     + '<button type="button" class="active-scene-clear" id="clear-plan">不选了</button>';
 }
 
@@ -266,7 +265,7 @@ export function home(ctx) {
     && (!filters.scene || person.sceneIds.includes(filters.scene))
     && (!filters.style || person.styles === filters.style)
     && (!filters.language || person.languages.includes(filters.language))
-    && fitsHours(person, Number(filters.time) || 0, readSavedPlan(storage)?.hours || 1));
+    && fitsHours(person, Number(filters.time) || 0, planChoice.get()?.hours || 1));
 
   const toggleBtn = $('#filter-toggle');
   let activeFilterCount = 0;
@@ -311,7 +310,7 @@ export function home(ctx) {
     updateFiltersBar(filters);
     renderSceneBar(filters.scene);
     const found = matchStylists(filters);
-    const saved = readSavedPlan(storage);
+    const saved = planChoice.get();
     $('#count').textContent = countText(found.length, filters, saved);
     $('#results').innerHTML = found.length
       ? found.map((person, index) => stylistCard(person, index, currentCtx.state.config, saved)).join('')
@@ -327,17 +326,17 @@ export function home(ctx) {
 
   // 方案提示、三张价格卡的选中状态和名录里的价格一起更新。
   const renderPlan = () => {
-    const saved = readSavedPlan(storage);
+    const saved = planChoice.get();
     const bar = $('#active-plan-bar');
-    const markup = planBarMarkup(saved, currentCtx.state.config);
-    markPickedPlan($('#service-overview'), saved?.plan.id);
+    const markup = planBarMarkup(saved, currentCtx.state.config, planChoice.isSaved());
+    markPickedPlan($('#service-overview'), saved?.plan);
     // 后台同步也会走到这里，内容没变就不重画，免得抢走按钮上的焦点。
     if (bar.dataset.markup === markup) return;
     bar.dataset.markup = markup;
     bar.innerHTML = markup;
     const clear = $('#clear-plan');
     if (clear) clear.onclick = () => {
-      writeSavedPlan(storage, '');
+      planChoice.clear();
       renderPlan();
       filter();
       $('#results-heading')?.focus({ preventScroll: true });
@@ -346,7 +345,7 @@ export function home(ctx) {
   $('#service-overview').addEventListener('click', event => {
     const button = event.target.closest('[data-plan-pick]');
     if (!button) return;
-    writeSavedPlan(storage, button.dataset.planPick);
+    planChoice.pick(button.dataset.planPick);
     renderPlan();
     filter();
     goToDirectory();

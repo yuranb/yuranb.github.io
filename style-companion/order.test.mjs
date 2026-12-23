@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hasImagePlan, exampleSheet, exampleImagePlan, renderSheet, validateDelivery, validateImagePlan, sheetFields, outfitPhotos } from './brief.mjs';
+import { planChoice } from './plan-choice.mjs';
 import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } from './service-content.mjs';
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
@@ -180,7 +181,9 @@ function mountDetail(id, { state, session = {}, viewport = 844 }) {
   const listeners = {};
   globalThis.document = { querySelector: key => nodes[key] ??= {}, getElementById: () => null };
   globalThis.window = { innerWidth: 390, innerHeight: viewport, addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener() {} };
-  globalThis.sessionStorage = { getItem: key => session[key] ?? null };
+  globalThis.sessionStorage = {
+    getItem: key => session[key] ?? null, setItem: (key, value) => { session[key] = value; }, removeItem: key => { delete session[key]; },
+  };
   let leave = () => {};
   detail({ state, now: () => 0, onCleanup: fn => { leave = fn; } }, id);
   const fill = (name, value) => {
@@ -220,10 +223,12 @@ async function withPage(run) {
   const saved = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
   for (const name of names) Object.defineProperty(globalThis, name, { value: undefined, writable: true, configurable: true });
   clearBookingDraft();
+  planChoice.load();
   try {
     await run();
   } finally {
     clearBookingDraft();
+    planChoice.clear();
     for (const [name, descriptor] of saved) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);
       else delete globalThis[name];
@@ -242,34 +247,82 @@ test('the time filtered on the home page is preselected, and a conflict blocks p
   assert.equal(taken.chosen(), undefined);
   assert.equal(taken.nodes['#pay'].disabled, true);
   assert.match(taken.nodes['#slot-problem'].textContent, /19:00 约不了，请重选/);
-  const longer = mountDetail('s1', { state: freshState(), session: { ...session, 'style-companion-plan': JSON.stringify({ plan: IMAGE.id, hours: 3 }) } });
-  assert.equal(longer.elements.hours.value, 3);
+  planChoice.pick(IMAGE.id);
+  const longer = mountDetail('s1', { state: freshState(), session });
+  assert.equal(longer.elements.hours.value, '3');
   assert.equal(longer.chosen(), undefined);
   assert.equal(longer.nodes['#pay'].disabled, true);
 }));
 
-test('a plan edited in detail keeps its services on the next stylist, a new pick at home replaces it', () => withPage(() => {
+const shown = page => [page.elements.hours.value, page.picked(), page.elements.plan.value, page.nodes['#total'].innerHTML.match(/¥[\d.]+/)[0]];
+const asPlan = plan => [String(plan.hours), plan.services, plan.id, '¥' + plan.hours * 200 + '.00'];
+
+test('a new pick or clear on the home page stays through two stylist changes, whatever was edited before', () => withPage(() => {
   const state = freshState();
-  const saved = (plan, hours) => JSON.stringify({ plan, hours });
-  const session = { 'style-companion-plan': saved(IMAGE.id, 3) };
+  const session = {};
+  const visit = (id, check) => {
+    const page = mountDetail(id, { state, session });
+    assert.deepEqual(shown(page), check, id);
+    page.fill('height', '170');
+    page.leave();
+  };
+  planChoice.pick('focus');
   const first = mountDetail('s1', { state, session });
-  const service = first.elements.find(input => input.name === 'services' && input.checked);
-  service.checked = false;
-  first.fill('hours', '4');
-  const change = new Event('change');
-  Object.defineProperty(change, 'target', { value: service });
-  first.form.dispatchEvent(change);
-  session['style-companion-plan'] = saved(IMAGE.id, 4);
+  first.toggle('hair');
+  first.plan('image');
+  first.toggle('analysis');
   first.leave();
-  const second = mountDetail('s2', { state, session });
-  const same = second.elements.find(input => input.name === 'services' && input.value === service.value);
-  assert.equal(second.elements.hours.value, '4');
-  assert.equal(same.checked, false);
+  planChoice.pick('focus');
+  for (const id of ['s2', 's1', 's4']) visit(id, asPlan(PLANS[0]));
+  const second = mountDetail('s1', { state, session });
+  second.plan('full');
   second.leave();
-  session['style-companion-plan'] = saved(IMAGE.id, 3);
-  const third = mountDetail('s1', { state, session });
-  assert.equal(third.elements.hours.value, 3);
-  assert.equal(third.elements.find(input => input.name === 'services' && input.value === service.value).checked, true);
+  planChoice.clear();
+  for (const id of ['s2', 's1']) visit(id, asPlan(PLANS[0]));
+  assert.equal(planChoice.get(), null, '只填身高不算选过方案');
+}));
+
+test('dropping only a service survives changing stylist and refreshing, and the directory agrees', () => withPage(() => {
+  const state = freshState();
+  const session = {};
+  planChoice.pick('image');
+  const first = mountDetail('s1', { state, session });
+  first.toggle('analysis');
+  const rest = IMAGE.services.filter(id => id !== 'analysis');
+  const expected = ['3', rest, 'custom', '¥600.00'];
+  assert.deepEqual(shown(first), expected);
+  first.leave();
+  assert.deepEqual([planChoice.get().title, planChoice.get().services], ['自定义', rest]);
+  assert.deepEqual(shown(mountDetail('s2', { state, session })), expected);
+  // 刷新：内存清空，只剩会话里的那份。
+  clearBookingDraft();
+  planChoice.load();
+  const reopened = mountDetail('s1', { state, session });
+  assert.deepEqual(shown(reopened), expected);
+  // 去掉过核心服务这件事也记得，改时长不会自己补回来。
+  reopened.elements.hours.value = '2';
+  reopened.elements.hours.onchange();
+  reopened.toggle('outfit');
+  reopened.elements.hours.value = '3';
+  reopened.elements.hours.onchange();
+  assert.equal(reopened.picked().includes('outfit'), false);
+}));
+
+test('a broken saved duration opens the booking page with the plan default', () => withPage(() => {
+  const session = { 'style-companion-plan': JSON.stringify({ plan: 'full', hours: 1.5 }) };
+  globalThis.sessionStorage = { getItem: key => session[key] ?? null };
+  planChoice.load();
+  assert.deepEqual(shown(mountDetail('s1', { state: freshState(), session })), asPlan(PLANS[1]));
+}));
+
+test('without storage the picked plan still reaches the booking page, and an unsaved edit is reported', () => withPage(() => {
+  const state = freshState();
+  const blocked = () => { throw new Error('blocked'); };
+  Object.defineProperty(globalThis, 'sessionStorage', { get: blocked, set() {}, configurable: true });
+  planChoice.load();
+  planChoice.pick('image');
+  assert.equal(planChoice.isSaved(), false);
+  assert.deepEqual(shown(mountDetail('s1', { state })), asPlan(IMAGE));
 }));
 
 test('profile answers follow to the next stylist in memory only and clear after reset', () => withPage(() => {
@@ -347,19 +400,17 @@ test('switching stylist twice after a new home filter never brings back the old 
 
 test('services edited by hand follow to the next stylist until a new plan is picked at home', () => withPage(() => {
   const state = freshState();
-  const saved = (plan, hours) => JSON.stringify({ plan, hours });
-  const session = { 'style-companion-plan': saved('image', 3) };
+  const session = {};
+  planChoice.pick('image');
   const first = mountDetail('s1', { state, session });
   first.toggle('outfit');
   assert.equal(first.elements.plan.value, 'custom');
-  // 首页会把详情里改的方案记进会话，这不算首页又选了一次。
-  session['style-companion-plan'] = saved('image', 4);
   first.leave();
   const second = mountDetail('s4', { state, session });
   assert.equal(second.picked().includes('outfit'), false);
   second.fill('height', '173');
   second.leave();
-  session['style-companion-plan'] = saved('full', 2);
+  planChoice.pick('full');
   for (const id of ['s1', 's4']) {
     const page = mountDetail(id, { state, session });
     assert.deepEqual([page.elements.plan.value, page.picked()], ['full', PLANS[1].services]);

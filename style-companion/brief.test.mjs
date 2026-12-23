@@ -440,7 +440,7 @@ test('booking click and default both survive a draft restore, report a taken slo
     elements.namedItem = key => elements[key];
     form = Object.assign(new EventTarget(), {
       id: 'booking', elements, dataset: {}, closest: () => null, getBoundingClientRect: () => ({ bottom: 1500 }),
-      querySelectorAll: selector => selector === '[name=start]' ? slots : selector === '[name=services]' ? [{ setCustomValidity() {} }] : [],
+      querySelectorAll: selector => selector === '[name=start]' ? slots : selector === '[name=services]' ? [{ value: 'outfit', checked: true, setCustomValidity() {} }] : [],
       querySelector: () => null,
     });
     const listeners = {};

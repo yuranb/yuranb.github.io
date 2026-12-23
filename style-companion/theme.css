@@ -2430,6 +2430,7 @@ details summary {
   padding: 40px 24px;
   text-align: center;
   color: var(--ink-secondary);
+  grid-column: 1 / -1;
 }
 
 /* 详情页大图画廊、吸顶预约面板与手机端底部固定预约条 */

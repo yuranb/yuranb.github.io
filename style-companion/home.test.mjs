@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { CONFIG, seedStylists } from './config.mjs';
 import { PLANS, SAMPLE_CARDS, SERVICES } from './service-content.mjs';
 import { pickPhoto } from './outfit-photos.mjs';
-import { PLAN_STORAGE_KEY, readSavedPlan, writeSavedPlan, rememberPlanEdit } from './plan-choice.mjs';
+import { PLAN_STORAGE_KEY, createPlanChoice, parseChoice, planChoice } from './plan-choice.mjs';
 import { FILTERS_STORAGE_KEY, bindHomeSession, countText, emptyText, fitsHours, planBarMarkup, readSavedFilters, stylistCard, writeSavedFilters } from './home.mjs';
 import { FULL_SAMPLE, renderSampleCardsMarkup, renderServiceOverviewMarkup } from './service-showcase.mjs';
 import { renderHeroMarkup } from './hero.mjs';
@@ -24,63 +24,83 @@ function memoryStorage() {
   };
 }
 
-const bookingEdit = (name, plan, hours, id = 'booking') => ({
-  target: { name, form: { id, elements: { plan: { value: plan }, hours: { value: String(hours) } } } },
-});
-
-test('picked plan is remembered with its hours and survives bad data', () => {
+test('a picked plan is restored after a refresh, and broken fields fall back instead of breaking the page', () => {
   const storage = memoryStorage();
-  assert.equal(readSavedPlan(storage), null);
+  const reopened = () => createPlanChoice(() => storage).get();
+  assert.equal(reopened(), null);
+  const choice = createPlanChoice(() => storage);
   PLANS.forEach(plan => {
-    writeSavedPlan(storage, plan.id);
-    assert.equal(readSavedPlan(storage).plan, plan);
-    assert.equal(readSavedPlan(storage).hours, plan.hours);
+    choice.pick(plan.id);
+    const { plan: id, title, hours, services } = reopened();
+    assert.deepEqual([id, title, hours, services], [plan.id, plan.title, plan.hours, plan.services]);
   });
-  for (const bad of ['{', 'null', '"full"', '{"plan":"gone","hours":2}']) {
-    storage.setItem(PLAN_STORAGE_KEY, bad);
-    assert.equal(readSavedPlan(storage), null, bad);
-  }
-  for (const hours of [0, 9, 1.5, '3', null]) {
-    storage.setItem(PLAN_STORAGE_KEY, JSON.stringify({ plan: 'full', hours }));
-    assert.equal(readSavedPlan(storage).hours, 2);
-  }
-  writeSavedPlan(storage, '');
+  choice.clear();
   assert.equal(storage.getItem(PLAN_STORAGE_KEY), null);
-  assert.equal(readSavedPlan(null), null);
+  for (const bad of [null, '{', 'null', '"full"', '{"plan":"gone","hours":2}', '{"plan":"custom","hours":1.5,"services":["outfit"]}']) {
+    assert.equal(parseChoice(bad), null, String(bad));
+  }
+  for (const hours of [0, 9, 1.5, '3', null, undefined]) {
+    assert.deepEqual([parseChoice(JSON.stringify({ plan: 'full', hours })).hours, parseChoice(JSON.stringify({ plan: 'full', hours })).plan], [2, 'full']);
+  }
+  for (const services of ['hair', ['hair', 'gone'], ['hair', 'hair'], { length: 1 }]) {
+    assert.deepEqual(parseChoice(JSON.stringify({ plan: 'full', hours: 2, services })).services, PLANS[1].services);
+  }
+  // 旧版只存方案和时长。
+  assert.deepEqual([parseChoice('{"plan":"image","hours":4}').hours, parseChoice('{"plan":"image","hours":4}').title], [4, '自定义']);
 });
 
-test('changing plan or hours in detail wins over the plan picked at home', () => {
+test('services, hours and 自定义 changed in detail are the same choice the directory reads', () => {
   const storage = memoryStorage();
-  rememberPlanEdit(bookingEdit('plan', 'full', 2), storage);
-  assert.equal(readSavedPlan(storage), null, '没在首页选过就不记');
+  const choice = createPlanChoice(() => storage);
+  const focus = PLANS[0];
+  assert.equal(choice.edit({ hours: 1, services: focus.services }), false, '打开默认档不算选过');
+  assert.equal(choice.get(), null);
+  choice.pick('image');
+  const services = PLANS[2].services.filter(id => id !== 'analysis');
+  assert.equal(choice.edit({ hours: 3, services, trimmed: true }), true);
+  for (const seen of [choice.get(), createPlanChoice(() => storage).get()]) {
+    assert.deepEqual([seen.hours, seen.services, seen.plan, seen.title, seen.trimmed], [3, services, 'custom', '自定义', true]);
+    assert.match(plain(planBarMarkup(seen, CONFIG)), /已选「自定义」，3 小时 ¥600\.00/);
+  }
+  // 重新选一档，之前加的、去掉的都不留。
+  choice.edit({ hours: 5, services: ['hair'], extras: ['hair'], trimmed: true });
+  choice.pick('focus');
+  assert.deepEqual(choice.get(), parseChoice('{"plan":"focus"}'));
+  assert.deepEqual([choice.get().extras, choice.get().trimmed], [[], false]);
+});
 
-  writeSavedPlan(storage, 'image');
-  rememberPlanEdit(bookingEdit('hours', 'image', 4), storage);
-  assert.deepEqual([readSavedPlan(storage).plan.id, readSavedPlan(storage).hours], ['image', 4]);
-  rememberPlanEdit(bookingEdit('plan', 'full', 2), storage);
-  assert.deepEqual([readSavedPlan(storage).plan.id, readSavedPlan(storage).hours], ['full', 2]);
-  rememberPlanEdit(bookingEdit('mall', 'focus', 1), storage);
-  rememberPlanEdit(bookingEdit('plan', 'focus', 1, 'filters'), storage);
-  rememberPlanEdit({ target: {} }, storage);
-  rememberPlanEdit({ isTrusted: false, ...bookingEdit('hours', 'full', 5) }, storage);
-  assert.deepEqual([readSavedPlan(storage).plan.id, readSavedPlan(storage).hours], ['full', 2], '套用方案时自动发的 change 不算客户改的');
-  rememberPlanEdit(bookingEdit('hours', 'custom', 5), storage);
-  assert.deepEqual([readSavedPlan(storage).plan.id, readSavedPlan(storage).hours], ['full', 5], '自定义时长沿用原方案');
+test('when the browser cannot store the choice, the new pick still wins and the page says so', () => {
+  const old = JSON.stringify({ plan: 'image', hours: 3 });
+  const full = memoryStorage();
+  full.setItem(PLAN_STORAGE_KEY, old);
+  full.setItem = () => { throw new Error('QuotaExceededError'); };
+  for (const store of [() => full, () => null, () => { throw new Error('SecurityError'); }]) {
+    const choice = createPlanChoice(store);
+    choice.get();
+    choice.pick('focus');
+    assert.deepEqual([choice.get().hours, choice.isSaved()], [1, false]);
+    assert.match(planBarMarkup(choice.get(), CONFIG, choice.isSaved()), /刷新后要重选/);
+    choice.clear();
+    assert.equal(choice.get(), null);
+  }
+  assert.equal(full.getItem(PLAN_STORAGE_KEY), null, '刷新后不能又变回旧的一档');
+  const fine = createPlanChoice(() => memoryStorage());
+  fine.pick('focus');
+  assert.doesNotMatch(planBarMarkup(fine.get(), CONFIG, fine.isSaved()), /刷新/);
 });
 
 test('reset forgets the picked plan', () => {
-  const storage = memoryStorage();
-  writeSavedPlan(storage, 'image');
+  planChoice.pick('image');
   let onClick;
-  bindHomeSession({ addEventListener: (type, fn) => { if (type === 'click') onClick = fn; } }, { addEventListener() {} }, storage);
+  bindHomeSession({ addEventListener: (type, fn) => { if (type === 'click') onClick = fn; } }, { addEventListener() {} }, memoryStorage());
   onClick({ target: { closest: () => null } });
-  assert.ok(readSavedPlan(storage));
+  assert.ok(planChoice.get());
   onClick({ target: { closest: sel => (sel === '#reset' ? {} : null) } });
-  assert.equal(readSavedPlan(storage), null);
+  assert.equal(planChoice.get(), null);
 });
 
 test('directory shows the picked plan and its price, and each booking link names the stylist', () => {
-  const image = { plan: PLANS.find(plan => plan.id === 'image'), hours: 3 };
+  const image = parseChoice('{"plan":"image"}');
   assert.equal(planBarMarkup(null, CONFIG), '');
   assert.match(plain(planBarMarkup(image, CONFIG)), /全面形象分析.*3 小时 ¥600\.00/);
   assert.match(planBarMarkup(image, CONFIG), /<button type="button"[^>]*id="clear-plan"/);
@@ -282,7 +302,7 @@ test('time filter counts the picked hours and never promises a free slot', () =>
   assert.equal(fitsHours(person, 19, 3), false);
   assert.equal(fitsHours({ available: [14, 16] }, 0, 3), false);
   assert.equal(fitsHours({ available: [14, 20] }, 10, 1), false);
-  const image = { plan: PLANS[2], hours: 3 };
+  const image = parseChoice('{"plan":"image"}');
   assert.match(emptyText({ time: '19' }, image), /19:00 开始逛 3 小时，就超过 21:00/);
   assert.match(emptyText({ time: '14' }, image), /放宽/);
   assert.equal(countText(8, {}, null), '8 位搭配师');
