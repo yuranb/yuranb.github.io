@@ -27,7 +27,7 @@ export function clearErrors(form) {
   form.querySelectorAll('[aria-invalid]').forEach(element => element.removeAttribute('aria-invalid'));
 }
 
-export function fieldError(form, name, message) {
+export function fieldError(form, name, message, focus = true) {
   const input = form.elements.namedItem(name);
   if (!input) {
     notify(message);
@@ -45,7 +45,7 @@ export function fieldError(form, name, message) {
   input.setAttribute('aria-describedby', id);
   input.setAttribute('aria-invalid', 'true');
   error.textContent = message;
-  input.focus();
+  if (focus) input.focus();
 }
 
 export function checkedText(form, name) {
@@ -70,7 +70,7 @@ export function liveModeration(form, names) {
       const error = document.getElementById(form.id + '-' + input.name + '-error');
       if (error) error.textContent = '';
     } catch (error) {
-      fieldError(form, input.name, error.message);
+      fieldError(form, input.name, error.message, false);
     }
   });
 }
@@ -84,7 +84,7 @@ export function liveValidation(form, name, validate) {
       const error = document.getElementById(form.id + '-' + name + '-error');
       if (error) error.textContent = '';
     } catch (error) {
-      fieldError(form, error.field || name, error.message);
+      fieldError(form, error.field || name, error.message, false);
     }
   };
   input.addEventListener('input', check);
@@ -96,7 +96,8 @@ export async function handleForm(form, callback, fallback) {
   try {
     await callback();
   } catch (error) {
-    fieldError(document.getElementById(form.id) || form, error.field || fallback, error.message);
+    if (error.global) notify(error.message);
+    else fieldError(document.getElementById(form.id) || form, error.field || fallback, error.message);
   }
 }
 
