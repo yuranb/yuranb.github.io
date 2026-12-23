@@ -1,6 +1,6 @@
 import { CONFIG, SCENES } from './config.mjs';
 import { REFUND_COPY } from './rules.mjs';
-import { $, esc, yuan, option, options, verification, badges, rating } from './ui.mjs';
+import { $, esc, yuan, option, options, verification, badges, rating, boundary, mallDisclaimer } from './ui.mjs';
 
 function card(person, index, config) {
   return [
