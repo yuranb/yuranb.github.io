@@ -102,7 +102,7 @@ html[data-skin="minimal"] .pills { gap: 2px 18px; margin: 0; }
 html[data-skin="minimal"] .tag { padding: 0; border: 0; background: none; font-size: 16px; font-weight: 600; }
 html[data-skin="minimal"] .detail-bio { margin: 10px 0 26px; font: 800 clamp(26px, 7.2vw, 44px)/1.25 var(--big); letter-spacing: -.03em; text-wrap: pretty; }
 html[data-skin="minimal"] .detail-facts { display: block; margin: 0; padding: 0; border: 0; }
-html[data-skin="minimal"] .detail-facts > div { display: grid; grid-template-columns: 7.2em 1fr; gap: 10px; align-items: baseline; padding: 11px 0; border-top: 2px solid; }
+html[data-skin="minimal"] .detail-facts > div { display: grid; grid-template-columns: 8.2em 1fr; gap: 10px; align-items: baseline; padding: 11px 0; border-top: 2px solid; }
 html[data-skin="minimal"] .detail-facts dt { margin: 0; font-size: 16px; letter-spacing: 0; }
 html[data-skin="minimal"] .detail-facts dd { font: 800 20px/1.35 var(--big); }
 /* 和首页一样：客人的话在右，搭配师的话在左。 */
@@ -111,7 +111,7 @@ html[data-skin="minimal"] .detail-example h2 { margin-bottom: 18px; font-size: 2
 html[data-skin="minimal"] .detail-example dl { gap: 16px; }
 html[data-skin="minimal"] .detail-example dl > div { display: block; max-width: 86%; }
 html[data-skin="minimal"] .detail-example dt { font-size: 15px; font-weight: 400; }
-html[data-skin="minimal"] .detail-example dd { font: 800 21px/1.35 var(--big); text-wrap: balance; }
+html[data-skin="minimal"] .detail-example dd { font: 800 21px/1.35 var(--big); word-break: keep-all; overflow-wrap: anywhere; }
 html[data-skin="minimal"] .detail-example dl > div:first-child { margin-left: auto; text-align: right; }
 html[data-skin="minimal"] .detail-flow { font-size: 16px; }
 html[data-skin="minimal"] .detail-profile .warning { padding: 14px 0 0; border-top: 2px solid; background: none; }
