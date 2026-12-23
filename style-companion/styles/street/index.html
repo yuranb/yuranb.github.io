@@ -7,6 +7,7 @@
     <link rel="icon" href="kick.svg" />
     <title>搭伴 · 广州出街企划</title>
     <link rel="stylesheet" href="street.css" />
+    <link rel="stylesheet" href="sections.css" />
   </head>
   <body>
     <div class="demo">演示版，不产生真实交易，人物均为虚构</div>
@@ -66,80 +67,69 @@
         <div aria-hidden="true"></div>
         <button type="button" aria-label="暂停商圈字带">Ⅱ</button>
       </div>
-      <section id="service" class="services section">
-        <div class="section-head">
-          <p class="kicker">01 / THE WHOLE LOOK</p>
-          <h2>从头到脚，<br />陪你挑。</h2>
-          <p>不用先变成懂时尚的人。<br />把你平时的样子带来就行。</p>
+      <section id="service" class="service section">
+        <div class="service-title">
+          <h2>从头到脚，<br /><span class="flash">陪你挑</span></h2>
+          <p class="lead">唔使识时尚。<br />把你平时的样子带来就行。</p>
+          <aside class="truth">
+            <p>想剪这款刘海？<br />你现在头发太短，<br />先留到眉毛，<br />再约发型设计。</p>
+            <small>我们会这样讲实话。发型只给建议，不剪不染。</small>
+          </aside>
         </div>
-        <div id="services" class="service-list"></div>
-        <aside class="truth">
-          <span>REAL TALK ↗</span>
-          <p>想剪这款刘海？你现在头发太短，<br />先留到眉毛，再约发型设计。</p>
-          <small>发型建议示例 · 只给建议，不剪不染。</small>
-        </aside>
+        <ol id="services" class="body-chart"></ol>
       </section>
-      <section id="price" class="plans section">
-        <div class="section-head">
-          <p class="kicker">02 / PICK YOUR TIME</p>
-          <h2>时间你选。<br />价格摆明。</h2>
-        </div>
-        <div id="plans" class="plan-list"></div>
-        <div class="plan-end">
-          <p id="plan-note" class="note"></p>
+      <section id="price" class="price section">
+        <div class="price-title">
+          <h2>时间你拣，<br /><span class="flash">价格摆明</span></h2>
+          <p id="plan-note"></p>
           <a class="button" href="../../index.html#home">去预约 <span aria-hidden="true">↗</span></a>
         </div>
+        <ul id="plans" class="tickets"></ul>
       </section>
       <section id="crew" class="crew section">
-        <div class="section-head">
-          <p class="kicker">03 / FIND YOUR PEOPLE</p>
-          <h2>找对人，<br />逛街不费劲。</h2>
-          <p>看看谁最懂你的烦恼。<br />以下 8 位均为虚构演示人物。</p>
-        </div>
+        <h2>哪句说的<br /><span class="flash">就是你</span>？</h2>
+        <p class="lead">对上了，就找谁。8 位均为虚构演示人物。</p>
         <div id="filters" role="group" class="filters" aria-label="按场合筛选搭配师"></div>
-        <p id="crew-count" class="note" aria-live="polite"></p>
-        <div id="stylists" class="stylist-list"></div>
+        <p id="crew-count" class="count" aria-live="polite"></p>
+        <ul id="stylists" class="wall"></ul>
       </section>
       <section id="lab" class="lab section">
-        <div class="section-head">
-          <p class="kicker">04 / YOUR STREET PASS</p>
-          <h2>这次出街，怎么搭？</h2>
-          <p>仅场合必填。刷新清空，不保存、不上传。</p>
-        </div>
+        <h2>这次出街，<br />着咩好？</h2>
+        <p class="lead">选场合和谁穿，马上出卡。刷新就清空，不保存、不上传。</p>
         <div class="lab-grid">
-          <form id="profile" autocomplete="off">
-            <div class="form-top">
+          <form id="profile" autocomplete="off" novalidate>
+            <div class="live">
               <div id="mini" aria-hidden="true"></div>
-              <span id="feedback" aria-live="polite">选好场合就可以试搭</span>
+              <p id="feedback" aria-live="polite"></p>
+              <button type="button" id="see-card">看卡 <span aria-hidden="true">↓</span></button>
             </div>
             <div id="fields"></div>
-            <button class="button" type="submit">查看我的形象卡 <span>↗</span></button>
+            <button class="button" type="submit">
+              看我的形象卡 <span aria-hidden="true">↗</span>
+            </button>
           </form>
           <div class="card-wrap">
-            <article
-              tabindex="-1"
-              id="look-card"
-              class="look-card"
-              aria-live="polite"
-              aria-label="搭配示意"
-            ></article>
-            <p class="note">搭配示意仅供参考，实际建议需见面沟通。<br />试搭资料不会带到预约页。</p>
-            <a class="button book" href="../../index.html#home"
+            <article tabindex="-1" id="look-card" class="look-card" aria-label="形象卡"></article>
+            <ul id="suggest" class="suggest" aria-label="按你选的给个建议"></ul>
+            <a class="button" href="../../index.html#home"
               >去预约 <span aria-hidden="true">↗</span></a
             >
+            <p class="fine">图为搭配示意，见面再按你的情况调。填的资料不会带到预约页。</p>
           </div>
         </div>
       </section>
-      <section class="process section">
-        <div class="section-head">
-          <p class="kicker">05 / LET'S GO</p>
-          <h2>第一次约？<br />四步走。</h2>
-        </div>
-        <div id="steps" class="step-list"></div>
-        <div class="safe">
-          <strong>规矩简单，逛得安心。</strong>
-          <p>只在公共商场 / 签到前取消全额退款<br />不代付、不推销 / 双方均须满 18 岁</p>
-        </div>
+      <section class="cross section">
+        <h2>第一次约？<br /><span class="flash">四步过街</span></h2>
+        <ol id="steps" class="zebra"></ol>
+      </section>
+      <section class="rules section" aria-labelledby="rules-title">
+        <h2 id="rules-title">讲好规矩先。</h2>
+        <ul>
+          <li>只在<b>公共商场</b>见面</li>
+          <li>签到前取消<b>全额退款</b></li>
+          <li><b>不代付</b>，不推销</li>
+          <li>双方都<b>满 18 岁</b></li>
+        </ul>
       </section>
     </main>
     <footer>
