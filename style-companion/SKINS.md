@@ -9,7 +9,8 @@
 
 ```js
 import { saveHandoff, bookingUrl } from '../../handoff.mjs?v=5';
-saveHandoff({ occasion: 'travel', gender: '女', height: 165, styles: ['简约'], hours: 2 });
+saveHandoff({ occasion: 'travel', gender: '女', height: 165, styles: ['简约'], hours: 2 },
+  { touched: ['height', 'plan'] });
 location.href = bookingUrl('magazine', person.id);
 ```
 
@@ -18,7 +19,9 @@ location.href = bookingUrl('magazine', person.id);
 height 为 120–220 cm 整数，weight 为 30–200 kg（最多一位小数），note 最多 500 字，不能写联系方式。
 hours 为 1–8 整数，services 是服务 id 数组。只传时长时优先配同档服务，当前方案由 plan-choice.mjs 管理。
 saveHandoff 返回存储是否成功。仅用 sessionStorage，坏值丢弃。每项记住风格页上次传来的值，时长和服务合算一项。
-未传的项不动。重复传原值时保留预约页的修改或主动清空，传新值时用新值并取消该项的修改标记。
+首页打开或从往返缓存恢复时，用 readHandoff().data 回填资料，调用 planChoice.load() 后用 planChoice.get() 回填当前方案。
+第二个参数可省略。touched 只列本次在首页亲手改过的字段，时长和服务用 plan，点“约某某”保存后清空列表。
+未传的项不动。重复传原值时保留预约页的修改或主动清空。传新值或列入 touched 时，采用这次传入的值并取消该项的修改标记。
 “清除带入内容”只清还没改过的带入项，手填的刷新后仍保留。付款成功或重置后清除资料，重置也清所选方案。
 引用 handoff.mjs、skins.mjs 和 skin.css 时版本号跟随共用入口的 app.mjs，同一模块只用一种地址。
 日期、开始时间、商场及成年确认由客户在预约页选择。网址不放个人资料。
