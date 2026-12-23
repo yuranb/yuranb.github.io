@@ -8,7 +8,7 @@
 ## 从风格页进入
 
 ```js
-import { saveHandoff, bookingUrl } from '../../handoff.mjs';
+import { saveHandoff, bookingUrl } from '../../handoff.mjs?v=5';
 saveHandoff({ occasion: 'travel', gender: '女', height: 165, styles: ['简约'], hours: 2 });
 location.href = bookingUrl('magazine', person.id);
 ```
@@ -16,8 +16,11 @@ location.href = bookingUrl('magazine', person.id);
 同一标签页跳转。普通链接也可把 bookingUrl 的结果赋给 href，点击时保存。未选人时省略第二个参数，返回本页锚点。
 选项按 `service-content.mjs` 传。occasion 用 id，gender、age、budget 用原选项，styles（最多 3 项）、goals 用字符串数组。
 height 为 120–220 cm 整数，weight 为 30–200 kg（最多一位小数），note 最多 500 字，不能写联系方式。
-hours 为 1–8 整数，services 是服务 id 数组。只传时长时优先配同档服务，方案只存于 plan-choice.mjs。
-saveHandoff 返回存储是否成功。仅用 sessionStorage，坏值丢弃，预约页改过或清空的格子优先，付款成功和重置后清除。
+hours 为 1–8 整数，services 是服务 id 数组。只传时长时优先配同档服务，当前方案由 plan-choice.mjs 管理。
+saveHandoff 返回存储是否成功。仅用 sessionStorage，坏值丢弃。每项记住风格页上次传来的值，时长和服务合算一项。
+未传的项不动。重复传原值时保留预约页的修改或主动清空，传新值时用新值并取消该项的修改标记。
+“清除带入内容”只清还没改过的带入项，手填的刷新后仍保留。付款成功或重置后清除资料，重置也清所选方案。
+引用 handoff.mjs、skins.mjs 和 skin.css 时版本号跟随共用入口的 app.mjs，同一模块只用一种地址。
 日期、开始时间、商场及成年确认由客户在预约页选择。网址不放个人资料。
 
 ## 皮肤范围
