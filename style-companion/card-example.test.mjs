@@ -67,7 +67,29 @@ test('the reason uses the goals and the avoid box only when the look answers the
   ]) assert.equal(why(id, patch), why(id), id + JSON.stringify(patch));
 });
 
-test('no note ever changes the example text', () => {
+test('the warm travel choice selects matching summer photos, reasons and wearing tips for both genders', () => {
+  for (const [gender, suffix, item, tip] of [['女', 'f', '阔腿裤', '裤脚'], ['男', 'm', '短裤', '坐下']]) {
+    const b = brief({ gender, occasion: 'travel', note: '热天旅行。要走一整天' });
+    const sheet = exampleSheet(b);
+    const plan = exampleImagePlan(b, sheet.look);
+    const photo = matchingPhoto(b, sheet.look);
+    assert.equal(photo.id, 'travel-' + suffix + '-warm');
+    assert.ok(photo.title.includes(item) && plan.cut.includes(item));
+    assert.ok(sheet.summary.includes('短袖') && sheet.detail.includes(tip));
+    assert.ok(sheet.extras.split('、').every(name => photo.items.includes(name)));
+    validateSheet(sheet, b, true);
+    validateImagePlan(plan, { hours: 3, brief: b, sheet });
+    const html = renderSheet({ hours: 3, brief: b, sheet, imagePlan: plan, endedAt: 1 }, 'customer');
+    assert.ok(html.includes(photo.src) && html.includes(sheet.summary) && html.includes(sheet.detail));
+    assert.doesNotMatch(html, /羽绒|雪地靴|保暖|针织帽/);
+    for (const note of ['', '冷天旅行。', '上次是热天旅行。']) {
+      const cold = { ...b, note };
+      assert.equal(matchingPhoto(cold, exampleSheet(cold).look).id, 'travel-' + suffix);
+    }
+  }
+});
+
+test('free-form notes do not change the example text', () => {
   const notes = [
     '要走一整天', '周五要见客户', '不想穿高跟鞋', '不介意穿高跟鞋', '那边很冷', '想正式一点', '想每天不重样', '回老家见长辈',
     '走两步路就到', '见客户是上周的事', '明天要见新客户，这是室友的原话，我在家休息', '要见新客户，纯属转述',

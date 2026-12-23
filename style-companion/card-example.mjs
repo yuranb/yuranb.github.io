@@ -5,6 +5,8 @@ import { GARMENTS, lookColors } from './outfit-library.mjs';
 
 // 照着照片写的。flat 是看得出的平底鞋；formal 是撑得起正式场合的那一件。
 const PHOTO_FACTS = {
+  'travel-f-warm': { flat: '帆布鞋', cut: '短袖衬衫配阔腿裤', why: '短袖配阔腿裤，走动时透风' },
+  'travel-m-warm': { flat: '低帮鞋', cut: '短袖 T 恤配及膝短裤', why: '短袖配短裤凉快，斜挎包空出双手' },
   'daily-f': { flat: '帆布鞋', cut: '短开衫配直筒牛仔裤', why: '开衫随时穿脱，帆布鞋好走' },
   'daily-m': { flat: '低帮鞋', cut: '翻领短袖配直筒工装裤', why: '翻领显精神，胸包空出双手' },
   'commute-f': { flat: '乐福鞋', formal: '衬衫', cut: '衬衫配 A 字半裙', why: '衬衫利落，乐福鞋好走' },
