@@ -42,6 +42,13 @@ test('预约页改过的，首页没再动就留着', () => {
   assert.equal(readHandoff().data.height, 172);
 });
 
+test('回首页改成新值，就用新的', () => {
+  fresh(); carry(travel, { id: 'focus', hours: 1 }, new Set([...all, 'plan'])); rememberEdit('height', 172); rememberEdit('plan');
+  carry({ ...travel, height: 175 }, { id: 'image', hours: 3 }, new Set(['height', 'plan']));
+  assert.equal(readHandoff().data.height, 175);
+  assert.equal(planChoice.get().plan, 'image');
+});
+
 test('客户自己写的补充说明不会被冷热那句盖掉', () => {
   fresh(); carry(travel, null, all); rememberEdit('note', '膝盖不好，少走路');
   carry({ ...travel, climate: '不冷' }, null, new Set(['climate']));
@@ -65,6 +72,13 @@ test('约谁就直达谁，没有回丝绸版首页的路', () => {
   assert.deepEqual(html.match(/href="\.\.\/\.\.\/[^"]*"/g).filter(link => /index\.html/.test(link)), ['href="../../index.html?style=magazine#orders"']);
   assert.doesNotMatch(html + js, /#home|styles\/index|返回风格总览/);
   assert.match(html, /<section[^>]*id="who"/);
+});
+
+test('共用模块只用一种地址，版本号跟共用入口一致', () => {
+  const version = read('../../index.html').match(/app\.mjs\?v=(\d+)/)[1];
+  for (const file of ['magazine.mjs', 'carry.mjs']) {
+    assert.deepEqual(read(file).match(/handoff\.mjs[^']*/g).filter(path => path !== 'handoff.mjs?v=' + version && !path.startsWith('handoff.mjs ')), [], file);
+  }
 });
 
 // 字体只裁了用到的字，漏一个就会露出系统宋体。

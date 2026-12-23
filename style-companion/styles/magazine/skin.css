@@ -197,8 +197,10 @@ html[data-skin="magazine"] {
 [data-skin="magazine"] .form-grid .booking-submit { min-height: 62px; font-size: 18px; letter-spacing: 0; background: var(--ox); border-color: var(--ox); }
 [data-skin="magazine"] .form-grid .booking-submit:hover { background: var(--rule); border-color: var(--rule); }
 /* 没填齐时只画框，写着缺什么；填齐了整块变酒红 */
-[data-skin="magazine"] #booking:invalid .booking-submit { background: transparent; color: var(--ox); }
-[data-skin="magazine"] #booking:invalid .booking-submit:hover { color: #fff; background: var(--ox); border-color: var(--ox); }
+/* 还缺东西时按钮是空心的，点了带去缺的那格。和基础样式一样看 type，写法对齐才盖得住 */
+html[data-skin="magazine"] #booking button#pay[type="button"],
+html[data-skin="magazine"] #sticky-booking-bar #sticky-pay[data-step="pay"][type="button"] { background: transparent; color: var(--ox); box-shadow: none; }
+html[data-skin="magazine"] #booking button#pay[type="button"]:hover { background: var(--ox); color: #fff; }
 
 /* ---------- 预约单：一张印好的页，四角留着裁切线 ---------- */
 [data-skin="magazine"] .invitation-card { position: relative; max-width: 860px; margin: 22px auto 40px; border: 0; border-radius: 0; background: var(--bg-surface); }
@@ -321,7 +323,6 @@ html[data-skin="magazine"] {
   [data-skin="magazine"] .sticky-booking-info strong { font: 400 30px/1.05 var(--font-num); letter-spacing: -.02em; }
   [data-skin="magazine"] .sticky-booking-info small { font-size: 13px; line-height: 1.45; }
   [data-skin="magazine"] .sticky-booking-btn { min-height: 54px; padding: 10px 20px; font-size: 16px; background: var(--ox); border-color: var(--ox); }
-  [data-skin="magazine"] body:has(#booking:invalid) .sticky-booking-btn { background: transparent; color: var(--ox); }
 }
 @media (max-width: 600px) {
   [data-skin="magazine"] .demo { font-size: 12px; padding-inline: 8px; }
