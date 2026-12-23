@@ -136,7 +136,9 @@ test('极简版：约人直达预约页，选人留在本页，没有路回丝�
   assert.deepEqual([...html.matchAll(/href="([^"]*index\.html[^"]*)"/g)].map(match => match[1]), ['./index.html', '../../index.html?style=minimal#orders']);
   assert.doesNotMatch(html + app, /返回风格总览|#home/);
   assert.match(app, /bookingUrl\('minimal', person\.id\)[^\n]*onclick: carry/);
-  assert.match(app, /from '\.\.\/\.\.\/handoff\.mjs\?v=5'/);
+  // 同一个模块只能有一种地址，版本号跟共用页走
+  const shared = read('../../detail.mjs').match(/handoff\.mjs(\?v=\d+)?/)[0];
+  assert.ok(app.includes("from '../../" + shared + "'"), shared);
 });
 
 test('极简版：皮肤只管自己这一版，不往外请求，引用的文件都在', () => {

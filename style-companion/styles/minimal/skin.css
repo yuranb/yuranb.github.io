@@ -188,7 +188,7 @@ html[data-skin="minimal"] #booking > .booking-disclaimer { padding-top: 16px; pa
 /* 还差东西时是空心框，写着差什么；齐了就填满。 */
 /* 带上标签名，压过上面那条统一的奶白字。 */
 html[data-skin="minimal"] #booking > button#pay { justify-self: stretch; margin: 0; padding: 20px; border: 0 solid var(--red); border-width: 0 var(--pad); min-height: 76px; font: 800 24px/1.2 var(--big); letter-spacing: 0; transform: none; background: var(--cream); color: var(--red); }
-html[data-skin="minimal"] #booking:has(:invalid) > button#pay, html[data-skin="minimal"] #booking:not(:has([name="services"]:checked)) > button#pay { background: var(--red); color: var(--cream); box-shadow: inset 0 0 0 3px var(--cream); }
+html[data-skin="minimal"] #booking > button#pay[type="button"] { background: var(--red); color: var(--cream); box-shadow: inset 0 0 0 3px var(--cream); }
 html[data-skin="minimal"] #booking > #pay:focus-visible { outline: 3px solid var(--cream); outline-offset: -10px; }
 html[data-skin="minimal"] #booking > #pay + small { padding-top: 12px; padding-bottom: 46px; }
 
@@ -197,6 +197,7 @@ html[data-skin="minimal"] .sticky-booking-bar { padding-inline: var(--pad); bord
 html[data-skin="minimal"] .sticky-booking-info strong { color: #fff; white-space: nowrap; font: 800 clamp(19px, 5.2vw, 23px)/1.2 var(--big); letter-spacing: -.03em; }
 html[data-skin="minimal"] .sticky-booking-info small { margin-top: 3px; color: #fff; font-size: 13px; line-height: 1.45; }
 html[data-skin="minimal"] .sticky-booking-btn { min-height: 58px; padding: 10px 14px; border: 0; background: var(--yellow); color: var(--black); font-size: 17px; }
+html[data-skin="minimal"] #sticky-booking-bar #sticky-pay[data-step="pay"][type="button"] { background: var(--black); color: var(--yellow); box-shadow: inset 0 0 0 3px var(--yellow); }
 html[data-skin="minimal"] .sticky-booking-btn:hover { background: var(--yellow); color: var(--black); }
 
 /* ---------- 预约单：一整块绿 ---------- */
