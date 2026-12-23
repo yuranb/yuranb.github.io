@@ -14,7 +14,8 @@ const TIMEOUT_COPY = {
   '待确认': '结束满 ' + CONFIRM_HOURS + ' 小时没确认，自动完成。',
 };
 // 邀约函和订单页写同样的规则，跟着订单状态走。
-export const orderRule = status => (TIMEOUT_COPY[status] || '') + REFUND_COPY + '。';
+export const orderRule = status => status === '已完成' ? '有问题可以在订单里投诉（演示）。'
+  : (TIMEOUT_COPY[status] || '') + REFUND_COPY + '。';
 export const RESOLVED = ['投诉已裁决·全额退款', '投诉已裁决·部分退款', '投诉已裁决·不退款'];
 export const REPORT_REASONS = ['未按约提供服务', '不当言行', '要求私下交易', '其他服务问题'];
 

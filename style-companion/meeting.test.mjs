@@ -81,6 +81,16 @@ test('the invitation and both order pages spell out the timeout that will really
   assert.equal(expireOrders([placed], 2 * hour)[0].refund, placed.money.paid);
 });
 
+test('a finished order points to complaints instead of cancelling, and the complaint form is there', () => {
+  const done = { ...booking(), status: '已完成', checkedInAt: 1, endedAt: 2, completedAt: 3 };
+  for (const html of views(done)) {
+    assert.match(html, /有问题可以在订单里投诉（演示）。/);
+    assert.doesNotMatch(html, /签到前取消|签到后只能/);
+  }
+  for (const html of views(done).slice(1)) assert.match(html, /class="complaint/);
+  for (const html of views({ ...done, status: '服务中', endedAt: null, completedAt: null })) assert.match(html, /签到前取消，全额退款/);
+});
+
 test('an order without a meeting point still works and both sides see the same place', () => {
   const order = booking();
   assert.equal(Object.hasOwn(order, 'meet'), false);
