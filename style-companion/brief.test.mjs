@@ -345,7 +345,7 @@ test('selecting each plan updates hours and services, then recalculates the curr
     const config = { hourlyCents: 21000, stylistCents: 5000 };
     assert.equal(bookingTotal(hours.value, plan.services, config).amount, '合计 ¥' + plan.hours * 210 + '.00');
     assert.equal(bookingTotal(hours.value, plan.services, config).durationLabel, plan.title + ' · ' + plan.hours + ' 小时');
-    assert.equal(bookingTotal(5, plan.services, config).durationLabel, '自定义 · 5 小时');
+    assert.equal(bookingTotal(5, plan.services, config).durationLabel, '自选服务 · 5 小时');
   }
   assert.equal(changes, PLANS.length);
   form.dataset.extras = 'hair';

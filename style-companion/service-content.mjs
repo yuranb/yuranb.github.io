@@ -29,15 +29,15 @@ export const SERVICE_STEPS = [
   { title: '带走一张形象卡片', text: '你选的几项都写在一张形象卡片上。' },
 ];
 
-// core 是这一档的核心服务，少一项就不再叫这个名字，改叫“自定义”。
+// core 是这一档的核心服务，少一项就不再叫这个名字，改叫“自选服务”。
 // 只建议时长，价格一律用现有的 price(hours, config) 计算，不在这里写金额。
 export const PLANS = [
   { id: 'focus', hours: 1, title: '只挑一两件', text: '比如挑一件外套，或者一条裙子。想配鞋和包，预约时勾上。', services: ['outfit'], core: ['outfit'] },
-  { id: 'full', hours: 2, title: '从头到脚搭一套', text: '围绕一个场合，把发型建议、衣服、鞋、包和配饰配齐。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['hair', 'outfit', 'shoes'] },
+  { id: 'full', hours: 2, title: '从头到脚搭一套', text: '默认有发型建议、衣服、鞋包和配饰，下面可以改。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['hair', 'outfit', 'shoes'] },
   { id: 'image', hours: 3, title: '全面形象分析', text: '给你颜色和版型建议，再搭两套衣服。', services: ['analysis', 'hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['analysis', 'outfit'] },
 ];
 const hasCore = (plan, services) => plan.core.every(id => services.includes(id));
-// 方案由时长和服务推出来：核心服务不齐，或时长不在三档里，都算自定义。
+// 方案由时长和服务推出来：核心服务不齐，或时长不在三档里，都算自选服务。
 export function planFor(hours, services = []) {
   return PLANS.find(plan => plan.hours === hours && hasCore(plan, services));
 }
@@ -46,7 +46,7 @@ export function givesTwoLooks(hours, services = []) {
   const plan = PLANS.find(entry => entry.id === 'image');
   return hours >= plan.hours && hasCore(plan, services);
 }
-export const planTitle = (hours, services) => planFor(hours, services)?.title || '自定义';
+export const planTitle = (hours, services) => planFor(hours, services)?.title || '自选服务';
 export const PLAN_NOTE = '按小时收费，衣服另付，买不买都由你。能试几套看当天。';
 
 export const GENDERS = ['女', '男', '其他'];
@@ -57,7 +57,7 @@ export const GOODS_BUDGETS = ['300 元以内', '300–800 元', '800–1500 元'
 
 export const PROFILE_COPY = {
   title: '说说你的情况',
-  lead: '带 * 的必填，别的可以空着。',
+  lead: '这一段只有场合和想做什么必填，别的可以空着。',
   privacy: '身高、体重、年龄段和性别，接单后搭配师才看得到，取消或拒单后就不再显示。演示资料只存在你的浏览器里，别填姓名、联系方式或住址。',
   more: '再多说一点（选填）',
   moreReason: '尺码更准，见面也省时间',
