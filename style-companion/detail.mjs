@@ -1,5 +1,6 @@
 import { CONFIG } from './config.mjs';
-import { book, price, slotAvailable, REFUND_COPY } from './rules.mjs';
+import { bindBookingValidation } from './booking-validation.mjs';
+import { book, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, rating, checkedText, handleForm, liveModeration } from './ui.mjs';
 
 export function detail(ctx, id) {
@@ -8,7 +9,7 @@ export function detail(ctx, id) {
     $('#main').innerHTML = '<p class="empty">该搭配师当前不可预约。</p>';
     return;
   }
-  const date = dateString(ctx.now());
+  const date = firstBookableDate(person, ctx.state.orders, ctx.now());
   const reviews = ctx.state.orders.filter(order => order.stylistId === id && order.reviews.customer);
   $('#main').innerHTML = [
     '<a href="#home">← 所有搭配师</a><div class="section-head"><div>',
@@ -45,12 +46,12 @@ export function detail(ctx, id) {
     const hours = Number(form.elements.hours.value);
     const selectedDate = form.elements.date.value;
     for (const entry of start.options) {
-      entry.disabled = !slotAvailable(person, ctx.state.orders, selectedDate, Number(entry.value), hours);
+      entry.disabled = !slotAvailable(person, ctx.state.orders, selectedDate, Number(entry.value), hours, ctx.now());
     }
     const valid = [...start.options].filter(entry => !entry.disabled);
     if (start.selectedOptions[0]?.disabled) start.value = valid[0]?.value || '';
     $('#slots').innerHTML = times.map(time => {
-      const available = slotAvailable(person, ctx.state.orders, selectedDate, time, hours);
+      const available = slotAvailable(person, ctx.state.orders, selectedDate, time, hours, ctx.now());
       return '<button type="button" class="quiet slot" data-slot="' + time + '"'
         + (available ? '' : ' disabled') + ' aria-pressed="' + (start.value === String(time)) + '">' + time + ':00</button>';
     }).join('');
@@ -70,7 +71,7 @@ export function detail(ctx, id) {
   refresh();
   form.onsubmit = event => {
     event.preventDefault();
-    handleForm(form, () => {
+    handleForm(form, async () => {
       const note = checkedText(form, 'note');
       const data = Object.fromEntries(new FormData(form));
       const order = book({
@@ -79,9 +80,10 @@ export function detail(ctx, id) {
       }, person, ctx.state.orders, ctx.state.config, dateString(ctx.now()), ctx.now());
       order.id = crypto.randomUUID();
       ctx.state.orders.unshift(order);
-      ctx.save();
+      await ctx.save();
       ctx.go('orders');
       ctx.notify('模拟支付成功，等待搭配师接单。');
     }, 'start');
   };
+  bindBookingValidation(form, ctx, person);
 }

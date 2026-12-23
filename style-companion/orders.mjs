@@ -1,5 +1,5 @@
-import { transition, review, complain, adjudicate, parseYuan, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
-import { $, esc, yuan, option, options, checkedText, handleForm, liveModeration } from './ui.mjs';
+import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, REFUND_COPY, REPORT_REASONS, recognized } from './rules.mjs';
+import { $, esc, yuan, option, options, checkedText, handleForm, liveModeration, liveValidation } from './ui.mjs';
 
 const customerActions = {
   '待接单': [['cancel', '取消并退款']],
@@ -90,12 +90,12 @@ export function bindOrders(ctx) {
   document.querySelectorAll('[data-order]').forEach(element => {
     const index = () => ctx.state.orders.findIndex(order => order.id === element.dataset.order);
     element.querySelectorAll('[data-action]').forEach(button => {
-      button.onclick = () => ctx.run(() => {
+      button.onclick = () => ctx.run(async () => {
         const position = index();
         const person = ctx.state.stylists.find(entry => entry.id === ctx.state.orders[position].stylistId);
         if (ctx.role === 'stylist' && person.status !== 'approved') throw new Error('账号待审核或已暂停。');
         ctx.state.orders[position] = transition(ctx.state.orders[position], button.dataset.action, ctx.role, ctx.now());
-        ctx.save();
+        await ctx.save();
         ctx.render();
         ctx.notify('订单状态已更新。');
       });
@@ -105,11 +105,11 @@ export function bindOrders(ctx) {
       liveModeration(reviewForm, ['text']);
       reviewForm.onsubmit = event => {
         event.preventDefault();
-        handleForm(reviewForm, () => {
+        handleForm(reviewForm, async () => {
           const text = checkedText(reviewForm, 'text');
           const position = index();
           ctx.state.orders[position] = review(ctx.state.orders[position], ctx.role, text, Number(reviewForm.elements.stars.value));
-          ctx.save();
+          await ctx.save();
           ctx.render();
           ctx.notify('评价已保存。');
         }, 'text');
@@ -120,11 +120,11 @@ export function bindOrders(ctx) {
       liveModeration(complaintForm, ['reason']);
       complaintForm.onsubmit = event => {
         event.preventDefault();
-        handleForm(complaintForm, () => {
+        handleForm(complaintForm, async () => {
           const reason = checkedText(complaintForm, 'reason');
           const position = index();
           ctx.state.orders[position] = complain(ctx.state.orders[position], ctx.role, complaintForm.elements.category.value, reason, ctx.now());
-          ctx.save();
+          await ctx.save();
           ctx.render();
           ctx.notify('订单已进入投诉处理中，可切换管理员裁决。');
         }, 'reason');
@@ -136,14 +136,24 @@ export function bindOrders(ctx) {
     const decisionForm = element.querySelector('.decision');
     if (decisionForm) {
       liveModeration(decisionForm, ['reason']);
+      liveValidation(decisionForm, 'amount', () => {
+        if (decisionForm.elements.kind.value === 'partial') {
+          validatePartialRefund(ctx.state.orders[index()].money.paid, parseYuan(decisionForm.elements.amount.value));
+        }
+      });
       decisionForm.elements.kind.onchange = () => {
         const partial = decisionForm.elements.kind.value === 'partial';
         decisionForm.elements.amount.disabled = !partial;
         decisionForm.elements.amount.required = partial;
+        if (!partial) {
+          decisionForm.elements.amount.removeAttribute('aria-invalid');
+          const error = document.getElementById(decisionForm.id + '-amount-error');
+          if (error) error.textContent = '';
+        }
       };
       decisionForm.onsubmit = event => {
         event.preventDefault();
-        handleForm(decisionForm, () => {
+        handleForm(decisionForm, async () => {
           const reason = checkedText(decisionForm, 'reason');
           const kind = decisionForm.elements.kind.value;
           let amount = 0;
@@ -157,19 +167,19 @@ export function bindOrders(ctx) {
           }
           const position = index();
           ctx.state.orders[position] = adjudicate(ctx.state.orders[position], kind, amount, reason, ctx.role, ctx.now());
-          ctx.save();
+          await ctx.save();
           ctx.render();
           ctx.notify('裁决已保存，收入按裁决结果更新。');
         }, 'reason');
       };
       decisionForm.querySelector('[data-suspend-order]').onclick = () => {
-        handleForm(decisionForm, () => {
+        handleForm(decisionForm, async () => {
           const reason = checkedText(decisionForm, 'reason');
           if (!reason) throw new Error('暂停账号必须填写理由。');
           const person = ctx.state.stylists.find(entry => entry.id === ctx.state.orders[index()].stylistId);
           person.status = 'suspended';
           person.suspensionReason = reason;
-          ctx.save();
+          await ctx.save();
           ctx.render();
           ctx.notify('搭配师账号已暂停，投诉仍可继续裁决。');
         }, 'reason');

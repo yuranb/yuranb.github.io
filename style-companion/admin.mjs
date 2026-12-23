@@ -1,5 +1,5 @@
 import { price, parseYuan, recognized, HOUR } from './rules.mjs';
-import { $, esc, yuan, decimal, checkedText, handleForm, liveModeration } from './ui.mjs';
+import { $, esc, yuan, decimal, checkedText, handleForm, liveModeration, liveValidation, clearErrors } from './ui.mjs';
 import { orderCard, bindOrders } from './orders.mjs';
 
 export function admin(ctx) {
@@ -11,7 +11,7 @@ export function admin(ctx) {
     '<span>平台收入<b>' + yuan(income) + '</b></span>',
     '<span>投诉处理中<b>' + ctx.state.orders.filter(order => order.status === '投诉处理中').length + '</b></span></div>',
     '<p class="subtle">只统计已完成及已裁决订单的最终平台所得；投诉处理中暂不计入。</p></section>',
-    '<section class="panel"><h2>快进演示时间</h2><p>已快进 ' + ctx.state.clockOffset / HOUR + ' 小时。当前演示时间：' + esc(new Date(ctx.now()).toLocaleString('zh-CN')) + '</p>',
+    '<section class="panel"><h2>快进演示时间</h2><p>已快进 ' + ctx.state.clockOffset / HOUR + ' 小时。当前广州时间：' + esc(new Date(ctx.now()).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })) + '</p>',
     '<p>待接单满 2 小时自动取消并全额退款；待确认满 24 小时自动完成。投诉中的订单不变。</p>',
     '<div class="actions"><button data-fast="2">+2 小时</button><button data-fast="24">+24 小时</button></div></section>',
     '<section class="panel"><h2>价格与分成</h2><form id="pricing" class="form-grid">',
@@ -34,10 +34,25 @@ export function admin(ctx) {
     '</div><h2>全部订单与投诉裁决</h2>',
     ctx.state.orders.length ? ctx.state.orders.map(order => orderCard(ctx, order)).join('') : '<p class="empty">暂无订单或投诉。</p>',
   ].join('');
+  for (const name of ['hourly', 'stylist']) {
+    liveValidation($('#pricing'), name, () => {
+      const config = {};
+      for (const [field, key] of [['hourly', 'hourlyCents'], ['stylist', 'stylistCents']]) {
+        try {
+          config[key] = parseYuan($('#pricing').elements[field].value);
+        } catch (error) {
+          error.field = field;
+          throw error;
+        }
+      }
+      price(1, config);
+      clearErrors($('#pricing'));
+    });
+  }
   $('#pricing').onsubmit = event => {
     event.preventDefault();
     const form = event.target;
-    handleForm(form, () => {
+    handleForm(form, async () => {
       const config = {};
       for (const [field, key] of [['hourly', 'hourlyCents'], ['stylist', 'stylistCents']]) {
         try {
@@ -49,44 +64,44 @@ export function admin(ctx) {
       }
       price(1, config);
       ctx.state.config = config;
-      ctx.save();
+      await ctx.save();
       admin(ctx);
       ctx.notify('价格已保存，仅新订单使用新价格。');
     }, 'stylist');
   };
   document.querySelectorAll('[data-fast]').forEach(button => {
-    button.onclick = () => ctx.run(() => {
+    button.onclick = () => ctx.run(async () => {
       ctx.state.clockOffset += Number(button.dataset.fast) * HOUR;
       if (ctx.state.clockOffset > 365 * 24 * HOUR) {
         ctx.state.clockOffset -= Number(button.dataset.fast) * HOUR;
         throw new Error('演示最多快进一年，请重置数据后继续。');
       }
-      ctx.save();
+      await ctx.save();
       ctx.render();
       ctx.notify('演示时间已快进，超时订单已更新。');
     });
   });
   document.querySelectorAll('[data-approve]').forEach(button => {
-    button.onclick = () => {
+    button.onclick = () => ctx.run(async () => {
       const person = ctx.state.stylists.find(entry => entry.id === button.dataset.approve);
       person.status = 'approved';
       person.suspensionReason = '';
-      ctx.save();
+      await ctx.save();
       admin(ctx);
       ctx.notify('演示入驻状态已更新；实名及学生认证仍未核验。');
-    };
+    });
   });
   document.querySelectorAll('.suspend').forEach(form => {
     liveModeration(form, ['reason']);
     form.onsubmit = event => {
       event.preventDefault();
-      handleForm(form, () => {
+      handleForm(form, async () => {
         const reason = checkedText(form, 'reason');
         if (!reason) throw new Error('暂停账号必须填写理由。');
         const person = ctx.state.stylists.find(entry => entry.id === form.dataset.person);
         person.status = 'suspended';
         person.suspensionReason = reason;
-        ctx.save();
+        await ctx.save();
         admin(ctx);
         ctx.notify('账号已暂停。');
       }, 'reason');

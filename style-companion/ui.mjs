@@ -1,4 +1,5 @@
 import { moderate } from './rules.mjs';
+import { shanghaiDate } from './time.mjs';
 
 export const $ = selector => document.querySelector(selector);
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -14,8 +15,7 @@ export const boundary = '只在商场公共区域陪逛和给搭配建议，不�
 export const mallDisclaimer = '商场仅作见面地点示例，与平台没有合作关系。';
 
 export function dateString(now) {
-  const date = new Date(now);
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  return shanghaiDate(now);
 }
 
 export function notify(message) {
@@ -50,7 +50,10 @@ export function fieldError(form, name, message) {
 
 export function checkedText(form, name) {
   try {
-    return moderate(form.elements.namedItem(name).value);
+    const input = form.elements.namedItem(name);
+    const value = moderate(input.value);
+    if (input.required && !value) throw new Error('请填写' + ({ note: '需求说明', text: '评价', reason: '理由或问题说明' }[name] || '此项内容') + '。');
+    return value;
   } catch (error) {
     error.field = name;
     throw error;
@@ -62,7 +65,7 @@ export function liveModeration(form, names) {
     const input = event.target;
     if (!names.includes(input.name)) return;
     try {
-      moderate(input.value);
+      checkedText(form, input.name);
       input.removeAttribute('aria-invalid');
       const error = document.getElementById(form.id + '-' + input.name + '-error');
       if (error) error.textContent = '';
@@ -72,12 +75,28 @@ export function liveModeration(form, names) {
   });
 }
 
-export function handleForm(form, callback, fallback) {
+export function liveValidation(form, name, validate) {
+  const input = form.elements.namedItem(name);
+  const check = () => {
+    try {
+      validate();
+      input.removeAttribute('aria-invalid');
+      const error = document.getElementById(form.id + '-' + name + '-error');
+      if (error) error.textContent = '';
+    } catch (error) {
+      fieldError(form, error.field || name, error.message);
+    }
+  };
+  input.addEventListener('input', check);
+  input.addEventListener('change', check);
+}
+
+export async function handleForm(form, callback, fallback) {
   clearErrors(form);
   try {
-    callback();
+    await callback();
   } catch (error) {
-    fieldError(form, error.field || fallback, error.message);
+    fieldError(document.getElementById(form.id) || form, error.field || fallback, error.message);
   }
 }
 

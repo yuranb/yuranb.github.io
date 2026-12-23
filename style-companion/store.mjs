@@ -20,7 +20,7 @@ const isTime = value => Number.isSafeInteger(value) && value >= 0;
 const nullableTime = value => value === null || isTime(value);
 const statuses = ['待接单', '已接单', '服务中', '待确认', '已完成', '已拒单', '已取消', '投诉处理中', ...RESOLVED];
 
-export function validState(state) {
+export function validState(state, now = Number.MAX_SAFE_INTEGER) {
   try {
     if (!state || state.version !== VERSION || !isTime(state.clockOffset) || state.clockOffset > 365 * 24 * 3600000) return false;
     price(1, state.config);
@@ -45,6 +45,7 @@ export function validState(state) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(order.date) || !Number.isInteger(order.start) || !Number.isInteger(order.hours)) return false;
       if (order.hours < 1 || order.hours > 8 || order.start < 10 || order.start + order.hours > 21) return false;
       if (!isTime(order.createdAt) || ![order.checkedInAt, order.endedAt, order.completedAt].every(nullableTime)) return false;
+      if (!validTimeline(order, now + state.clockOffset)) return false;
       if (!order.money || !['paid', 'stylist', 'platform'].every(key => Number.isSafeInteger(order.money[key]) && order.money[key] >= 0)) return false;
       if (!order.money.paid || order.money.paid !== order.money.stylist + order.money.platform) return false;
       const expected = allocation(order.money, order.refund);
@@ -63,11 +64,43 @@ export function validState(state) {
   }
 }
 
-export function loadState(raw) {
+function validTimeline(order, now) {
+  const { createdAt, checkedInAt, endedAt, completedAt, status } = order;
+  const stamps = [createdAt, checkedInAt, endedAt, completedAt].filter(value => value !== null);
+  if (stamps.some(value => value < createdAt || value > now)) return false;
+  if (endedAt !== null && (checkedInAt === null || endedAt < checkedInAt)) return false;
+  if (completedAt !== null && (endedAt === null || completedAt < endedAt)) return false;
+  if (['待接单', '已接单', '已拒单', '已取消'].includes(status)
+    && [checkedInAt, endedAt, completedAt].some(value => value !== null)) return false;
+  if (status === '服务中' && (checkedInAt === null || endedAt !== null || completedAt !== null)) return false;
+  if (status === '待确认' && (checkedInAt === null || endedAt === null || completedAt !== null)) return false;
+  if (status === '已完成' && [checkedInAt, endedAt, completedAt].some(value => value === null)) return false;
+  if (!Array.isArray(order.complaints) || order.complaints.some(entry => !entry || !isTime(entry.at)
+    || entry.at < Math.max(...stamps) || entry.at > now)) return false;
+  if ((status === '投诉处理中' || RESOLVED.includes(status)) && !order.complaints.length) return false;
+  if (status === '投诉处理中' && order.adjudication !== null) return false;
+  if (RESOLVED.includes(status)) {
+    const decision = order.adjudication;
+    if (!decision || !['full', 'partial', 'none'].includes(decision.kind)
+      || decision.at < Math.max(...stamps, ...order.complaints.map(entry => entry.at)) || decision.at > now) return false;
+    if (status !== RESOLVED[{ full: 0, partial: 1, none: 2 }[decision.kind]]) return false;
+    if (decision.kind === 'full' && order.refund !== order.money?.paid) return false;
+    if (decision.kind === 'none' && order.refund !== 0) return false;
+    if (decision.kind === 'partial' && !(order.refund > 0 && order.refund < order.money?.paid)) return false;
+  } else if (order.adjudication !== null) return false;
+  return true;
+}
+
+export function loadStateInfo(raw, now = Number.MAX_SAFE_INTEGER) {
+  if (raw === null) return { state: freshState(), recovered: false };
   try {
     const state = JSON.parse(raw);
-    return validState(state) ? state : freshState();
+    return validState(state, now) ? { state, recovered: false } : { state: freshState(), recovered: true };
   } catch {
-    return freshState();
+    return { state: freshState(), recovered: true };
   }
+}
+
+export function loadState(raw, now = Number.MAX_SAFE_INTEGER) {
+  return loadStateInfo(raw, now).state;
 }
