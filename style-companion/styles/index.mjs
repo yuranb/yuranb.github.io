@@ -2,12 +2,12 @@ export const SLUGS = Object.freeze([
   'magazine', 'lingnan', 'street', 'window3d',
   'journal', 'concierge', 'minimal', 'hkposter',
 ]);
-export const COMPLETE_SLUGS = Object.freeze(['magazine', 'window3d', 'minimal']);
+export const COMPLETE_SLUGS = Object.freeze(['window3d', 'magazine', 'minimal']);
 export const STORAGE_KEY = 'style-companion-style-favorites-v1';
 const ALLOWED = new Set(['silk', ...SLUGS]);
 export const SILK = Object.freeze({
-  slug: 'silk', number: 0, name: '丝绸版', tagline: '当前线上版，打开对照一下你熟悉的感觉。',
-  mood: '当前线上版', color: '#eae4da', ink: '#35352f', href: '../index.html',
+  slug: 'silk', number: 0, name: '丝绸版', tagline: '打开对照一下你熟悉的感觉。',
+  color: '#eae4da', ink: '#35352f', href: '../?style=silk',
 });
 
 export function safeColor(value, fallback = '#eeeee8') {
@@ -75,6 +75,7 @@ function element(doc, tag, className, text) {
 export function createCard(doc, style, favorites, onToggle) {
   const card = element(doc, 'article', 'style-card');
   card.dataset.slug = style.slug;
+  const status = style.slug === 'window3d' ? '正式版' : '备选';
   const complete = COMPLETE_SLUGS.includes(style.slug);
   if (complete) card.className += ' complete-card';
   const preview = element(doc, 'div', 'preview');
@@ -85,7 +86,7 @@ export function createCard(doc, style, favorites, onToggle) {
   const fallback = element(doc, 'div', 'preview-fallback');
   fallback.setAttribute('aria-hidden', 'true');
   fallback.append(element(doc, 'span', 'preview-fallback-name', style.name),
-    element(doc, 'span', 'preview-fallback-note', style.number === 0 ? '当前线上版' : '风格提案'));
+    element(doc, 'span', 'preview-fallback-note', status));
   preview.append(fallback);
   const image = element(doc, 'img');
   image.alt = '';
@@ -126,7 +127,8 @@ export function createCard(doc, style, favorites, onToggle) {
   updateFavorite();
   favorite.addEventListener('click', () => { onToggle(style.slug); updateFavorite(); });
   actions.append(open, favorite);
-  if (style.number !== 0) body.append(element(doc, 'p', 'card-status', complete ? '完整版' : '只做了首页'));
+  const scope = complete ? ' · 完整版' : style.number === 0 ? '' : ' · 只做了首页';
+  body.append(element(doc, 'p', 'card-status', status + scope));
   body.append(heading, element(doc, 'p', 'card-tagline', style.tagline), actions);
   card.append(preview, body);
   return card;
@@ -186,7 +188,8 @@ export async function init(doc = document, win = window) {
   });
   const loaded = await loadStyles(win.fetch.bind(win));
   styles = [...loaded, SILK];
-  doc.getElementById('style-grid').replaceChildren(...loaded.filter(style => COMPLETE_SLUGS.includes(style.slug)).map(style => createCard(doc, style, favorites, toggle)));
+  const featured = COMPLETE_SLUGS.map(slug => loaded.find(style => style.slug === slug)).filter(Boolean);
+  doc.getElementById('style-grid').replaceChildren(...featured.map(style => createCard(doc, style, favorites, toggle)));
   doc.getElementById('other-grid').replaceChildren(...loaded.filter(style => !COMPLETE_SLUGS.includes(style.slug)).map(style => createCard(doc, style, favorites, toggle)));
   const loadStatus = doc.getElementById('load-status');
   loadStatus.hidden = loaded.length > 0;

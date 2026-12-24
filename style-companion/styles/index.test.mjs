@@ -63,7 +63,7 @@ test('fixed order and stable numbers preserve the requested eight styles', () =>
   assert.deepEqual(SLUGS, ['magazine', 'lingnan', 'street', 'window3d', 'journal', 'concierge', 'minimal', 'hkposter']);
   assert.deepEqual(all.map(style => style.number), [1, 2, 3, 4, 5, 6, 7, 8]);
   assert.equal(SILK.number, 0);
-  assert.equal(SILK.href, '../index.html');
+  assert.equal(SILK.href, '../?style=silk');
 });
 
 test('accepts only full six-digit hex colors and keeps fallback text readable', () => {
@@ -262,7 +262,15 @@ test('港风画报的小海报图片都在主站素材库里', () => {
 test('complete journeys lead with stable numbers, actual captures and a local favicon', async () => {
   const env = environment();
   await init(env.doc, env.win);
+  assert.deepEqual([...COMPLETE_SLUGS], ['window3d', 'magazine', 'minimal']);
   assert.deepEqual(env.get('style-grid').children.map(card => card.dataset.slug), [...COMPLETE_SLUGS]);
+  for (const id of ['style-grid', 'other-grid', 'comparison-card']) {
+    for (const card of env.get(id).children) {
+      const status = find(card, node => node.className === 'card-status');
+      assert.ok(status.textContent.startsWith(card.dataset.slug === 'window3d' ? '正式版' : '备选'));
+    }
+  }
+  assert.ok(readFileSync(new URL('./index.html', import.meta.url), 'utf8').includes('href="' + SILK.href + '"'));
   assert.deepEqual(env.get('other-grid').children.map(card => card.dataset.slug), ['lingnan', 'street', 'journal', 'concierge', 'hkposter']);
   for (const card of env.get('style-grid').children) {
     const img = find(card, node => node.tagName === 'img');

@@ -11,6 +11,18 @@ import { bookingChanged, updateSlots } from './detail.mjs?v=5';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const key = 'style-companion-handoff';
 
+test('only a bare entry or #home replaces the history entry with the window home', () => {
+  const script = read('index.html').match(/<script id="default-entry">([\s\S]*?)<\/script>/)[1];
+  for (const search of ['', '?style=silk', '?style=other', '?lang=zh', ...SKINS.map(s => '?style=' + s.slug)]) {
+    for (const hash of ['', '#home', '#detail/s4', '#orders', '#discover', '#home/extra']) {
+      const calls = [];
+      runInNewContext(script, { location: { search, hash, replace: url => calls.push(url) } });
+      const direct = ['', '#home'].includes(search + hash);
+      assert.deepEqual(calls, direct ? ['./styles/window3d/'] : [], search + hash);
+    }
+  }
+});
+
 function start(search) {
   const head = read('index.html').split('</head>')[0];
   const root = {};
@@ -82,7 +94,7 @@ test('both entry points and every shared skin dependency use the same versioned 
 });
 
 test('missing, malformed and unexpected style names leave the original boot path untouched', () => {
-  for (const slug of ['', 'other', 'constructor', '__proto__', '../magazine', 'minimal/../']) {
+  for (const slug of ['', 'silk', 'other', 'constructor', '__proto__', '../magazine', 'minimal/../']) {
     assert.equal(getSkin(slug), undefined);
     const root = start(slug ? '?style=' + slug : '');
     assert.equal(root['data-skin'], undefined);
