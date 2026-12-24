@@ -1,6 +1,6 @@
 import {
   OCCASIONS, SERVICES, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS,
-  CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, IMAGE_FIELDS, SECOND_SUMMARY, givesTwoLooks,
+  CARD_FIELDS, CARD_DETAIL, CARD_LINE_MAX, CARD_DETAIL_MAX, IMAGE_FIELDS, SECOND_SUMMARY, givesTwoLooks,
 } from './service-content.mjs';
 import { pickPhoto, OUTFIT_PHOTOS, WARM_TRAVEL } from './outfit-photos.mjs';
 import { renderCard, renderOutfit } from './outfit-art.mjs';
@@ -224,9 +224,8 @@ export function exampleSheet(brief, photoId) {
   // 鞋包栏只放单品，裤脚、袖口等穿法留在展开的说明里。
   const sheet = { summary: whyForYou(brief, look, photo), extras: accessories(photo, look, CARD_LINE_MAX), detail: photo.lines.join('。') + '。', look };
   if (brief.services.includes('hair')) {
-    const sample = SAMPLE_CARDS.find(x => x.id === 'travel-f');
     // 不写“现在偏短”这类没见过面就不知道的话。
-    sheet.hairNow = photo.gender === 'm' ? '两侧和后颈修干净' : sample.card.hairNow.split('，')[0];
+    sheet.hairNow = photo.gender === 'm' ? '两侧和后颈修干净' : '先留到好打理的长度，再定发型';
   }
   return sheet;
 }

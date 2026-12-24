@@ -961,8 +961,11 @@ test('order guidance and paid labels follow the stage and the viewing role', () 
       const html = orderCard({ state, role }, order);
       assert.doesNotMatch(html, /签到前取消/);
       if (status === '待确认') {
-        assert.match(html, /结束满 24 小时没确认，自动完成（演示）。/);
-        if (role !== 'admin') assert.match(html, /结束满 24 小时没确认，自动完成（演示）。有问题可以在下面投诉。/);
+        assert.match(html, {
+          customer: /形象卡片已发给你，看完没问题点“确认逛完了”；满 24 小时未确认自动完成（演示），有疑问点下方投诉。/,
+          stylist: /卡片已发出，等客户确认；满 24 小时未确认自动完成（演示），有疑问点下方投诉。/,
+          admin: /结束满 24 小时没确认，自动完成（演示）。/,
+        }[role]);
       } else {
         assert.match(html, /已经签到，不能取消了。/);
         if (role !== 'admin') assert.match(html, /已经签到，不能取消了。有问题在这里投诉。/);

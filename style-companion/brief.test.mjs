@@ -96,7 +96,7 @@ test('every selected service imposes exactly the corresponding short card requir
     }
   }
   const order = start(booking({ brief: brief({ services: PLANS[2].services }) }));
-  assert.throws(() => transition(order, 'end', 'stylist', 3), /搭配图.*为什么适合你.*头发现在.*鞋包配饰/);
+  assert.throws(() => transition(order, 'end', 'stylist', 3), /搭配图.*为什么适合你.*这次头发怎么弄.*鞋包配饰/);
   assert.throws(() => validateSheet({ look: { top: ['tee', 'white'] } }, order.brief, true), /为什么适合你.*搭配图.*下装/);
   assert.equal(load({ ...order, sheet: base }).recovered, false);
   assert.equal(load({ ...finish(order), sheet: base }).recovered, false);

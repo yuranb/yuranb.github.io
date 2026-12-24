@@ -13,23 +13,23 @@ export const meetingPlace = order => [order.mall, order.meet].filter(Boolean).jo
 const lastRow = {
   stylist: {
     待接单: ['先接单', '接单后再去碰头。不方便接，就点“拒单并退款”，客户会收到全额退款。'],
-    已接单: ['没等到', '先别点“到场签到”。在订单里提交“举报 / 投诉（演示）”，由演示客服处理。别私下联系。'],
+    已接单: ['没等到', '先别点“到场签到”，在下方提交投诉（演示），别私下联系。'],
   },
   customer: {
-    待接单: ['没等到', '搭配师还没接单，先别出门。现在可以在订单里取消，全额退款。别私下联系。'],
-    已接单: ['没等到', '搭配师签到前，可以在订单里取消，全额退款。也可以提交“举报 / 投诉（演示）”，由演示客服处理。别私下联系。'],
+    待接单: ['先别出门', '等搭配师接单再去。接单前都能在订单里取消，全额退款；别私下联系。'],
+    已接单: ['没等到', '对方签到前可直接取消并全额退款，或在订单里投诉（演示）；别私下联系。'],
   },
 };
 
-// 只在见面之前给。返回 [标签, 内容] 三行；role 只影响怎么称呼对方和最后一行，因为两边能点的按钮不同。
-export function meetingPlan(order, name, role) {
+// 只在见面之前给。返回 [标签, 内容] 三行；role 只影响最后一行，因为两边能点的按钮不同。
+export function meetingPlan(order, role) {
   if (!waiting.includes(order.status)) return [];
   const where = order.meet
     ? order.mall + ' · ' + order.meet + '（' + MEETING_NOTE + '）'
     : order.mall + '。这单没写汇合点，先到' + MEETING_POINTS[0] + '（' + MEETING_NOTE + '）';
   return [
     ['在哪等', where],
-    ['怎么认人', '你和' + (role === 'stylist' ? '客户' : name) + '都报订单号前 4 位：' + orderCode(order).slice(0, 4) + '，对上再走。'],
+    ['怎么认人', '碰头时互相报单号前 4 位：' + orderCode(order).slice(0, 4) + '，对上再开始逛。'],
     lastRow[role][order.status],
   ];
 }

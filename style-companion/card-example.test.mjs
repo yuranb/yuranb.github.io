@@ -59,7 +59,7 @@ test('changing the look or one colour changes the conclusions with it', () => {
 test('the reason uses the goals and the avoid box only when the look answers them', () => {
   assert.match(why('daily-f', { avoid: '高跟鞋' }), /^不穿高跟.*平底的帆布鞋/);
   assert.equal(why('date-f', { avoid: ' 高跟鞋 ' }), '不穿高跟，选了平底鞋');
-  assert.match(why('commute-m', { goals: ['显高', '更正式'] }), /^想正式点，西装够正式/);
+  assert.match(why('commute-m', { goals: ['显高', '更正式'] }), /^想正式点，用西装撑起正式感/);
   // 没填过、这套对不上，或“不想要”里写的不只是这三个字，就只说场合和衣服。
   for (const [id, patch] of [
     ['daily-f', {}], ['commute-m', { avoid: '高跟鞋' }], ['date-f', { goals: ['更正式'] }],
@@ -162,7 +162,7 @@ test('the stylist is told when the customer sees the card, and declining looks a
   const show = (role, patch) => orderCard({ state: freshState(), role }, { ...order, ...patch });
   const desk = show('stylist');
   assert.match(desk, /暂存卡片<\/button>/);
-  assert.match(desk, /结束后，客户就能看到。<\/p><div class="actions"><button data-action="end">保存并结束<\/button>/);
+  assert.match(desk, /暂存仅自己可见，点“保存并结束”后发给客户。<\/p><div class="actions"><button data-action="end">保存并结束<\/button>/);
   assert.doesNotMatch(show('customer'), /暂存|保存并结束/);
   assert.match(show('stylist', { brief: undefined }), /data-action="end">结束服务</, '没有卡片的旧单不提保存');
   assert.match(show('stylist', { status: '待接单' }), /<button data-action="accept">接单<.*class="quiet reject" data-action="reject">/);

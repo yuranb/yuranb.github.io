@@ -2980,6 +2980,7 @@ html[data-skin] #sticky-booking-bar #sticky-pay[data-step="pay"][type="button"] 
 .meeting-plan dd {
   margin: 0;
   color: var(--ink-primary);
+  text-wrap: pretty;
 }
 
 .field-hint {

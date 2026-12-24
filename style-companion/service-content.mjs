@@ -97,13 +97,13 @@ export const CARD_LINE_MAX = 24;
 export const CARD_DETAIL_MAX = 300;
 export const CARD_FIELDS = [
   { id: 'summary', label: '为什么适合你', services: null, placeholder: '例如：要走一整天，选了平底鞋。' },
-  { id: 'hairNow', label: '头发现在', services: ['hair'], placeholder: '例如：太短先不动，两侧修干净。' },
+  { id: 'hairNow', label: '这次头发怎么弄', services: ['hair'], placeholder: '例如：太短先不动，两侧修干净。' },
   { id: 'hairNext', label: '留长以后', services: ['hair'], optional: true, placeholder: '例如：留到眉毛，再约一次设计。' },
   { id: 'extras', label: '鞋包配饰', services: ['shoes', 'bags', 'accessories'], placeholder: '例如：白色板鞋，深色斜挎包。' },
   { id: 'next', label: '下次先添', services: null, optional: true, placeholder: '例如：一件深蓝薄外套。' },
 ];
 // 选填，默认收起，客户想细看才展开。
-export const CARD_DETAIL = { id: 'detail', label: '想多了解一点', placeholder: '为什么这样搭、尺码提醒、哪些不用再买。' };
+export const CARD_DETAIL = { id: 'detail', label: '穿法细节和单品清单', placeholder: '为什么这样搭、尺码提醒、哪些不用再买。' };
 
 // 3 小时“全面形象分析”多出的内容，存在 order.imagePlan。
 // 旧版页面遇到 sheet 里不认识的字段会清空全部订单，所以不能并进 sheet。
@@ -111,7 +111,7 @@ export const IMAGE_FIELDS = [
   { id: 'colors', label: '适合的颜色', placeholder: '例如：雾蓝、米白，脸边少用灰。' },
   { id: 'cut', label: '适合的版型', placeholder: '例如：腰线提高，裤子选直筒。' },
 ];
-export const SECOND_SUMMARY = { id: 'secondSummary', label: '第二套为什么适合', placeholder: '不写就用照片的标题。' };
+export const SECOND_SUMMARY = { id: 'secondSummary', label: '第二套为什么适合', placeholder: '不写就显示这套名称，建议补一句理由。' };
 
 export const SAMPLE_CARDS = [
   {

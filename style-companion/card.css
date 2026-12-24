@@ -101,7 +101,8 @@ html[data-skin] {
 .outfit-card-lead small { color: var(--card-soft); font-size: clamp(12px, 3cqw, 14px); font-weight: 400; white-space: nowrap; }
 .outfit-card-lead + dl { margin-top: 1cqw; }
 .outfit-card dl > div { display: grid; grid-template-columns: 4.6em 1fr; gap: 0 .8em; font-size: clamp(13px, 3.5cqw, 16px); line-height: 1.55; }
-.outfit-card dt { color: var(--card-soft); font-weight: 400; }
+.outfit-card dt { color: var(--card-soft); font-weight: 400; text-wrap: balance; }
+.outfit-card-lead { text-wrap: pretty; }
 .outfit-card dd { min-width: 0; overflow-wrap: anywhere; }
 
 .outfit-card-more { margin: 0; padding: 0 5.4cqw; background: none; border: 0; border-top: 1px solid var(--card-rule); }

@@ -124,7 +124,7 @@ test('the picture says what the card says and leaves out private details and the
     }
     const all = texts(card).join('');
     assert.doesNotMatch(all, /163|52\.5|25–34|岁|order-77|下周入职|undefined|null/);
-    for (const text of [entry.sheet.summary, entry.sheet.extras, entry.sheet.hairNow, '为什么适合你', '头发现在', '鞋包配饰', ...hours === 3 ? [entry.imagePlan.colors, ...entry.imagePlan.cut.split('；'), entry.imagePlan.secondSummary] : []]) {
+    for (const text of [entry.sheet.summary, entry.sheet.extras, entry.sheet.hairNow, '为什么适合你', '这次头发怎么弄', '鞋包配饰', ...hours === 3 ? [entry.imagePlan.colors, ...entry.imagePlan.cut.split('；'), entry.imagePlan.secondSummary] : []]) {
       assert.ok(all.includes(text.replace(/\s/g, '')) || all.includes(text), text);
     }
   }
@@ -165,7 +165,7 @@ test('an old order with only a second look keeps each line with its own picture'
   validateDelivery(entry);
   const card = await content(entry);
   assert.deepEqual(card.looks.map(look => [look.label, look.lead]), [['', '周末穿开衫配牛仔裤']]);
-  assert.deepEqual(card.rows, [['为什么适合你', '上班先以衬衫和乐福鞋为主'], ['头发现在', '扎低马尾']]);
+  assert.deepEqual(card.rows, [['为什么适合你', '上班先以衬衫和乐福鞋为主'], ['这次头发怎么弄', '扎低马尾']]);
   // 图下面紧跟着的是这张图自己的话。
   const { ops } = layoutCard(card, measure);
   const under = ops.filter(op => op.text && op.y > ops.find(op => op.look).y + ops.find(op => op.look).height + 76);

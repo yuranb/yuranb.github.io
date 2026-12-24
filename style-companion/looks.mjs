@@ -301,12 +301,11 @@ export function describeInvitationOrder(order, name = '搭配师') {
   const adjudicationReason = order?.adjudication?.reason ? String(order.adjudication.reason) : '';
 
   let title = '当前订单状态：' + status + '。';
-  let subtitle = '这是演示，没有真的扣款，也不会通知对方。';
+  let subtitle = '这是演示，不真扣款，也不会通知对方。';
   let isCancelledOrClosed = false;
 
   if (status === '待接单') {
     title = '预约已提交，等' + name + '接单';
-    subtitle = '这是演示，没有真的扣款，也不会通知对方。';
   } else if (status === '已接单') {
     title = name + '已接单，' + order.start + ':00 在' + (order.meet || order.mall) + '见';
     subtitle = '只在约好的商场公共区域见面（演示）。';
@@ -376,7 +375,7 @@ export function renderInvitationCard(order, person, malls = []) {
   const mall = malls.find(entry => entry.name === order.mall);
   const address = mall?.address || ('广州 · ' + (person?.area || ''));
   const code = orderCode(order);
-  const meeting = meetingPlan(order, person?.name || '搭配师', 'customer');
+  const meeting = meetingPlan(order, 'customer');
   const slotRange = order.start + ':00–' + (order.start + order.hours) + ':00';
   const refundExtras = [
     info.timeout ? '<p class="invitation-detail-line">' + esc(info.timeout) + '</p>' : '',
