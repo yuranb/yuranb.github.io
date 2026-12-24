@@ -167,7 +167,7 @@ test('3 hour sample shows colors, fit and two outfits, marked as fictional', () 
   assert.equal(card.match(/class="sample-card-swatch"/g).length, 3);
   const lines = [...card.matchAll(/<li class="sample-card-line">([^<]+)</g)].map(m => m[1]);
   assert.ok(card.includes('<b>为什么适合你</b>' + FULL_SAMPLE.why));
-  assert.deepEqual(lines, ['第一套：上班见客户穿，西装配衬衫够正式。', '第二套：约会出门穿，夹克可以敞开。']);
+  assert.deepEqual(lines, ['第一套：上班穿，藏蓝西装配灰裤，见人稳重不呆板。', '第二套：约会出门穿，夹克可以敞开。']);
   const others = SAMPLE_CARDS.map(sample => pickPhoto(...sample.id.split('-')).src);
   FULL_SAMPLE.photos.forEach(photo => assert.ok(!others.includes(photo.src)));
 });
@@ -563,7 +563,7 @@ test('the unused font is gone and nothing points at it', () => {
 
 test('the homes and the booking page use the same words for custom plans, the full plan and usual prices', () => {
   const read = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
-  assert.equal(PLANS.find(plan => plan.id === 'full').text, '默认有发型建议、衣服、鞋包和配饰，都可以改。');
+  assert.equal(PLANS.find(plan => plan.id === 'full').text, '发型、衣服、鞋包、配饰都看一遍，搭好一整身。不要的可以去掉。');
   const magazine = read('./styles/magazine/magazine.mjs');
   assert.match(magazine, /\$\{plan\.title\} · \$\{plan\.hours\} 小时 · /);
   assert.doesNotMatch(magazine, /已选自定义|item\.text\.replace/);

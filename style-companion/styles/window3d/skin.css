@@ -101,7 +101,7 @@ html[data-skin="window3d"] .detail-gallery figcaption {
   color:#fff;font-size:13px;letter-spacing:0;padding:9px 12px;background:#1c1e21;
 }
 html[data-skin="window3d"] .detail-profile {background:transparent;border:0;box-shadow:none;padding-inline:0;margin:0}
-html[data-skin="window3d"] .detail-bio {font-size:clamp(18px,1.6vw,24px);font-weight:600;line-height:1.5}
+html[data-skin="window3d"] .detail-bio {font-size:clamp(18px,1.6vw,24px);font-weight:600;line-height:1.5;text-wrap:pretty}
 html[data-skin="window3d"] .detail-facts dt {font-size:13px;letter-spacing:0}
 html[data-skin="window3d"] .detail-example {background:transparent;border:0;padding:0}
 html[data-skin="window3d"] .detail-example dt {color:var(--ink-tertiary);font-size:14px}

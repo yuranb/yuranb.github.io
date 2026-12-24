@@ -24,7 +24,7 @@ export function orderCard(ctx, order) {
   const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
   const actions = ctx.role === 'customer' ? customerActions[order.status] || []
     : ctx.role === 'stylist' ? stylistActions[order.status] || [] : [];
-  const meeting = ctx.role === 'admin' ? [] : meetingPlan(order, person.name, ctx.role);
+  const meeting = ctx.role === 'admin' ? [] : meetingPlan(order, ctx.role);
   // 有卡片要交的单，结束时会连卡片一起存下。
   const delivers = ctx.role === 'stylist' && order.status === '服务中' && Boolean(order.brief);
   const canComplain = ['已接单', '服务中', '待确认', '已完成'].includes(order.status);
@@ -49,9 +49,9 @@ export function orderCard(ctx, order) {
     order.refund ? '<p class="warning">已模拟退款 ' + yuan(order.refund) + (order.refund === order.money.paid ? '（全额）' : '（部分）') + '</p>' : '',
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
-    '<p class="subtle">' + orderRule(order.status, ctx.role) + '</p>',
+    '<p class="subtle">' + orderRule(order.status, ctx.role, Boolean(order.sheet)) + '</p>',
     order.status === '待接单' && ctx.role === 'customer' ? '<p>等搭配师接单。想试接单，把顶部角色从“客户”切到“搭配师”，再点“接单”。</p>' : '',
-    delivers ? '<p class="deliver-note">暂存的卡片只有你能看到。结束后，客户就能看到。</p>' : '',
+    delivers ? '<p class="deliver-note">暂存仅自己可见，点“保存并结束”后发给客户。</p>' : '',
     '<div class="actions">' + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '') + ' data-action="' + action + '">'
       + (action === 'end' && !delivers ? '结束服务' : label) + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">看预约单</a>' : '') + '</div>',
   ];
@@ -166,8 +166,9 @@ export function bindOrders(ctx) {
         ctx.render();
         focusOrder(order.id);
         notifyDone(ctx, {
-          accept: '已接单', reject: '已拒单，全额退款（模拟）', cancel: '已取消，全额退款（模拟）',
-          checkin: '已签到，开始逛', end: current.brief ? '卡片已交给客户' : '已结束服务', confirm: '已完成',
+          accept: '已接单，碰头后点“到场签到”', reject: '已拒单，全额退款（模拟）', cancel: '已取消，全额退款（模拟）',
+          checkin: current.brief ? '已签到，逛完填好下方卡片再结束' : '已签到，开始逛',
+          end: current.brief ? '卡片已发给客户，等对方确认' : '已结束服务', confirm: '已确认完成，可以写条评价',
         }[action]);
       });
     });
@@ -483,7 +484,7 @@ function bindSheet(form, ctx, index) {
   const tell = () => {
     const partial = filler.partial();
     const message = partial.length ? (image ? partial.map(key => key === 'look' ? '第一套' : '第二套').join('和') : '这一套')
-      + '还没选好。选好后，程序会接着写它的理由' + (image ? '，还有颜色和版型。' : '。') : '';
+      + '还没选齐，选齐后会自动补上理由' + (image ? '、颜色和版型。' : '。') : '';
     if (message) ctx.notify(message);
     else if (told && $('#notice')?.textContent === told) clearNotice();
     told = message;

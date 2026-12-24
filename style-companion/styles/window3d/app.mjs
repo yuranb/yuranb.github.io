@@ -46,7 +46,7 @@ const SERVICE_PIECES = {
 find('#hourly').textContent = money(1);
 find('#service-list').innerHTML = SERVICES.map(({ id, label, desc }) => `
   <article><div class="niche" aria-hidden="true">${piece(SERVICE_PIECES[id])}</div>
-  <h3>${label}</h3><p>${id === 'analysis' ? '选 3 小时那档，搭配师会给你颜色和版型建议，再搭两套。' : desc}</p></article>`).join('');
+  <h3>${label}</h3><p>${desc}</p></article>`).join('');
 
 // 时长：同一根挂杆，一小时挂一件，两小时一套，三小时两套。
 const look = (top, bottom, bag, shoe) => piece(bottom, 'p-bottom') + piece(top, 'p-top') +
@@ -113,9 +113,9 @@ find('#pick').innerHTML = `
     <label><input type="radio" name="gender" value="${g}">
       <span><em aria-hidden="true">${GENDER_PIECES[g]}</em>${g}</span></label>`).join('')}</fieldset>`;
 find('#fields').innerHTML = `
-  ${measure('身高', 'height', 'cm', '用来定裤长、裙长')}
-  ${measure('体重', 'weight', 'kg', '可以不填，不写进卡片，接单后搭配师选尺码用。')}
-  ${select('年龄段', 'age', AGE_RANGES, '暂不选', '可以不选，不影响卡片')}
+  ${measure('身高', 'height', 'cm', '帮你看裤长和裙长')}
+  ${measure('体重', 'weight', 'kg', '可以不填。不写进卡片，接单后搭配师选尺码用。')}
+  ${select('年龄段', 'age', AGE_RANGES, '暂不选', '可以不选')}
   ${select('最想达到的效果', 'goal', GOALS, '先看看搭配')}
   ${select('想做什么', 'service', SERVICES.map(s => s.label), '按时长推荐')}
   <label>约几个小时？<select name="hours"><option value="">预约时再选</option>
@@ -186,8 +186,8 @@ function chooser(occasion, other) {
   return `<div class="card-head">${occasion.label} · 形象卡片 <small>AI 示意图</small></div>
     <div class="choices">${SIDES.map(({ id, label }) => `
       <button type="button" data-side="${id}"><span class="frame">${picture(occasion, id)}</span>${label}</button>`).join('')}</div>
-    <h3>${other ? '两套都能穿，先看哪套？' : '先选性别，挂上你这套'}</h3>
-    <p>${other ? '按喜欢的挑，看完还能换。' : '点一张图，或在表单里选。'}</p>`;
+    <h3>${other ? '两套都能穿，先看哪套？' : '先看女款还是男款？'}</h3>
+    <p>${other ? '按喜欢的挑，看完还能换。' : '点图就能看。'}</p>`;
 }
 function outfitFor(occasion) {
   const photo = photoFor(occasion, side);
@@ -260,8 +260,8 @@ function update() {
   const outfit = side && outfitFor(occasion);
   const added = outfit ? [fitLine(data, outfit), tipLine(data, lastTip, outfit.fit)].filter(Boolean) : [];
   const weight = measureIn('weight', data.weight) !== null;
-  const text = !side ? (data.gender ? '挑一套，卡片就挂上。' : '还差性别，选好就能看到卡片。')
-    : added.length ? `卡片已写上：${added.at(last === 'height' ? 0 : -1)}`
+  const text = !side ? (data.gender ? '两套里挑一套看看。' : '选一下性别，就能看到搭配。')
+    : added.length ? `按你填的，加了一条：${added.at(last === 'height' ? 0 : -1)}`
       : `已换成${occasion.label}${SIDES.find(s => s.id === side).label}。`;
   const message = weight && last === 'weight' ? '体重记下了，接单后搭配师才看得到。'
     : data.age && last === 'age' ? '年龄段记下了，不影响卡片。' : text;

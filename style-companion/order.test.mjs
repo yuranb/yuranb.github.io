@@ -912,7 +912,7 @@ test('a control under the sticky preview is scrolled clear, one outside it is le
 });
 
 test('plan wording promises only what the card checks', () => {
-  assert.equal(SERVICE_STEPS[3].text, '你选的几项都写在一张形象卡片上。');
+  assert.equal(SERVICE_STEPS[3].text, '逛完在订单里看，还能存成图片。适合你的搭法和理由都在上面，下次照着挑。');
   assert.doesNotMatch(JSON.stringify([PLANS, SERVICE_STEPS]), /不同场合/);
 });
 
@@ -922,7 +922,7 @@ test('detail hides invented reviews and ratings while keeping saved local custom
   const empty = mountDetail('s1', { state }).nodes['#main'].innerHTML;
   assert.doesNotMatch(empty, /detail-reviews|示例评分|新入驻|★ 4\.9|虚构示例评价/);
   assert.ok(!empty.includes(original.sampleReview));
-  assert.match(empty, /约满 3 小时并选上服装搭配，才有颜色、版型建议和第二套/);
+  assert.match(empty, /颜色和版型建议、第二套搭配，要约满 3 小时并选上服装搭配/);
   assert.match(empty, /别填姓名、联系方式或住址/);
   state.orders = [{ ...booking(), status: '已完成', reviews: { customer: { stars: 5, text: '这是我自己写的本地评价' } } }];
   const html = mountDetail('s1', { state }).nodes['#main'].innerHTML;
@@ -961,8 +961,11 @@ test('order guidance and paid labels follow the stage and the viewing role', () 
       const html = orderCard({ state, role }, order);
       assert.doesNotMatch(html, /签到前取消/);
       if (status === '待确认') {
-        assert.match(html, /结束满 24 小时没确认，自动完成（演示）。/);
-        if (role !== 'admin') assert.match(html, /结束满 24 小时没确认，自动完成（演示）。有问题可以在下面投诉。/);
+        assert.match(html, {
+          customer: /形象卡片已发给你，看完没问题点“确认逛完了”；满 24 小时未确认自动完成（演示），有疑问点下方投诉。/,
+          stylist: /卡片已发出，等客户确认；满 24 小时未确认自动完成（演示），有疑问点下方投诉。/,
+          admin: /结束满 24 小时没确认，自动完成（演示）。/,
+        }[role]);
       } else {
         assert.match(html, /已经签到，不能取消了。/);
         if (role !== 'admin') assert.match(html, /已经签到，不能取消了。有问题在这里投诉。/);

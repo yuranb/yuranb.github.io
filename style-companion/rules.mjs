@@ -10,19 +10,31 @@ export const REFUND_COPY = '搭配师到场签到前取消，全额退款（演�
 const ACCEPT_HOURS = 2;
 const CONFIRM_HOURS = 24;
 const TIMEOUT_COPY = {
-  '待接单': '下单满 ' + ACCEPT_HOURS + ' 小时没人接单，自动取消，全额退款（演示）。',
+  '待接单': ACCEPT_HOURS + ' 小时内没人接单会自动取消；',
   '待确认': '结束满 ' + CONFIRM_HOURS + ' 小时没确认，自动完成（演示）。',
 };
-// 预约单和订单页写同样的规则，跟着订单状态走。
-export function orderRule(status, role) {
+// 预约单（不传 role）和订单页写同样的规则，跟着订单状态走。只有客户自己看的句子才用“你”指客户。
+// 早期订单没有形象卡片，hasCard 为假时不提卡片。
+export function orderRule(status, role, hasCard = false) {
   const complaint = role === 'admin' ? '' : role ? '有问题在这里投诉。' : '有问题可以在订单里投诉（演示）。';
-  if (status === '已完成') return '有问题可以在订单里投诉（演示）。';
-  if (status === '待确认') return TIMEOUT_COPY[status] + (role === 'admin' ? '' : role ? '有问题可以在下面投诉。' : '有问题可以在订单里投诉（演示）。');
-  if (status === '服务中') {
-    return (TIMEOUT_COPY[status] || '') + '已经签到，不能取消了。' + complaint;
+  const onOrder = role === 'customer' || role === 'stylist';
+  if (status === '待接单') {
+    return TIMEOUT_COPY[status] + '搭配师到场签到前，' + (role && role !== 'customer' ? '客户' : '你') + '也可以取消。两种都全额退款（演示）。';
   }
-  if (status === '已接单' && role === 'stylist') return '你已接单，不能取消了。' + complaint;
-  return (TIMEOUT_COPY[status] || '') + REFUND_COPY + '。';
+  if (status === '已完成') return onOrder ? '有疑问点下方投诉（演示）。' : '有疑问可在订单里投诉（演示）。';
+  if (status === '待确认') {
+    if (!onOrder) return TIMEOUT_COPY[status] + (role ? '' : '有疑问可在订单里投诉（演示）。');
+    const next = role === 'customer' ? (hasCard ? '形象卡片已发给你，看完没问题点“确认逛完了”；' : '没问题就点“确认逛完了”；')
+      : hasCard ? '卡片已发出，等客户确认；' : '等客户确认；';
+    return next + '满 ' + CONFIRM_HOURS + ' 小时未确认自动完成（演示），有疑问点下方投诉。';
+  }
+  if (status === '服务中') {
+    return '已经签到，不能取消了。' + complaint;
+  }
+  if (status === '已接单') return role === 'stylist' ? '你已接单，不能取消了。' + complaint : REFUND_COPY + '。';
+  if (status === '投诉处理中') return '投诉处理中，等管理员处理，暂时不能取消或确认（演示）。';
+  // 剩下的都结束了：已取消、已拒单、已裁决。预约单和订单页上方都有退款金额。
+  return '这单已结束，退款结果看上方记录（演示）。';
 }
 export const RESOLVED = ['投诉已裁决·全额退款', '投诉已裁决·部分退款', '投诉已裁决·不退款'];
 export const REPORT_REASONS = ['未按约提供服务', '不当言行', '要求私下交易', '其他服务问题'];

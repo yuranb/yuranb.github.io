@@ -148,7 +148,7 @@ test('typing the example text back in by hand still counts as the stylist writin
 test('hair on an example follows a photo of another gender unless the stylist wrote it', () => {
   const page = mount();
   page.example();
-  assert.match(page.get('hairNow'), /马尾/);
+  assert.match(page.get('hairNow'), /好打理的长度/);
   page.pick('look', 'newyear-m');
   assert.match(page.get('hairNow'), /后颈/);
   page.type('hairNow', '剪短一点');
