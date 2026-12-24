@@ -912,7 +912,7 @@ test('a control under the sticky preview is scrolled clear, one outside it is le
 });
 
 test('plan wording promises only what the card checks', () => {
-  assert.equal(SERVICE_STEPS[3].text, '你选的几项都写在一张形象卡片上。');
+  assert.equal(SERVICE_STEPS[3].text, '逛完在订单里看，还能存成图片。适合你的搭法和理由都在上面，下次照着挑。');
   assert.doesNotMatch(JSON.stringify([PLANS, SERVICE_STEPS]), /不同场合/);
 });
 
@@ -922,7 +922,7 @@ test('detail hides invented reviews and ratings while keeping saved local custom
   const empty = mountDetail('s1', { state }).nodes['#main'].innerHTML;
   assert.doesNotMatch(empty, /detail-reviews|示例评分|新入驻|★ 4\.9|虚构示例评价/);
   assert.ok(!empty.includes(original.sampleReview));
-  assert.match(empty, /约满 3 小时并选上服装搭配，才有颜色、版型建议和第二套/);
+  assert.match(empty, /颜色和版型建议、第二套搭配，要约满 3 小时并选上服装搭配/);
   assert.match(empty, /别填姓名、联系方式或住址/);
   state.orders = [{ ...booking(), status: '已完成', reviews: { customer: { stars: 5, text: '这是我自己写的本地评价' } } }];
   const html = mountDetail('s1', { state }).nodes['#main'].innerHTML;

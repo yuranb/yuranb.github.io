@@ -563,7 +563,7 @@ test('the unused font is gone and nothing points at it', () => {
 
 test('the homes and the booking page use the same words for custom plans, the full plan and usual prices', () => {
   const read = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
-  assert.equal(PLANS.find(plan => plan.id === 'full').text, '默认有发型建议、衣服、鞋包和配饰，都可以改。');
+  assert.equal(PLANS.find(plan => plan.id === 'full').text, '发型、衣服、鞋包、配饰都看一遍，搭好一整身。不要的可以去掉。');
   const magazine = read('./styles/magazine/magazine.mjs');
   assert.match(magazine, /\$\{plan\.title\} · \$\{plan\.hours\} 小时 · /);
   assert.doesNotMatch(magazine, /已选自定义|item\.text\.replace/);

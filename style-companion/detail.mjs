@@ -623,7 +623,7 @@ function profileMarkup() {
     '<section class="profile-form full"><h3>' + esc(PROFILE_COPY.title) + '</h3>',
     '<p>' + esc(PROFILE_COPY.lead) + '</p><p>' + esc(PROFILE_COPY.privacy) + '</p>',
     select('occasion', '场合 *', OCCASIONS, true), choices('services', '想做什么 *', SERVICES),
-    '<p class="field-hint" id="analysis-note" hidden style="display:none">约满 3 小时并选上服装搭配，才有颜色、版型建议和第二套。</p>',
+    '<p class="field-hint" id="analysis-note" hidden style="display:none">颜色和版型建议、第二套搭配，要约满 3 小时并选上服装搭配。</p>',
     '<div class="profile-pair">' + select('gender', '性别', GENDERS) + select('budget', '买衣服的预算', GOODS_BUDGETS) + '</div>',
     '<details class="profile-more" id="more"><summary><span>' + esc(PROFILE_COPY.more) + '</span><small id="more-note" aria-live="polite"></small></summary>',
     '<div class="profile-pair">' + select('age', '年龄段', AGE_RANGES),

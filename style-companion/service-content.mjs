@@ -14,27 +14,27 @@ export const OCCASIONS = [
 
 // short 用在预约和订单里：那里“全面形象分析”只指 3 小时的方案，单选这一项就叫“形象分析”。
 export const SERVICES = [
-  { id: 'analysis', label: '全面形象分析', short: '形象分析', desc: '约满 3 小时，同时选形象分析和服装搭配，搭配师会给你颜色和版型建议，再搭两套。' },
-  { id: 'hair', label: '发型建议', desc: '推荐长度、刘海和发色。只给建议，不剪不染。' },
-  { id: 'outfit', label: '服装搭配', desc: '进店一件件试，说清楚为什么合适。' },
-  { id: 'shoes', label: '鞋子', desc: '按场合和要走多少路来选，顺便把裤长、裙长配好。' },
-  { id: 'bags', label: '包和帽子', desc: '大小、颜色跟整套衣服配得上，也装得下你要带的东西。' },
+  { id: 'analysis', label: '全面形象分析', short: '形象分析', desc: '看清哪些颜色衬你、什么版型合身，再搭两套。约满 3 小时，并选上服装搭配。' },
+  { id: 'hair', label: '发型建议', desc: '留多长、要不要刘海、染什么色。只给建议，不剪不染。' },
+  { id: 'outfit', label: '服装搭配', desc: '进店一件件试，合不合适当场告诉你。' },
+  { id: 'shoes', label: '鞋子', desc: '按你要走多少路来挑，顺便看好裤长和裙长。' },
+  { id: 'bags', label: '包和帽子', desc: '装得下你的东西，也配得上这一身。' },
   { id: 'accessories', label: '配饰', desc: '腰带、围巾、项链，挑一两件就够。' },
 ];
 
 export const SERVICE_STEPS = [
-  { title: '先说说你的情况', text: '选时间、商场、场合和想做什么。身高、预算可以空着。' },
-  { title: '见面聊清楚', text: '在约好的商场见面。搭配师对着你的资料，再问问平时怎么穿、最想改变什么。' },
-  { title: '从头到脚搭一遍', text: '按你选的项目，聊发型、试衣服或挑鞋包。' },
-  { title: '带走一张形象卡片', text: '你选的几项都写在一张形象卡片上。' },
+  { title: '说说你想怎么穿', text: '选好时间、商场和场合。身高、预算可以空着。' },
+  { title: '在商场见面', text: '到约好的位置碰头，先聊平时怎么穿、这次想改什么。' },
+  { title: '进店一件件试', text: '试衣服、配鞋包、聊发型，按你选的来。' },
+  { title: '带走一张形象卡片', text: '逛完在订单里看，还能存成图片。适合你的搭法和理由都在上面，下次照着挑。' },
 ];
 
 // core 是这一档的核心服务，少一项就不再叫这个名字，改叫“自选服务”。
 // 只建议时长，价格一律用现有的 price(hours, config) 计算，不在这里写金额。
 export const PLANS = [
-  { id: 'focus', hours: 1, title: '只挑一两件', text: '比如挑一件外套，或者一条裙子。想配鞋和包，预约时勾上。', services: ['outfit'], core: ['outfit'] },
-  { id: 'full', hours: 2, title: '从头到脚搭一套', text: '默认有发型建议、衣服、鞋包和配饰，都可以改。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['hair', 'outfit', 'shoes'] },
-  { id: 'image', hours: 3, title: '全面形象分析', text: '给你颜色和版型建议，再搭两套衣服。', services: ['analysis', 'hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['analysis', 'outfit'] },
+  { id: 'focus', hours: 1, title: '只挑一两件', text: '缺外套就挑外套，缺裙子就挑裙子。想配鞋和包，预约时勾上。', services: ['outfit'], core: ['outfit'] },
+  { id: 'full', hours: 2, title: '从头到脚搭一套', text: '发型、衣服、鞋包、配饰都看一遍，搭好一整身。不要的可以去掉。', services: ['hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['hair', 'outfit', 'shoes'] },
+  { id: 'image', hours: 3, title: '全面形象分析', text: '弄清楚适合你的颜色和版型，再搭两套。以后自己买，心里有数。', services: ['analysis', 'hair', 'outfit', 'shoes', 'bags', 'accessories'], core: ['analysis', 'outfit'] },
 ];
 const hasCore = (plan, services) => plan.core.every(id => services.includes(id));
 // 方案由时长和服务推出来：核心服务不齐，或时长不在三档里，都算自选服务。
@@ -47,7 +47,7 @@ export function givesTwoLooks(hours, services = []) {
   return hours >= plan.hours && hasCore(plan, services);
 }
 export const planTitle = (hours, services) => planFor(hours, services)?.title || '自选服务';
-export const PLAN_NOTE = '按小时收费，衣服另付，买不买都由你。能试几套看当天。';
+export const PLAN_NOTE = '按小时算，买衣服的钱另付，试完不买也行。能试几套看当天。';
 
 export const GENDERS = ['女', '男', '其他'];
 export const AGE_RANGES = ['18–24 岁', '25–34 岁', '35–44 岁', '45–54 岁', '55 岁以上'];
@@ -57,8 +57,8 @@ export const GOODS_BUDGETS = ['300 元以内', '300–800 元', '800–1500 元'
 
 export const PROFILE_COPY = {
   title: '说说你的情况',
-  lead: '这一段只有场合和想做什么必填，别的可以空着。',
-  privacy: '身高、体重、年龄段和性别，接单后搭配师才看得到，取消或拒单后就不再显示。演示资料只存在你的浏览器里，别填姓名、联系方式或住址。',
+  lead: '这一段只有场合和想做什么要填，别的可以空着。',
+  privacy: '身高、体重、年龄段和性别，只有接单的搭配师看得到，取消或拒单后就看不到了。演示资料只存在你的浏览器里，别填姓名、联系方式或住址。',
   more: '再多说一点（选填）',
   moreReason: '尺码更准，见面也省时间',
   avoidPlaceholder: '例如：不穿高跟鞋，不喜欢太紧的。',
