@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { yuan } from './ui.mjs';
 import { MEETING_POINTS, meetingPlan } from './meeting.mjs';
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
 import { mergeStates } from './sync.mjs';
-import { book, expireOrders, orderRule, transition } from './rules.mjs';
+import { adjudicate, book, complain, expireOrders, orderRule, transition, REFUND_COPY, REPORT_REASONS } from './rules.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { orderCard } from './orders.mjs';
 
@@ -131,4 +132,30 @@ test('the rule line says “你” only to the customer and mentions a card only
   }
   // 管理员的订单页没有投诉入口。
   for (const status of ['待确认', '已完成']) assert.doesNotMatch(orderRule(status, 'admin', true), /下方/);
+});
+
+test('cancelling is only mentioned while the customer can still cancel, and closed orders show the refund above the rule', () => {
+  const order = { ...booking({ meet: MEETING_POINTS[0] }), status: '已接单' };
+  const paid = order.money.paid;
+  const pages = entry => [...views(entry), orderCard({ role: 'admin', state }, entry)];
+  for (const html of [pages(order)[0], pages(order)[1], pages(order)[3]]) assert.ok(html.includes(REFUND_COPY));
+  const complained = complain(order, 'customer', REPORT_REASONS[0], '没有按时到', 1);
+  for (const html of pages(complained)) {
+    assert.match(html, /投诉处理中，等管理员处理，暂时不能取消或确认（演示）。/);
+    assert.ok(!html.includes(REFUND_COPY));
+  }
+  for (const [entry, refund] of [
+    [transition(order, 'cancel', 'customer', 1), paid],
+    [transition({ ...order, status: '待接单' }, 'reject', 'stylist', 1), paid],
+    [adjudicate(complained, 'full', 0, '核实', 'admin', 2), paid],
+    [adjudicate(complained, 'partial', 5000, '核实', 'admin', 2), 5000],
+    [adjudicate(complained, 'none', 0, '核实', 'admin', 2), 0],
+  ]) {
+    const rule = '这单已结束，退款结果看上方记录（演示）。';
+    pages(entry).forEach((html, index) => {
+      assert.ok(!html.includes(REFUND_COPY), entry.status + index);
+      const above = html.slice(0, html.indexOf(rule));
+      assert.ok(html.includes(rule) && above.includes('退款') && above.includes(yuan(refund)), entry.status + index);
+    });
+  }
 });

@@ -31,8 +31,10 @@ export function orderRule(status, role, hasCard = false) {
   if (status === '服务中') {
     return '已经签到，不能取消了。' + complaint;
   }
-  if (status === '已接单' && role === 'stylist') return '你已接单，不能取消了。' + complaint;
-  return REFUND_COPY + '。';
+  if (status === '已接单') return role === 'stylist' ? '你已接单，不能取消了。' + complaint : REFUND_COPY + '。';
+  if (status === '投诉处理中') return '投诉处理中，等管理员处理，暂时不能取消或确认（演示）。';
+  // 剩下的都结束了：已取消、已拒单、已裁决。预约单和订单页上方都有退款金额。
+  return '这单已结束，退款结果看上方记录（演示）。';
 }
 export const RESOLVED = ['投诉已裁决·全额退款', '投诉已裁决·部分退款', '投诉已裁决·不退款'];
 export const REPORT_REASONS = ['未按约提供服务', '不当言行', '要求私下交易', '其他服务问题'];

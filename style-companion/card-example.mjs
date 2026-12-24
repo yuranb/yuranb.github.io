@@ -25,7 +25,7 @@ const PHOTO_USES = {
   'daily-f': '平时出门穿，热了可以脱开衫。',
   'daily-m': '平时出门穿，胸包空出双手。',
   'commute-f': '上班穿，衬衫下摆收进裙腰。',
-  'commute-m': '上班见客户穿，西装配衬衫够正式。',
+  'commute-m': '上班穿，藏蓝西装配灰裤，见人稳重不呆板。',
   'travel-f': '冷天旅行穿，长羽绒挡风，斜挎包解放双手。',
   'travel-m': '冷天出游穿，羽绒服和靴子保暖。',
   'newyear-f': '过年走亲戚穿，梅子色添点年味。',
@@ -66,6 +66,8 @@ export function whyForYou(brief, look, photo) {
     const reply = asked(brief) && answer(facts);
     if (reply) return need + '，' + reply;
   }
+  // 借用别的场合的照片（卡片上会标“借用”），只说衣服，不说“参加婚礼穿，……短羽绒”。
+  if (photo && photo.occasion !== brief.occasion) return facts.why;
   const place = PLACES[brief.occasion] || OCCASIONS.find(entry => entry.id === brief.occasion).label;
   return place + '穿，' + facts.why;
 }

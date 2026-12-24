@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { whyForYou, exampleConclusions } from './card-example.mjs';
+import { whyForYou, exampleConclusions, photoPurpose } from './card-example.mjs';
 import { exampleSheet, exampleImagePlan, conclusionsFor, matchingPhoto, outfitCopy, outfitPhotos, photoLook, renderSheet, validateImagePlan, validateSheet } from './brief.mjs';
 import { CARD_LINE_MAX, GENDERS, OCCASIONS, PLANS } from './service-content.mjs';
 import { OUTFIT_PHOTOS } from './outfit-photos.mjs';
@@ -65,6 +65,24 @@ test('the reason uses the goals and the avoid box only when the look answers the
     ['daily-f', {}], ['commute-m', { avoid: '高跟鞋' }], ['date-f', { goals: ['更正式'] }],
     ['daily-f', { avoid: '不介意高跟鞋' }], ['daily-f', { avoid: '除了高跟鞋都行' }], ['daily-f', { avoid: '高跟鞋？' }],
   ]) assert.equal(why(id, patch), why(id), id + JSON.stringify(patch));
+});
+
+test('a photo borrowed from another occasion is described by its clothes only', () => {
+  const places = /^(平时|上班|旅行|过年|约会|面试|参加婚礼|这次)穿/;
+  for (const { id: occasion } of OCCASIONS) for (const gender of ['女', '男', '']) for (const note of ['', '热天旅行。']) {
+    const b = brief({ occasion, gender, note });
+    for (const photo of outfitPhotos(b)) {
+      const line = exampleSheet(b, photo.id).summary;
+      assert.ok(line.length <= CARD_LINE_MAX, line);
+      assert.equal(places.test(line), photo.occasion === occasion, occasion + photo.id + line);
+    }
+  }
+  const wedding = brief({ occasion: 'wedding', gender: '男' });
+  assert.equal(exampleSheet(wedding, 'travel-m').summary, '里面一身黑，外面短羽绒，利落又挡风');
+  assert.equal(exampleSheet({ ...wedding, goals: ['更正式'] }, 'commute-m').summary, '想正式点，用西装撑起正式感');
+  // 第一套、第二套说到这套西装时口径一致，不限定“见客户”。
+  assert.match(photoPurpose({ id: 'commute-m' }), /见人稳重不呆板/);
+  assert.match(why('commute-m'), /见人稳重不呆板/);
 });
 
 test('the warm travel choice selects matching summer photos, reasons and wearing tips for both genders', () => {
