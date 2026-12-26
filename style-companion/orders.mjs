@@ -190,6 +190,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = review(ctx.state.orders[position], ctx.role, text, Number(reviewForm.elements.stars.value));
           await ctx.save();
           ctx.render();
+          focusOrder(element.dataset.order, '.review-details summary');
           notifyDone(ctx, '评价已保存。');
         }, 'text');
       };
@@ -205,6 +206,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = complain(ctx.state.orders[position], ctx.role, complaintForm.elements.category.value, reason, ctx.now());
           await ctx.save();
           ctx.render();
+          focusOrder(element.dataset.order);
           notifyDone(ctx, ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
         }, 'reason');
       };
@@ -248,6 +250,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = adjudicate(ctx.state.orders[position], kind, amount, reason, ctx.role, ctx.now());
           await ctx.save();
           ctx.render();
+          focusOrder(element.dataset.order);
           ctx.notify('订单已更新为' + ctx.state.orders[index()].status + '。');
         }, 'reason');
       };
@@ -260,6 +263,7 @@ export function bindOrders(ctx) {
           person.suspensionReason = reason;
           await ctx.save();
           ctx.render();
+          focusOrder(element.dataset.order);
           ctx.notify('搭配师账号已暂停，投诉仍可继续裁决。');
         }, 'reason');
       };

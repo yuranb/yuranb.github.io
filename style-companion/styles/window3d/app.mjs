@@ -74,10 +74,10 @@ const introductions = {
   s2: '出门旅行，几件衣服换着搭。',
   s3: '想试复古，先从一件单品搭起。',
   s4: '换季先看衣柜里还缺什么。',
-  s5: '行足一日，鞋同裤都要舒服。',
+  s5: '要走一整天？陪你挑舒服的鞋和裤子。',
   s6: '有件衣服一直没穿？带照片来，一起想怎么搭。',
   s7: '预算有限，先挑平时穿得最多的。',
-  s8: '怕紧还是怕热？按你的习惯挑衣服。',
+  s8: '不爱逛街？说好去哪穿，直接带你去试。',
 };
 const setFilter = tabs(find('#filters'), [{ id: 'all', label: '全部' }, ...scenes], id => {
   filterStylists(id);
@@ -129,7 +129,7 @@ find('#fields').innerHTML = `
   ${measure('身高', 'height', 'cm', '帮你看裤长和裙长')}
   ${measure('体重', 'weight', 'kg', '接单后搭配师才看得到。')}
   ${select('年龄段', 'age', AGE_RANGES)}
-  ${select('想穿出什么感觉', 'goal', GOALS, '先看看搭配')}
+  ${select('想穿出什么感觉', 'goal', GOALS)}
   ${select('最想看哪一项', 'service', SERVICES.map(s => s.label), '按时长推荐')}
   <label>约几个小时？<select name="hours"><option value="">预约时再选</option>
     ${PLANS.map(({ hours }) => `<option value="${hours}">${hours} 小时 · ${money(hours)}</option>`).join('')}
@@ -273,7 +273,7 @@ function update() {
   const outfit = side && outfitFor(occasion);
   const added = outfit ? [fitLine(data, outfit), tipLine(data, lastTip, outfit.fit)].filter(Boolean) : [];
   const weight = measureIn('weight', data.weight) !== null;
-  const text = !side ? '不填性别也能看女款和男款。'
+  const text = !side ? (data.gender ? '女款和男款，先挑一套看看。' : '不填性别也能看女款和男款。')
     : added.length ? added.at(last === 'height' ? 0 : -1)
       : `${occasion.label} · ${SIDES.find(s => s.id === side).label}示例`;
   const message = weight && last === 'weight' ? '体重记下了，接单后搭配师才看得到。'

@@ -333,7 +333,6 @@ footer {padding:22px 0;color:var(--muted);font-size:13px}
   .hero {display:flex;flex-direction:column;align-items:stretch;padding:22px 0 30px}
   .location {font-size:13px}
   h1 {font-size:8.4vw;letter-spacing:-.045em;margin:10px 0 12px}
-  h1 br {display:none}
   .pitch p {max-width:none;line-height:1.65}
   .action {justify-content:space-between;gap:12px;margin-top:14px}
   .pitch .refund {margin:0;font-size:13px}
