@@ -1,4 +1,5 @@
 import { CONFIG, seedStylists, SCENES } from '../config.mjs';
+import { getSkin } from '../../skins.mjs?v=5';
 import { bookingUrl, readHandoff, saveHandoff } from '../../handoff.mjs?v=5';
 import { bookingAnswers, storefrontValues, changedAnswers } from './answers.mjs';
 import { loadState, STORAGE_KEY } from '../../store.mjs';
@@ -11,6 +12,7 @@ import {
 import { WINDOWS, piece, pieceStyle } from './pieces.mjs';
 import { LIMITS, cardLines, fitLine, measureIn, tipLine } from './advice.mjs';
 
+const skin = getSkin('window3d');
 const find = selector => document.querySelector(selector);
 function pricing() {
   try { return loadState(localStorage.getItem(STORAGE_KEY), Date.now()).config; }
@@ -60,25 +62,36 @@ const PLAN_PIECES = {
 find('#options').innerHTML = PLANS.map(({ id, hours, title, text }) => `
   <article class="plan-${id}"><div class="hang" aria-hidden="true">${PLAN_PIECES[id]}</div>
   <div class="ticket"><span>${hours} 小时</span><strong>${money(hours)}</strong></div>
-  <h3>${title}</h3><p>${text}</p>
+  <h3>${title}</h3><p>${skin.planText?.[id] ?? text}</p>
   <a class="choose-plan" href="#stylists" data-hours="${hours}">选 ${hours} 小时，找搭配师 <span aria-hidden="true">↗</span></a></article>`).join('');
-find('#plan-note').textContent = PLAN_NOTE;
+find('#plan-note').textContent = skin.planNote ?? PLAN_NOTE;
 find('#steps').innerHTML = SERVICE_STEPS.map(({ title, text }) =>
   `<li><h3>${title}</h3><p>${text}</p></li>`).join('');
 
-// 搭配师：八扇不同陈列的小橱窗。
+// 用已有简介里客人要解决的问题区分同一场合的搭配师。
+const introductions = {
+  s1: '刚上班，帮你配第一套通勤装。',
+  s2: '出门旅行，几件衣服换着搭。',
+  s3: '想试复古，先从一件单品搭起。',
+  s4: '换季先看衣柜里还缺什么。',
+  s5: '要走一整天？陪你挑舒服的鞋和裤子。',
+  s6: '有件衣服一直没穿？带照片来，一起想怎么搭。',
+  s7: '预算有限，先挑平时穿得最多的。',
+  s8: '不爱逛街？说好去哪穿，直接带你去试。',
+};
 const setFilter = tabs(find('#filters'), [{ id: 'all', label: '全部' }, ...scenes], id => {
   filterStylists(id);
   if (id !== 'all') chooseScene(id);
 });
 function filterStylists(id) {
   setFilter(id);
-  find('#list').innerHTML = seedStylists.map(({ id: stylistId, name, area, languages, bio, sceneIds }) =>
+  find('#list').innerHTML = seedStylists.map(({ id: stylistId, name, area, languages, budget, sceneIds }) =>
     id !== 'all' && !sceneIds.includes(id) ? '' : `
     <article class="stylist">
-      <img class="shopfront" src="./displays/${stylistId}.webp" width="640" height="716" loading="lazy" alt="">
-      <h3>${bio}</h3>
-      <p><b>${name}</b>${scenes.filter(s => sceneIds.includes(s.id)).map(s => s.label).join('、')}<br>${area} · ${languages}</p>
+      <img class="shopfront" src="./displays/${stylistId}.webp" width="640" height="716" loading="lazy" decoding="async" alt="${skin.photos[stylistId][0].alt}">
+      <h3>${name}<small>${scenes.filter(s => sceneIds.includes(s.id)).map(s => s.label).join('、')}</small></h3>
+      <p class="intro">${introductions[stylistId]}</p>
+      <p>${area}<br>${languages}<br>衣服预算 ${budget}</p>
       <a class="book" href="${bookingUrl('window3d', stylistId)}">约${name} <span aria-hidden="true">↗</span></a>
     </article>`).join('');
 }
@@ -109,15 +122,15 @@ find('#pick').innerHTML = `
       <span><em data-scene="${scene}" aria-hidden="true">${piece(WINDOWS[scene].show.top)}</em>${label}</span>
     </label>`).join('')}
   </fieldset>
-  <fieldset class="gender"><legend>性别</legend>${GENDERS.map(g => `
+  <fieldset class="gender"><legend>性别（选填）</legend>${GENDERS.map(g => `
     <label><input type="radio" name="gender" value="${g}">
       <span><em aria-hidden="true">${GENDER_PIECES[g]}</em>${g}</span></label>`).join('')}</fieldset>`;
 find('#fields').innerHTML = `
   ${measure('身高', 'height', 'cm', '帮你看裤长和裙长')}
-  ${measure('体重', 'weight', 'kg', '可以不填。不写进卡片，接单后搭配师选尺码用。')}
-  ${select('年龄段', 'age', AGE_RANGES, '暂不选', '可以不选')}
-  ${select('最想达到的效果', 'goal', GOALS, '先看看搭配')}
-  ${select('想做什么', 'service', SERVICES.map(s => s.label), '按时长推荐')}
+  ${measure('体重', 'weight', 'kg', '接单后搭配师才看得到。')}
+  ${select('年龄段', 'age', AGE_RANGES)}
+  ${select('想穿出什么感觉', 'goal', GOALS)}
+  ${select('最想看哪一项', 'service', SERVICES.map(s => s.label), '按时长推荐')}
   <label>约几个小时？<select name="hours"><option value="">预约时再选</option>
     ${PLANS.map(({ hours }) => `<option value="${hours}">${hours} 小时 · ${money(hours)}</option>`).join('')}
   </select></label>
@@ -127,13 +140,13 @@ extra.open = matchMedia('(min-width:951px)').matches;
 
 // 全站共用的实物照片。文件还没到位时，卡片改用橱窗里的陈列。
 let photos = null;
-const photoBase = new URL('../../outfit-photos.mjs', import.meta.url);
 function photoFor(occasion, side) {
   return photos?.pickPhoto(occasion.id, side) || null;
 }
 
 const touched = new Set();
 let restoredPlan;
+let otherOccasion;
 let current;      // 橱窗里挂着的“场合+款”
 let side = null;  // 客人选定看哪一款：'f' / 'm' / null
 let last = '';    // 用于表单反馈
@@ -146,16 +159,12 @@ function chooseScene(id) {
   form.elements.occasion.value = occasions.find(o => o.scene === id).label;
   update();
 }
-const setSide = tabs(find('#sides'), SIDES, id => choose(id));
+const setSide = tabs(find('#sides'), SIDES, choose);
 
-// 选了“其他”的客人只换看的那套，不改性别。
+// 预览款式不替客人填写预约资料。
 function choose(id) {
-  last = 'gender';
+  last = 'side';
   side = id;
-  if (form.elements.gender.value !== '其他') {
-    form.elements.gender.value = SIDES.find(s => s.id === id).gender;
-    touched.add('gender');
-  }
   update();
 }
 function display(id) {
@@ -180,14 +189,13 @@ const ensemble = shown => `<div class="ensemble" aria-hidden="true">
 function picture(occasion, id, alt) {
   const photo = photoFor(occasion, id);
   if (!photo) return ensemble(WINDOWS[occasion.scene][id]);
-  return `<img src="${photo.src}" alt="${alt ? photo.alt : ''}" width="900" height="1200">`;
+  return `<img src="${photo.src}" alt="${alt ? photo.alt : ''}" width="900" height="1200" decoding="async">`;
 }
-function chooser(occasion, other) {
+function chooser(occasion) {
   return `<div class="card-head">${occasion.label} · 形象卡片 <small>AI 示意图</small></div>
     <div class="choices">${SIDES.map(({ id, label }) => `
       <button type="button" data-side="${id}"><span class="frame">${picture(occasion, id)}</span>${label}</button>`).join('')}</div>
-    <h3>${other ? '两套都能穿，先看哪套？' : '先看女款还是男款？'}</h3>
-    <p>${other ? '按喜欢的挑，看完还能换。' : '点图就能看。'}</p>`;
+    <h3>点图看搭配</h3>`;
 }
 function outfitFor(occasion) {
   const photo = photoFor(occasion, side);
@@ -203,7 +211,7 @@ function drawCard(occasion, data) {
       `<li><i style="background:${hex}"></i>${label}</li>`).join('')}</ul>
     <h3>${outfit.title}</h3>
     ${cardLines(outfit.lines, data, lastTip, outfit).map(line => `<p>${line}</p>`).join('')}
-    ${data.gender === '其他' ? `<button type="button" class="swap" data-side="${swap.id}">换看${swap.label}</button>` : ''}`;
+    <button type="button" class="swap" data-side="${swap.id}">换看${swap.label}</button>`;
 }
 
 const card = find('#card');
@@ -222,6 +230,13 @@ function hints() {
     else input.removeAttribute('aria-invalid');
   }
 }
+function focusInvalidMeasure() {
+  const invalid = form.querySelector('[aria-invalid="true"]');
+  if (!invalid) return false;
+  extra.open = true;
+  invalid.focus();
+  return true;
+}
 function selection(data) {
   const { hours, services } = restoredPlan || bookingAnswers(data, false);
   const labels = SERVICES.filter(s => services?.includes(s.id)).map(s => s.short || s.label);
@@ -237,20 +252,18 @@ function update() {
   }
   if (touched.has('occasion')) find('.fabric-tabs legend').textContent = '在哪穿？';
   const occasion = occasions.find(o => o.label === data.occasion);
-  if (data.gender === '女') side = 'f';
-  else if (data.gender === '男') side = 'm';
   display(occasion.scene);
   hints();
   if (thumbs !== side + !!photos) {
-    // 选了性别，五个场合的小图也一起换成那一款。
+    // 预览换款时，五个场合的小图也一起换。
     thumbs = side + !!photos;
     for (const em of form.querySelectorAll('[data-scene]')) {
       const place = occasions.find(o => o.scene === em.dataset.scene);
       const photo = side && photoFor(place, side);
-      em.innerHTML = photo ? `<img src="${photo.src}" alt="">` : piece(WINDOWS[place.scene][side || 'show'].top);
+      em.innerHTML = photo ? `<img src="${photo.src}" alt="" loading="lazy" decoding="async">` : piece(WINDOWS[place.scene][side || 'show'].top);
     }
   }
-  const html = side ? drawCard(occasion, data) : chooser(occasion, data.gender === '其他');
+  const html = side ? drawCard(occasion, data) : chooser(occasion);
   if (html !== drawn) {
     // 重画会移除原来的按钮，把键盘焦点留在卡片上。
     const focused = card.contains(document.activeElement);
@@ -260,9 +273,9 @@ function update() {
   const outfit = side && outfitFor(occasion);
   const added = outfit ? [fitLine(data, outfit), tipLine(data, lastTip, outfit.fit)].filter(Boolean) : [];
   const weight = measureIn('weight', data.weight) !== null;
-  const text = !side ? (data.gender ? '两套里挑一套看看。' : '选一下性别，就能看到搭配。')
-    : added.length ? `按你填的，加了一条：${added.at(last === 'height' ? 0 : -1)}`
-      : `已换成${occasion.label}${SIDES.find(s => s.id === side).label}。`;
+  const text = !side ? (data.gender ? '女款和男款，先挑一套看看。' : '不填性别也能看女款和男款。')
+    : added.length ? added.at(last === 'height' ? 0 : -1)
+      : `${occasion.label} · ${SIDES.find(s => s.id === side).label}示例`;
   const message = weight && last === 'weight' ? '体重记下了，接单后搭配师才看得到。'
     : data.age && last === 'age' ? '年龄段记下了，不影响卡片。' : text;
   if (find('#feedback').textContent !== message) find('#feedback').textContent = message;
@@ -286,7 +299,7 @@ form.addEventListener('change', ({ target }) => {
     const key = ({ style: 'styles', goal: 'goals' })[target.name] || target.name;
     touched.add(key);
   }
-  if (target.name === 'gender' && target.value === '其他') side = null;
+  if (target.name === 'gender') side = SIDES.find(s => s.gender === target.value)?.id || null;
   last = target.name;
   if (['service', 'style', 'budget', 'goal'].includes(last)) lastTip = last;
   update();
@@ -319,10 +332,13 @@ find('#pick').addEventListener('error', ({ target }) => {
 form.addEventListener('submit', event => {
   event.preventDefault();
   update();
+  if (focusInvalidMeasure()) return;
   card.focus({ preventScroll: true });
   card.scrollIntoView({ block: 'center' });
 });
 find('#match').addEventListener('click', () => {
+  // 主动按场合找人时才带上默认的日常，保留预约页特有的场合。
+  if (!otherOccasion) touched.add('occasion');
   filterStylists(occasions.find(o => o.label === form.elements.occasion.value).scene);
 });
 find('#pick').addEventListener('click', ({ target }) => {
@@ -341,11 +357,8 @@ find('#list').addEventListener('click', event => {
   const link = event.target.closest('.book');
   if (!link) return;
   hints();
-  const invalid = form.querySelector('[aria-invalid="true"]');
-  if (invalid) {
+  if (focusInvalidMeasure()) {
     event.preventDefault();
-    extra.open = true;
-    invalid.focus();
     return;
   }
   const answers = changedAnswers(Object.fromEntries(new FormData(form)), touched);
@@ -384,7 +397,7 @@ function restoreProfile() {
   touched.clear();
   form.reset();
   form.elements.hours.options[0].disabled = !!restoredPlan;
-  side = null;
+  side = SIDES.find(s => s.gender === values.gender)?.id || null;
   last = lastTip = '';
   for (const option of form.querySelectorAll('[data-restored]')) option.remove();
   for (const [key, value] of Object.entries(values)) {
@@ -408,9 +421,9 @@ function restoreProfile() {
     field.value = value;
   }
   // 婚礼、面试等只在预约页提供的场合不改写成试搭的五个场合。
-  const other = values.occasion && !occasions.some(o => o.label === values.occasion);
-  find('.fabric-tabs legend').textContent = other ? `预约场合：${values.occasion}，想试哪一套？` : '在哪穿？';
-  if (other) {
+  otherOccasion = values.occasion && !occasions.some(o => o.label === values.occasion);
+  find('.fabric-tabs legend').textContent = otherOccasion ? `预约场合：${values.occasion}，想试哪一套？` : '在哪穿？';
+  if (otherOccasion) {
     const sceneId = OCCASIONS.find(o => o.id === data.occasion).scene;
     form.elements.occasion.value = (occasions.find(o => o.scene === sceneId) || occasions[0]).label;
   }
@@ -483,4 +496,10 @@ scene.addEventListener('keydown', event => {
 motion();
 restoreProfile();
 
-import(photoBase.href).then(module => { photos = module; update(); }, () => {});
+// 试搭区快进入视口时再取照片。橱窗和预约不等待图库。
+const studioObserver = new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting) return;
+  studioObserver.disconnect();
+  import('../../outfit-photos.mjs').then(module => { photos = module; update(); }, () => {});
+}, { rootMargin: '160px' });
+studioObserver.observe(card);

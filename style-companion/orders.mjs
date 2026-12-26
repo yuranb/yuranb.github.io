@@ -59,11 +59,18 @@ export function orderCard(ctx, order) {
     html.push('<div class="emergency"><button class="quiet" data-emergency>紧急求助（演示）</button><p class="error">演示按钮，无人响应；遇险请拨打 110</p></div>');
   }
   if (ctx.role !== 'admin') {
-    if (!['待接单', '已取消', '已拒单'].includes(order.status)) {
-      html.push('<details class="review-details"><summary>评价' + (ctx.role === 'customer' ? '搭配师' : '客户') + ' / 查看评价（本地演示）</summary>');
+    // 橱窗版只在可评价或已有评价可读时给入口。投诉后保留双方已写的评价。
+    const windowView = ctx.skin?.slug === 'window3d';
+    const canReview = order.status === '已完成';
+    const showReviews = windowView ? canReview || Object.keys(order.reviews).length > 0
+      : !['待接单', '已取消', '已拒单'].includes(order.status);
+    if (showReviews) {
+      const readOnly = windowView && (!canReview || Boolean(order.reviews[ctx.role]));
+      const title = readOnly ? '查看评价' : '评价' + (ctx.role === 'customer' ? '搭配师' : '客户') + ' / 查看评价';
+      html.push('<details class="review-details"><summary>' + title + '（本地演示）</summary>');
       if (order.reviews[ctx.role]) {
         html.push('<p>已评价（本地演示）：' + order.reviews[ctx.role].stars + ' 星 · ' + esc(order.reviews[ctx.role].text) + '</p>');
-      } else {
+      } else if (!readOnly) {
         html.push(
           '<form id="review-' + esc(order.id) + '" class="review form-grid">',
           '<p class="full subtle">仅已完成订单可评价，双方各一次。</p>',
@@ -183,6 +190,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = review(ctx.state.orders[position], ctx.role, text, Number(reviewForm.elements.stars.value));
           await ctx.save();
           ctx.render();
+          focusOrder(element.dataset.order, '.review-details summary');
           notifyDone(ctx, '评价已保存。');
         }, 'text');
       };
@@ -198,6 +206,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = complain(ctx.state.orders[position], ctx.role, complaintForm.elements.category.value, reason, ctx.now());
           await ctx.save();
           ctx.render();
+          focusOrder(element.dataset.order);
           notifyDone(ctx, ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
         }, 'reason');
       };
@@ -241,6 +250,7 @@ export function bindOrders(ctx) {
           ctx.state.orders[position] = adjudicate(ctx.state.orders[position], kind, amount, reason, ctx.role, ctx.now());
           await ctx.save();
           ctx.render();
+          focusOrder(element.dataset.order);
           ctx.notify('订单已更新为' + ctx.state.orders[index()].status + '。');
         }, 'reason');
       };
@@ -253,6 +263,7 @@ export function bindOrders(ctx) {
           person.suspensionReason = reason;
           await ctx.save();
           ctx.render();
+          focusOrder(element.dataset.order);
           ctx.notify('搭配师账号已暂停，投诉仍可继续裁决。');
         }, 'reason');
       };

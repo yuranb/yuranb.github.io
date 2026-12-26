@@ -6,7 +6,9 @@ import { CONFIG, seedStylists } from '../config.mjs';
 import { getSkin } from '../../skins.mjs?v=5';
 import { readHandoff, rememberEdit, saveHandoff } from '../../handoff.mjs?v=5';
 import { planChoice } from '../../plan-choice.mjs';
-import { price } from '../../rules.mjs';
+import { book, complain, price, REPORT_REASONS, review } from '../../rules.mjs';
+import { orderCard } from '../../orders.mjs';
+import { freshState } from '../../store.mjs';
 import { PLANS, AGE_RANGES, GENDERS, GOALS, GOODS_BUDGETS, OCCASIONS, SERVICES, STYLES } from '../../service-content.mjs';
 import { cardLines, fitLine, measureIn, tipLine } from './advice.mjs';
 import { WINDOWS, piece } from './pieces.mjs';
@@ -131,5 +133,42 @@ test('every seeded stylist has a matching window display, caption and descriptio
     assert.ok(existsSync(new URL('../../' + photo.src, import.meta.url)));
     assert.match(photo.caption, /AI 示意图/);
     assert.ok(photo.alt);
+  }
+});
+
+test('window: only completed orders accept reviews, and a complaint preserves existing reviews', () => {
+  const state = freshState();
+  const order = {
+    id: 'test-order',
+    ...book({
+      city: CONFIG.city, stylistId: 's1', date: '2099-01-01', start: 10, hours: 1, adult: true,
+      mall: CONFIG.malls[0].name,
+      brief: { occasion: 'commute', services: ['outfit'], gender: '', age: '', height: null, weight: null,
+        size: '', styles: [], goals: [], avoid: '', budget: '', note: '' },
+    }, state.stylists[0], [], CONFIG),
+  };
+  const render = (entry, role = 'customer') => orderCard({ role, state, skin: getSkin('window3d') }, entry);
+  for (const status of ['待接单', '已接单', '服务中', '待确认', '已取消', '已拒单', '投诉处理中', '投诉已裁决·部分退款']) {
+    assert.doesNotMatch(render({ ...order, status }), /review-details/, status);
+  }
+  const completed = { ...order, status: '已完成', completedAt: 1 };
+  assert.match(render(completed), /name="stars"/);
+  const rated = review(completed, 'customer', '评价流程测试', 3);
+  assert.doesNotMatch(render(rated), /name="stars"/);
+  assert.match(render(rated, 'stylist'), /name="stars"/);
+  const disputed = complain(rated, 'customer', REPORT_REASONS[0], '投诉流程测试', 2);
+  for (const role of ['customer', 'stylist']) {
+    assert.match(render(disputed, role), /评价流程测试/);
+    assert.doesNotMatch(render(disputed, role), /name="stars"/);
+  }
+});
+
+test('window: only this skin supplies the short plan descriptions and demo handoff', () => {
+  const skin = getSkin('window3d');
+  assert.deepEqual(Object.keys(skin.planText).sort(), PLANS.map(p => p.id).sort());
+  assert.match(skin.bookingNote, /演示不扣款/);
+  for (const slug of ['magazine', 'minimal']) {
+    assert.equal(getSkin(slug).planText, undefined);
+    assert.equal(getSkin(slug).bookingNote, undefined);
   }
 });

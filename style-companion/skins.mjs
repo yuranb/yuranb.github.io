@@ -22,7 +22,16 @@ const displays = {
 
 export const SKINS = [
   skin('magazine', '静奢杂志', '#who', '#cbd2d4'),
-  { ...skin('window3d', '光影橱窗', '#stylists', '#111214'), photos: displays },
+  {
+    ...skin('window3d', '光影橱窗', '#stylists', '#111214'), photos: displays,
+    planText: {
+      focus: '试一两件衣服。鞋包可以另选。',
+      full: '配好衣服和鞋包。发型和配饰也给建议。',
+      image: '找适合你的颜色和版型，卡片里给两套搭配。',
+    },
+    planNote: '按小时收服务费。衣服另付，试完也可以不买。',
+    bookingNote: '演示不扣款。订单只存在浏览器里。想试接单，把页面顶部的体验角色切到「搭配师」。',
+  },
   skin('minimal', '极简问答', '#who', '#F3A9B6'),
 ];
 
