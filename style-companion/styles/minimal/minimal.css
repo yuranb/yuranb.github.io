@@ -20,7 +20,7 @@ img { display: block; max-width: 100%; height: auto; }
 .skip:focus { top: 12px; }
 
 /* ---------- 舞台 ---------- */
-.stage { position: relative; --ground: #F3A9B6; --ink: #2A0D14; --pad: clamp(20px, 4.4vw, 72px); color: var(--ink); background: var(--ground); min-height: 100svh; display: flex; flex-direction: column; transition: color .4s; }
+.stage { position: relative; --ground: #F3A9B6; --ink: #2A0D14; --pad: clamp(20px, 4.4vw, 72px); color: var(--ink); background: var(--ground); min-height: 100svh; display: flex; flex-direction: column; transition: color .4s; overflow-x: clip; /* 单品进场时放大着落下，不裁会把手机版撑宽 */ }
 .wave { position: absolute; inset: 0; pointer-events: none; }
 .top, .talk { position: relative; }
 .top { display: flex; align-items: center; gap: 12px 24px; padding: 6px var(--pad); min-height: 56px; }

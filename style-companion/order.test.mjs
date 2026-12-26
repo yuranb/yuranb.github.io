@@ -954,12 +954,12 @@ test('order guidance and paid labels follow the stage and the viewing role', () 
     const accepted = orderCard({ state, role }, { ...booking(), status: '已接单' });
     if (role === 'stylist') {
       assert.match(accepted, /你已接单，不能取消了。有问题在这里投诉。/);
-      assert.doesNotMatch(accepted, /签到前取消/);
-    } else assert.match(accepted, /签到前取消，全额退款/);
+      assert.doesNotMatch(accepted, /签到前可取消/);
+    } else assert.match(accepted, /签到前可取消，全额退款/);
     for (const status of ['服务中', '待确认']) {
       const order = { ...filled(), status, checkedInAt: 1, endedAt: status === '待确认' ? 2 : null };
       const html = orderCard({ state, role }, order);
-      assert.doesNotMatch(html, /签到前取消/);
+      assert.doesNotMatch(html, /签到前可取消/);
       if (status === '待确认') {
         assert.match(html, {
           customer: /形象卡片已发给你，看完没问题点“确认逛完了”；满 24 小时未确认自动完成（演示），有疑问点下方投诉。/,

@@ -62,7 +62,7 @@ const set = (title, pieces, colors, lines) => {
 export const WINDOWS = {
   weekend: {
     tint: '#d5ff55',
-    show: { title: '荧光防风衣配阔腿褶裤', top: 'windbreaker', bottom: 'wide', bag: 'crescent', shoe: 'runner' },
+    show: { title: '荧光防风衣配打褶阔腿裤', top: 'windbreaker', bottom: 'wide', bag: 'crescent', shoe: 'runner' },
     f: set('灰绿开衫配浅蓝阔腿裤', 'cardigan/sage wide/denim crescent/canvas runner',
       [['灰绿', '#7d8a72'], ['浅蓝', '#7f90a5'], ['原麻色', '#c9bda6']],
       ['开衫敞着穿，里面搭浅色', '包和鞋选相近的浅色']),
@@ -75,7 +75,7 @@ export const WINDOWS = {
     show: { title: '双排扣西装配褶裥半裙', top: 'blazer', bottom: 'skirt', bag: 'crescent', shoe: 'loafer' },
     f: set('浅蓝西装配深灰半裙', 'blazer/skyblue skirt crescent loafer',
       [['浅蓝', '#aebccd'], ['炭灰', '#35312f'], ['黑色', '#161616']],
-      ['浅色放上身，脸色显亮', '鞋包都用黑色收尾，不添第四个色']),
+      ['浅色放上身，脸色显亮', '鞋和包都选黑色，不再加新颜色']),
     m: set('藏蓝西装配灰色直筒裤', 'blazer/nightblue straight/grey briefcase/black loafer',
       [['藏蓝', '#262b3b'], ['中灰', '#6c6b6a'], ['黑色', '#1d1d1d']],
       ['藏蓝配中灰，正式但没全黑那么板', '包和鞋都用黑皮，把通勤气场收稳']),

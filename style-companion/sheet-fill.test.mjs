@@ -119,11 +119,11 @@ test('text the stylist typed stays even when it reads the same as an example', (
   page.example();
   // 和旧版照片文案同文；又和换图中途的自动配色同文。
   page.type('summary', '衬衫下摆收进裙腰');
-  page.type('colors', '浅蓝、炭灰、奶白、深咖');
+  page.type('colors', '深蓝、浅蓝、奶白、深咖');
   page.pick('secondLook', 'travel-f');
   assert.equal(page.get('colors'), conclusionsFor(brief, ...['look', 'secondLook'].map(key => wholeLook(page.form, key))).colors, '这一步正好同文');
   page.pick('look', 'newyear-m');
-  assert.deepEqual([page.get('summary'), page.get('colors')], ['衬衫下摆收进裙腰', '浅蓝、炭灰、奶白、深咖']);
+  assert.deepEqual([page.get('summary'), page.get('colors')], ['衬衫下摆收进裙腰', '深蓝、浅蓝、奶白、深咖']);
   // 没动过的几格照样跟着换。
   const [first, second] = ['look', 'secondLook'].map(key => wholeLook(page.form, key));
   assert.equal(page.get('cut'), conclusionsFor(brief, first, second).cut);
@@ -148,7 +148,8 @@ test('typing the example text back in by hand still counts as the stylist writin
 test('hair on an example follows a photo of another gender unless the stylist wrote it', () => {
   const page = mount();
   page.example();
-  assert.match(page.get('hairNow'), /好打理的长度/);
+  // 客户没填性别：先写中性的说法，搭配师点了哪张照片再跟着哪张。
+  assert.match(page.get('hairNow'), /见面看过脸型/);
   page.pick('look', 'newyear-m');
   assert.match(page.get('hairNow'), /后颈/);
   page.type('hairNow', '剪短一点');
@@ -169,14 +170,15 @@ test('a saved draft carries its own record, so a new page or tab still follows t
   assert.deepEqual(['colors', 'cut'].map(again.get), Object.values(conclusionsFor(brief, first, second)));
   assert.equal(again.get('summary'), outfitCopy(brief, first).summary);
   assert.deepEqual(['extras', 'hairNow'].map(again.get), ['鞋包都选容易打理的款', '保持发长']);
-  assert.deepEqual(again.stale(), ['extras', 'hairNow']);
+  // 发型那句写下时还没分男女款，换照片不用提示核对。
+  assert.deepEqual(again.stale(), ['extras']);
 });
 
 test('edits that were given up change nothing about the saved draft', () => {
   // 手写的字，放弃的那次编辑里恰好被程序填出过。
   const page = mount();
   page.example();
-  page.type('colors', '松绿、黑色、鼠尾草绿、牛仔蓝');
+  page.type('colors', '松绿、黑色、白色、牛仔蓝');
   page.type('hairNow', '两侧和后颈修干净');
   const order = page.save();
   const dropped = mount({ order });
@@ -184,11 +186,11 @@ test('edits that were given up change nothing about the saved draft', () => {
   dropped.type('hairNow', '');
   dropped.pick('look', 'travel-m');
   dropped.example();
-  assert.deepEqual(['colors', 'hairNow'].map(dropped.get), ['松绿、黑色、鼠尾草绿、牛仔蓝', '两侧和后颈修干净'], '这一步正好同文');
+  assert.deepEqual(['colors', 'hairNow'].map(dropped.get), ['松绿、黑色、白色、牛仔蓝', '两侧和后颈修干净'], '这一步正好同文');
   const back = mount({ order });
   back.pick('look', 'newyear-f');
   back.pick('secondLook', 'date-f');
-  assert.deepEqual(['colors', 'hairNow'].map(back.get), ['松绿、黑色、鼠尾草绿、牛仔蓝', '两侧和后颈修干净']);
+  assert.deepEqual(['colors', 'hairNow'].map(back.get), ['松绿、黑色、白色、牛仔蓝', '两侧和后颈修干净']);
   // 反过来：放弃的编辑动过程序写的字，回来后照样跟着换。
   const example = mount();
   example.example();
@@ -213,7 +215,7 @@ test('no record, a broken one, or one from another draft all count as written by
     assert.deepEqual(again.stale(), []);
     again.pick('look', 'newyear-m');
     for (const name of ['summary', 'extras', 'detail', 'colors', 'cut', 'hairNow']) assert.equal(again.get(name), before[name], name);
-    assert.deepEqual(again.stale(), ['summary', 'extras', 'detail', 'hairNow', 'colors', 'cut']);
+    assert.deepEqual(again.stale(), ['summary', 'extras', 'detail', 'colors', 'cut']);
   }
 });
 

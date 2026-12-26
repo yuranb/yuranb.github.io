@@ -217,25 +217,56 @@ function accessories(photo, look, limit = Infinity) {
   return extras.join('、');
 }
 
+// 性别没填或选“其他”时不替客户猜男款女款：示例用单品库里的长裤搭配，不配照片。
+const NEUTRAL_LOOKS = {
+  daily: { top: ['tee', 'white'], bottom: ['straight', 'denim'], shoes: ['sneaker', 'white'], bag: ['crossbody', 'black'] },
+  commute: { outer: ['blazer', 'navy'], top: ['shirt', 'sky'], bottom: ['trousers', 'charcoal'], shoes: ['loafer', 'black'] },
+  travel: { outer: ['puffer', 'navy'], top: ['knit', 'oat'], bottom: ['straight', 'black'], shoes: ['runner', 'grey'], bag: ['backpack', 'black'] },
+  warm: { top: ['tee', 'olive'], bottom: ['wide', 'navy'], shoes: ['runner', 'white'], bag: ['backpack', 'black'] },
+  newyear: { outer: ['cardigan', 'wine'], top: ['knit', 'cream'], bottom: ['straight', 'black'], shoes: ['loafer', 'brown'] },
+  date: { outer: ['cardigan', 'oat'], top: ['tee', 'white'], bottom: ['straight', 'charcoal'], shoes: ['sneaker', 'white'] },
+};
+export const genderUnknown = brief => !['女', '男'].includes(brief.gender);
+function neutralLook({ occasion, note }) {
+  const key = ['wedding', 'interview'].includes(occasion) ? 'commute'
+    : occasion === 'travel' && isWarmTrip(note) ? 'warm' : occasion;
+  return structuredClone(NEUTRAL_LOOKS[key] || NEUTRAL_LOOKS.daily);
+}
+// 这套是不是上面某个场合的示例。第二套的理由按它自己的场合写。
+function neutralOccasion(look) {
+  const key = Object.keys(NEUTRAL_LOOKS).find(entry => sameLook(NEUTRAL_LOOKS[entry], look));
+  return key === 'warm' ? 'travel' : key;
+}
+
+const NEUTRAL_DETAIL = '版型和尺码见面试过再定。';
+// 不写“现在偏短”这类没见过面就不知道的话。
+const HAIR_LINES = { m: '两侧和后颈修干净', f: '先留到好打理的长度，再定发型', unknown: '见面看过脸型，再定发型' };
+
 export function exampleSheet(brief, photoId) {
   const photos = outfitPhotos(brief);
-  const photo = photos.find(entry => entry.id === photoId) || photos[0];
+  const picked = photos.find(entry => entry.id === photoId);
+  if (!picked && genderUnknown(brief)) {
+    const look = neutralLook(brief);
+    const sheet = { summary: whyForYou(brief, look), extras: accessories(undefined, look, CARD_LINE_MAX), detail: NEUTRAL_DETAIL, look };
+    if (brief.services.includes('hair')) sheet.hairNow = HAIR_LINES.unknown;
+    return sheet;
+  }
+  const photo = picked || photos[0];
   const look = photoLook(photo);
   // 鞋包栏只放单品，裤脚、袖口等穿法留在展开的说明里。
   const sheet = { summary: whyForYou(brief, look, photo), extras: accessories(photo, look, CARD_LINE_MAX), detail: photo.lines.join('。') + '。', look };
-  if (brief.services.includes('hair')) {
-    // 不写“现在偏短”这类没见过面就不知道的话。
-    sheet.hairNow = photo.gender === 'm' ? '两侧和后颈修干净' : '先留到好打理的长度，再定发型';
-  }
+  if (brief.services.includes('hair')) sheet.hairNow = HAIR_LINES[photo.gender];
   return sheet;
 }
 
 // 颜色和版型跟着这两套走，已经选好的第二套不换。
 export function exampleImagePlan(brief, firstLook, chosenSecond) {
   const photos = outfitPhotos(brief);
-  const first = matchingPhoto(brief, firstLook) || photos[0];
-  const second = photos.find(photo => photo.occasion !== first.occasion && photo.gender === first.gender);
-  const secondLook = chosenSecond || photoLook(second);
+  // 性别不明时跟着搭配师点的照片走；没点照片就继续给长裤搭配。
+  const first = matchingPhoto(brief, firstLook) || (genderUnknown(brief) ? null : photos[0]);
+  const secondLook = chosenSecond || (first
+    ? photoLook(photos.find(photo => photo.occasion !== first.occasion && photo.gender === first.gender))
+    : structuredClone(NEUTRAL_LOOKS[sameLook(firstLook, NEUTRAL_LOOKS.daily) ? 'commute' : 'daily']));
   return { ...conclusionsFor(brief, firstLook, secondLook), secondSummary: outfitCopy(brief, secondLook, true).summary, secondLook };
 }
 
@@ -247,10 +278,11 @@ export function conclusionsFor(brief, ...looks) {
 // 第二套只说这套自己的理由，不把客户的备注再说一遍。
 export function outfitCopy(brief, look, second = false) {
   const photo = matchingPhoto(brief, look);
-  const summary = whyForYou(second ? { occasion: photo?.occasion || brief.occasion } : brief, look, photo);
+  const summary = whyForYou(second ? { occasion: photo?.occasion || neutralOccasion(look) || brief.occasion } : brief, look, photo);
   if (photo) return second ? { summary: brief.occasion === 'travel' && photo.occasion === 'daily'
     ? photoPurpose(photo).replace('平时出门穿', '回来后平时穿') : photoPurpose(photo) } : exampleSheet(brief, photo.id);
-  return { summary, extras: accessories(photo, look, CARD_LINE_MAX) };
+  const neutral = genderUnknown(brief) && neutralOccasion(look) ? { detail: NEUTRAL_DETAIL } : {};
+  return { summary, extras: accessories(photo, look, CARD_LINE_MAX), ...neutral };
 }
 
 export function visibleBrief(order, role) {
