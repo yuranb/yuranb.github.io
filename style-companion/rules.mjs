@@ -6,7 +6,7 @@ import { shanghaiDate, startInstant, nextDate } from './time.mjs';
 export { moderate };
 
 export const HOUR = 3600000;
-export const REFUND_COPY = '搭配师到场签到前取消，全额退款（演示）';
+export const REFUND_COPY = '搭配师签到前可取消，全额退款（演示）';
 const ACCEPT_HOURS = 2;
 const CONFIRM_HOURS = 24;
 const TIMEOUT_COPY = {
@@ -19,7 +19,7 @@ export function orderRule(status, role, hasCard = false) {
   const complaint = role === 'admin' ? '' : role ? '有问题在这里投诉。' : '有问题可以在订单里投诉（演示）。';
   const onOrder = role === 'customer' || role === 'stylist';
   if (status === '待接单') {
-    return TIMEOUT_COPY[status] + '搭配师到场签到前，' + (role && role !== 'customer' ? '客户' : '你') + '也可以取消。两种都全额退款（演示）。';
+    return TIMEOUT_COPY[status] + '搭配师签到前，' + (role && role !== 'customer' ? '客户' : '你') + '也可以取消。两种都全额退款（演示）。';
   }
   if (status === '已完成') return onOrder ? '有疑问点下方投诉（演示）。' : '有疑问可在订单里投诉（演示）。';
   if (status === '待确认') {

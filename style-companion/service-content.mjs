@@ -14,11 +14,11 @@ export const OCCASIONS = [
 
 // short 用在预约和订单里：那里“全面形象分析”只指 3 小时的方案，单选这一项就叫“形象分析”。
 export const SERVICES = [
-  { id: 'analysis', label: '全面形象分析', short: '形象分析', desc: '看清哪些颜色衬你、什么版型合身，再搭两套。约满 3 小时，并选上服装搭配。' },
+  { id: 'analysis', label: '全面形象分析', short: '形象分析', desc: '看清哪些颜色衬你、什么版型合身，再搭两套。要约满 3 小时并选上服装搭配。' },
   { id: 'hair', label: '发型建议', desc: '留多长、要不要刘海、染什么色。只给建议，不剪不染。' },
   { id: 'outfit', label: '服装搭配', desc: '进店一件件试，合不合适当场告诉你。' },
   { id: 'shoes', label: '鞋子', desc: '按你要走多少路来挑，顺便看好裤长和裙长。' },
-  { id: 'bags', label: '包和帽子', desc: '装得下你的东西，也配得上这一身。' },
+  { id: 'bags', label: '包和帽子', desc: '先看装不装得下你的东西，再看配不配这一身。' },
   { id: 'accessories', label: '配饰', desc: '腰带、围巾、项链，挑一两件就够。' },
 ];
 

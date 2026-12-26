@@ -1,6 +1,6 @@
 import {
   renderBrief, renderSheet, validateSheet, validateImagePlan, validateDelivery, hasImagePlan, hasKeptPlan, briefNeeds,
-  sheetFields, sheetRequired, showOutfit, outfitPhotos, photoLook, matchingPhoto, bindPhoto, bindImageCard,
+  sheetFields, sheetRequired, showOutfit, outfitPhotos, photoLook, matchingPhoto, bindPhoto, bindImageCard, genderUnknown,
 } from './brief.mjs';
 import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX, IMAGE_FIELDS, OCCASIONS, SECOND_SUMMARY, planTitle } from './service-content.mjs';
 import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
@@ -352,7 +352,8 @@ function sheetForm(order, person) {
     '<form id="sheet-' + esc(order.id) + '" class="sheet-form"><h3>填写形象卡片</h3>',
     '<fieldset' + (person.status !== 'approved' ? ' disabled' : '') + '><legend>点一张整套照片，再写几句短话。每行最多 ' + CARD_LINE_MAX + ' 字，带 * 的结束前要填。</legend>',
     '<button type="button" class="quiet" data-example>一键填示例（演示）</button>',
-    '<p class="subtle">只填空着的，你写过的不会改。照片都是 AI 示意图。</p>',
+    '<p class="subtle">只填空着的，你写过的不会改。照片都是 AI 示意图。'
+      + (genderUnknown(order.brief) ? '客户没指定男女款，示例先配长裤搭配。' : '') + '</p>',
     image ? '<h4>形象分析</h4>' + IMAGE_FIELDS.map(field => row(field, plan[field.id], true)).join('') : '',
     outfitPicker('look', image ? '第一套搭配' : '整套搭配', order.brief, saved.look),
     asked, required.map(field => row(field, saved[field.id], true)).join(''),

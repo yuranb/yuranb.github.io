@@ -86,12 +86,12 @@ test('a finished order points to complaints instead of cancelling, and the compl
   const done = { ...booking(), status: '已完成', checkedInAt: 1, endedAt: 2, completedAt: 3 };
   views(done).forEach((html, index) => {
     assert.match(html, index ? /有疑问点下方投诉（演示）。/ : /有疑问可在订单里投诉（演示）。/);
-    assert.doesNotMatch(html, /签到前取消|签到后只能/);
+    assert.doesNotMatch(html, /签到前可取消|签到后只能/);
   });
   for (const html of views(done).slice(1)) assert.match(html, /class="complaint/);
   for (const html of views({ ...done, status: '服务中', endedAt: null, completedAt: null })) {
     assert.match(html, /已经签到，不能取消了/);
-    assert.doesNotMatch(html, /签到前取消/);
+    assert.doesNotMatch(html, /签到前可取消/);
   }
 });
 

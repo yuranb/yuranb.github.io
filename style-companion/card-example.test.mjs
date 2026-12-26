@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { whyForYou, exampleConclusions, photoPurpose } from './card-example.mjs';
 import { exampleSheet, exampleImagePlan, conclusionsFor, matchingPhoto, outfitCopy, outfitPhotos, photoLook, renderSheet, validateImagePlan, validateSheet } from './brief.mjs';
+import { lookColors } from './outfit-library.mjs';
 import { CARD_LINE_MAX, GENDERS, OCCASIONS, PLANS } from './service-content.mjs';
 import { OUTFIT_PHOTOS } from './outfit-photos.mjs';
 import { freshState } from './store.mjs';
@@ -24,11 +25,32 @@ test('for every occasion and gender the example colours are colours of the two c
     validateSheet(sheet, b, true);
     validateImagePlan(plan, { hours: 3, brief: b, sheet });
     const photos = [sheet.look, plan.secondLook].map(look => matchingPhoto(b, look));
-    const real = photos.map(photo => photo.colors.map(color => color.label));
+    // 没分男女款时不配照片，颜色看单品。
+    assert.equal(photos.every(Boolean), ['女', '男'].includes(gender), id + gender);
+    const real = photos.map((photo, index) => (photo?.colors || lookColors([sheet.look, plan.secondLook][index])).map(color => color.label));
     const colors = plan.colors.split('、');
     assert.ok(colors.every(color => real.flat().includes(color)), id + gender + plan.colors);
     assert.ok(real.every(set => set.some(color => colors.includes(color))), id + gender + '两套都要有颜色');
     assert.equal(plan.cut.split('；').length, 2, id + gender + plan.cut);
+  }
+});
+
+test('a customer who gave no men or women style never gets one guessed for them', () => {
+  for (const { id } of OCCASIONS) for (const gender of ['', '其他']) for (const note of ['', '热天旅行。']) {
+    const b = brief({ occasion: id, gender, note: id === 'other' ? note || '去听音乐会' : note });
+    const sheet = exampleSheet(b);
+    const plan = exampleImagePlan(b, sheet.look);
+    for (const look of [sheet.look, plan.secondLook]) {
+      assert.equal(matchingPhoto(b, look), undefined, id + gender);
+      assert.ok(!look.dress && look.bottom[0] !== 'aline' && look.top[0] !== 'blouse', id + gender);
+    }
+    assert.notDeepEqual(sheet.look, plan.secondLook, id + gender);
+    assert.equal(sheet.hairNow, '见面看过脸型，再定发型');
+    assert.ok([sheet.summary, sheet.extras, plan.secondSummary, plan.colors, plan.cut].every(line => line && line.length <= CARD_LINE_MAX), id + gender);
+    // 搭配师自己点了男款照片，第二套和发型跟着这张走。
+    const man = outfitPhotos(b).find(photo => photo.gender === 'm');
+    assert.equal(matchingPhoto(b, exampleImagePlan(b, photoLook(man)).secondLook).gender, 'm');
+    assert.equal(exampleSheet(b, man.id).hairNow, '两侧和后颈修干净');
   }
 });
 
