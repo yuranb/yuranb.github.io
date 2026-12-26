@@ -1,6 +1,7 @@
 /* 橱窗的石墨底、银色挂杆和试衣间灯带。亮黄绿留给主要操作。 */
 html[data-skin="window3d"] {
   color-scheme: dark;
+  scroll-padding-top:36px;
   --font-sans: "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-serif: var(--font-sans);
   --bg-paper: #111214;
@@ -35,7 +36,19 @@ html[data-skin="window3d"] :is(header,footer),html[data-skin="window3d"] body[da
 html[data-skin="window3d"] header {padding-block:14px}
 html[data-skin="window3d"] .brand {font-weight:900;letter-spacing:-.05em;gap:6px}
 html[data-skin="window3d"] .brand::before {content:"";width:48px;height:40px;background:url(brand.svg) center/contain no-repeat}
-html[data-skin="window3d"] .demo {font-size:12px;letter-spacing:0}
+html[data-skin="window3d"] body[data-view] .demo {
+  position:sticky;top:0;background:var(--bg-paper);color:var(--ink-secondary);
+  font-size:12px;letter-spacing:0;padding:5px 8px;
+}
+html[data-skin="window3d"] :is(#role,#active-stylist) {min-height:44px}
+html[data-skin="window3d"] :is(summary,.back-link,#nav a) {min-height:44px}
+html[data-skin="window3d"] .outfit-card-more summary:focus-visible {outline-color:#0d59be}
+@media(max-width:365px) {
+  html[data-skin="window3d"] {scroll-padding-top:52px}
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-skin="window3d"] {scroll-behavior:auto}
+}
 html[data-skin="window3d"] :is(.role,.city) {font-size:14px;letter-spacing:0}
 html[data-skin="window3d"] #role {background:#17191c}
 html[data-skin="window3d"] #nav a:hover {border-color:currentColor}
@@ -295,6 +308,13 @@ html[data-skin="window3d"] #pricing {border-top:1px solid var(--line-hairline);p
   html[data-skin="window3d"] .panel[data-order] {background:none;box-shadow:none}
   html[data-skin="window3d"] .sheet-form {padding:16px 12px}
   html[data-skin="window3d"] .actions {gap:8px}
+  html[data-skin="window3d"] .actions > :is(button,.button) {flex:1 1 auto}
+  html[data-skin="window3d"] .image-sheet .outfit-card-lead small {display:block;margin-bottom:4px}
+  html[data-skin="window3d"] .order-top {flex-wrap:wrap}
+  html[data-skin="window3d"] .order-top h3 {margin:0}
+  html[data-skin="window3d"] .order-top .status::before {display:none}
+  html[data-skin="window3d"] .sheet-form legend {line-height:1.6}
+  html[data-skin="window3d"] .sheet-form :is([data-example],button[type="submit"]) {width:100%}
 }
 @media(max-width:365px) {
   html[data-skin="window3d"] #booking,html[data-skin="window3d"] .profile-pair {grid-template-columns:minmax(0,1fr)}
