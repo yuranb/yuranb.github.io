@@ -70,7 +70,11 @@
   .sticky-booking-info { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2); }
   .sticky-booking-info small { white-space: normal; }
   .sticky-booking-bar { width: 100%; max-width: 100%; min-width: 0; }
-  html[data-skin] header { flex-wrap: wrap; }
+  body[data-view] > header { flex-wrap: wrap; }
+  .hero-eyebrow { text-wrap: balance; }
+  html:not([data-skin]) body[data-view] > header { gap: var(--s2) var(--s4); }
+  html:not([data-skin]) body[data-view] > header #nav { order: 1; flex-wrap: wrap; gap: var(--s4); }
+  html:not([data-skin]) body[data-view] > header .role { flex-wrap: wrap; gap: var(--s2); }
   html[data-skin] .role { flex-wrap: wrap; max-width: 100%; margin-left: auto; }
   html[data-skin] .role select { max-width: 100%; min-width: var(--target); }
   html[data-skin] #nav { flex-wrap: wrap; }
@@ -80,7 +84,9 @@
   .outfit-card-art { flex: auto; }
   .outfit-card-head h3 { font-size: var(--type-section); line-height: var(--leading-section); }
   .outfit-card :is(p, small, li, dl > div) { font-size: var(--type-label); line-height: var(--leading-label); }
-  .outfit-card dl > div { grid-template-columns: minmax(0, 4.5em) minmax(0, 1fr); gap: var(--s2); }
+  .outfit-card dl > div { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); }
+  .outfit-card dt { flex: 0 0 7.25em; max-width: 100%; }
+  .outfit-card dd { flex: 1 1 8em; text-wrap: balance; word-break: keep-all; }
   .outfit-card :is(.outfit-card-head, .outfit-card-text, .outfit-card-more) { padding: var(--s4); }
   .outfit-card .outfit-card-more { padding-block: 0; }
   .outfit-card .outfit-card-text { padding-block: var(--s3); }
@@ -118,11 +124,26 @@
   html[data-skin] .brief-summary > div { grid-template-columns: minmax(0, 5em) minmax(0, 1fr); padding: 0; }
   html[data-skin] .actions button:not([data-action=accept]):not([data-action=checkin]):not([data-action=end]):not([data-action=confirm]) { background: transparent; color: var(--ink-primary); border-color: var(--line-strong); }
   html[data-skin] .actions .danger { color: var(--danger); }
-  .show :is(header, footer) { padding-inline: 0; }
+  .show header, body[data-ui-home=window3d] > footer { padding-inline: 0; }
   .show header { height: auto; min-height: 4rem; flex-wrap: wrap; gap: var(--s2); padding-block: var(--s2); }
   .show .brand { flex-wrap: wrap; }
   .show nav { flex-wrap: wrap; }
   .show .hero { display: flex; flex-direction: column; gap: var(--s4); padding-block: var(--s4); }
+  body[data-ui-home=window3d]:has(#list:empty) :is(nav, .action, .showroom, main, footer),
+  body[data-ui-home=window3d]:has(.book) .load-note { display: none; }
+  .show .load-note a { text-decoration: underline; }
+  body:has(#boot-status) #reset { display: none; }
+  @media (scripting: none) {
+    body:has(.boot-summary) :is(.role, .boot-looks) { display: none; }
+    main:has(.boot-summary) { min-height: auto; }
+    .boot-summary .hero-title { grid-column: 1 / -1; }
+  }
+  .show .pitch { container-type: inline-size; }
+  .show .pitch h1 { font-size: min(14.8cqw, clamp(2.5rem, 5.1vw, 4.75rem)); white-space: nowrap; }
+  html[data-skin=window3d] [data-order] > small { display: block; word-break: keep-all; overflow-wrap: anywhere; }
+  html[data-skin=window3d] :is(.detail-facts dd, #total span, .brief-summary dd) { word-break: keep-all; overflow-wrap: anywhere; }
+  .stylist .intro, html[data-skin=window3d] :is(.detail-bio, .detail-facts dd, .booking-disclaimer),
+  html[data-skin=window3d] body[data-view=desk] main > label + p { text-wrap: balance; }
   .show .scene { width: 100%; margin: 0; aspect-ratio: 1.46; }
   /* The aria-hidden wall sign is part of the 3D illustration, sized with its scene. */
   .show .wall span { font-size: 18cqw; line-height: 1; }
@@ -142,6 +163,7 @@
   #list { grid-template-columns: minmax(0, 1fr); gap: var(--s6); }
   a.book, .choose-plan { background: transparent; border: 1px solid currentColor; }
   .more { background: transparent; border: 1px solid currentColor; color: inherit; }
+  .studio fieldset > legend, .slot-options > legend { grid-column: 1 / -1; }
   .studio fieldset span { height: auto; min-height: 8rem; padding-bottom: var(--s2); }
   .show fieldset span { background-color: #25272b; color: #fff; }
   .show fieldset input:checked + span { color: #17191c; }
@@ -153,6 +175,12 @@
   :is(.ticket, .ticket strong) { white-space: normal; overflow-wrap: anywhere; }
   #options article { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hang' 'ticket' 'title' 'text'; }
   #options .hang { height: 12rem; margin: 0; }
+  #options .set { width: min(100%, 15rem); justify-self: center; }
+  #options .p-solo { width: min(100%, 12rem); left: 50%; translate: -50% 0; }
+  #options .p-bottom { left: auto; right: 0; }
+  #options .ticket { padding-left: var(--s6); align-self: start; }
+  #options .choose-plan { grid-column: 1 / -1; text-wrap: balance; }
+  .plans .steps-title { margin-top: var(--s6); }
   .fabric-tabs .piece { margin-left: 0; left: 50%; translate: -50% 0; }
   html[data-skin=window3d] .detail-split { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
   html[data-skin=window3d] :is(.detail-showcase, .detail-profile, .detail-facts) { display: contents; }
@@ -274,7 +302,7 @@
     .show .direct { margin: 0; }
     .show .cta { order: 0; }
 
-    .outfit-card dl > div { grid-template-columns: 4.5em minmax(0, 1fr); gap: var(--s2); }
+    #options .plan-image { grid-template: 'hang' auto 'ticket' auto 'title' auto 'text' auto / minmax(0, 1fr); }
     #options article { grid-template: 'hang ticket' auto 'hang title' auto 'hang text' 1fr / 44% minmax(0, 1fr); }
   }
   @media (min-width: 840px) {
@@ -287,10 +315,13 @@
     .image-sheet .outfit-card-head h3 { font-size: var(--type-title); line-height: var(--leading-title); }
     .image-sheet .outfit-card .outfit-card-more { padding-block: var(--s2); }
     html[data-skin] #booking > label:has([name=mall], [name=meet]) { grid-column: auto; }
+    html:not([data-skin]) body[data-view] > header #nav { order: 0; }
     html[data-skin] header { display: flex; gap: var(--s5); }
     html[data-skin] header .city { display: block; }
     html[data-skin] header #nav { margin-left: auto; gap: var(--s5); }
     html[data-skin] header .role { flex-wrap: nowrap; margin-left: 0; }
+    #options { grid-template-columns: minmax(13rem, 1fr) 1.15fr 1.75fr; }
+    #options article, #options .plan-image { grid-template: auto auto auto 1fr auto / minmax(0, 1fr); }
     .show nav { gap: var(--s5); }
     .show .pitch { gap: 0; align-self: center; }
     .show .pitch h1 { margin-block: var(--s5); }
@@ -306,6 +337,7 @@
     :is(.panel, .booking-panel) { padding: var(--s5); }
     html[data-skin] .detail-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     html[data-skin=window3d] .detail-split { grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); }
+    html[data-skin=window3d] .detail-profile { padding-inline: 0; }
     html[data-skin=window3d] :is(.detail-showcase, .detail-profile, .detail-facts) { display: block; }
     html[data-skin] .detail-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
     html[data-skin=window3d] .detail-facts > div:nth-child(3) { grid-area: auto; }
@@ -316,6 +348,28 @@
   }
   @media (min-width: 1200px) {
     .show .pitch .action { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  }
+  html[data-skin=window3d] body { container: booking-page / inline-size; }
+  /* 放大后整页放不下 18 个汉字时，保留表单内的合计和付款，取消重复的固定栏。 */
+  @container booking-page (inline-size < 18ic) {
+    html[data-skin=window3d] .sticky-booking-bar, html[data-skin=window3d] #total::before { display: none; }
+    html[data-skin=window3d] .demo { position: static; }
+    html[data-skin=window3d] :is(button, .button, .back-link, .outfit-card p) { text-wrap: balance; }
+    html[data-skin=window3d] .handoff button { padding-inline: 0; }
+    html[data-skin=window3d] header { display: flex; flex-wrap: wrap; }
+    html[data-skin=window3d] .detail-split { display: flex; flex-direction: column; }
+    html[data-skin=window3d] .detail-gallery { width: 65%; }
+    html[data-skin=window3d] .booking-panel { padding-inline: var(--s2); }
+    html[data-skin=window3d] .image-sheet:has(> .outfit-card) { padding-inline: 0; }
+    html[data-skin=window3d] .image-sheet :is(.outfit-card-head, .outfit-card-text) { padding-inline: var(--s2); }
+    html[data-skin=window3d] .image-sheet .outfit-card-head h3 { font-size: var(--type-body); line-height: var(--leading-body); }
+    html[data-skin=window3d] .outfit-look-note { display: block; }
+    html[data-skin=window3d] .outfit-card-lead { font-size: var(--type-label); line-height: var(--leading-label); }
+    html[data-skin=window3d] :is(.outfit-look-note, .outfit-card-lead) { word-break: keep-all; overflow-wrap: anywhere; }
+    html[data-skin=window3d] .outfit-tabs label { padding-inline: 0; text-wrap: balance; }
+    html[data-skin=window3d] #total { clip-path: none; padding-inline: var(--s1); }
+    html[data-skin=window3d] #total-amount { font-size: var(--type-section); text-wrap: balance; }
+    html[data-skin=window3d] body[data-view=detail] footer { padding-bottom: var(--s6); }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
