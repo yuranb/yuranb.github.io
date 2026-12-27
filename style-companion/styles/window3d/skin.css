@@ -338,7 +338,11 @@ html[data-skin="window3d"] #pricing {border-top: 1px solid var(--line-hairline);
   html[data-skin="window3d"] .panel[data-order] {background: none;box-shadow: none}
   html[data-skin="window3d"] .sheet-form {padding: var(--s4) var(--s4)}
   html[data-skin="window3d"] .actions {gap: var(--s5)}
-  html[data-skin="window3d"] .actions > :is(button,.button) {flex: 1 1 auto}
+  html[data-skin="window3d"] .actions > :is(button,.button) {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  html[data-skin="window3d"] .actions .reject {margin-inline-start: 0}
   html[data-skin="window3d"] .image-sheet .outfit-card-lead small {display: block;margin-bottom: var(--s1)}
   html[data-skin="window3d"] .order-top {flex-wrap: wrap}
   html[data-skin="window3d"] .order-top h3 {margin: 0}
@@ -374,7 +378,8 @@ html[data-skin="window3d"] #pricing {border-top: 1px solid var(--line-hairline);
   html[data-skin="window3d"] .panel[data-order] {background:revert-layer;box-shadow:revert-layer;}
   html[data-skin="window3d"] .sheet-form {padding:revert-layer;}
   html[data-skin="window3d"] .actions {gap:revert-layer;}
-  html[data-skin="window3d"] .actions > :is(button,.button) {flex:revert-layer;}
+  html[data-skin="window3d"] .actions > :is(button,.button) {width:revert-layer;flex:revert-layer;}
+  html[data-skin="window3d"] .actions .reject {margin-inline-start:revert-layer;}
   html[data-skin="window3d"] .image-sheet .outfit-card-lead small {display:revert-layer;margin-bottom:revert-layer;}
   html[data-skin="window3d"] .order-top {flex-wrap:revert-layer;}
   html[data-skin="window3d"] .order-top h3 {margin:revert-layer;}
