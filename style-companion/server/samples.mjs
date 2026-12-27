@@ -1,7 +1,7 @@
 // 第一次启动时放进去的虚构搭配师和示例单。每一单都走真实规则生成，不手写状态。
 import { randomUUID } from 'node:crypto';
 import { CONFIG, seedStylists } from '../config.mjs';
-import { book, transition, review, complain, adjudicate, conflicts, HOUR } from '../rules.mjs';
+import { appointmentEnd, book, checkinOpens, transition, review, complain, adjudicate, conflicts, HOUR } from '../rules.mjs';
 import { exampleSheet, exampleImagePlan } from '../brief.mjs';
 import { nextDate, shanghaiDate } from '../time.mjs';
 
@@ -27,7 +27,12 @@ export function sampleOrders(people, config, now) {
   const drop = (order, action, role, ago) => add({ ...transition(order, action, role, now - ago), closedAt: now - ago });
   // 都在下单半小时后接单，超过 2 小时就算没人接。
   const accept = order => transition(order, 'accept', 'stylist', order.createdAt + 30 * MINUTE);
-  const checkin = (order, ago) => transition(order, 'checkin', 'stylist', now - ago);
+  // 签到时间是从现在倒推的，和约定时间对不上时，当作点过“跳到约定时间”。
+  const checkin = (order, ago) => {
+    const at = now - ago;
+    const fits = at >= checkinOpens(order) && at < appointmentEnd(order);
+    return transition(fits ? order : { ...order, demoStart: at }, 'checkin', 'stylist', at);
+  };
   const end = (order, ago) => {
     const sheet = exampleSheet(order.brief);
     const card = { ...order, sheet };

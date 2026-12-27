@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, seedStylists } from './config.mjs';
-import { book, slotAvailable, moderate, adjudicate, complain, transition, conflicts } from './rules.mjs';
+import { arrive, book, slotAvailable, moderate, adjudicate, complain, transition, conflicts } from './rules.mjs';
 import { dateString } from './ui.mjs';
 import { freshState, validState } from './store.mjs';
 
@@ -80,7 +80,7 @@ test('R1 no remaining Guangzhou slots advances default date', async () => {
 
 test('R6 after-check-in full refund retains occupied slot', () => {
   let order = transition(make(), 'accept', 'stylist', 1);
-  order = transition(order, 'checkin', 'stylist', 2);
+  order = transition(arrive(order, 'stylist', 1), 'checkin', 'stylist', 2);
   order = complain(order, 'customer', '未按约提供服务', '请核对服务', 3);
   order = adjudicate(order, 'full', 0, '退款理由', 'admin', 4);
   assert.equal(conflicts([order], data), true);

@@ -69,7 +69,8 @@ try {
   ok(pending && !pending.phone && !pending.brief.height, '接单前，搭配师看不到电话和身高');
   ok((await s1('accept', { id })).status === 200 && (await mine(s1)).phone === a.phone, '搭配师接单，看到电话');
   ok((await customer(a.key)).status === '已接单', '客人那边变成已接单');
-  await s1('checkin', { id });
+  ok((await s1('checkin', { id })).status === 409, '没到约定时间，签不了到');
+  ok((await s1('arrive', { id })).status === 200 && (await s1('checkin', { id })).status === 200, '用演示按钮跳到约定时间，签到成功');
   const sheet = { ...exampleSheet(a.brief), summary: '上线检查写的一句。' };
   await s1('card', { id, sheet });
   ok(!(await customer(a.key)).sheet, '卡片没交付前，客人看不到');

@@ -1,7 +1,7 @@
 import { validateBrief, validateImagePlan, validateSheet } from './brief.mjs';
 import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { MEETING_MAX } from './meeting.mjs';
-import { price, allocation, RESOLVED } from './rules.mjs';
+import { price, allocation, NO_CHECKIN, RESOLVED } from './rules.mjs';
 
 export const STORAGE_KEY = 'style-companion-v3';
 export const VERSION = 3;
@@ -20,7 +20,7 @@ export function freshState() {
 const isText = value => typeof value === 'string';
 const isTime = value => Number.isSafeInteger(value) && value >= 0;
 const nullableTime = value => value === null || isTime(value);
-const statuses = ['待接单', '已接单', '服务中', '待确认', '已完成', '已拒单', '已取消', '投诉处理中', ...RESOLVED];
+const statuses = ['待接单', '已接单', '服务中', '待确认', '已完成', '已拒单', '已取消', '投诉处理中', NO_CHECKIN, ...RESOLVED];
 
 export function validState(state, now = Number.MAX_SAFE_INTEGER) {
   try {
@@ -72,6 +72,9 @@ export function validState(state, now = Number.MAX_SAFE_INTEGER) {
         if (!['customer', 'stylist'].includes(role) || !entry || !isText(entry.text) || !Number.isInteger(entry.stars) || entry.stars < 1 || entry.stars > 5) return false;
       }
       if (!order.complaints.every(entry => entry && isText(entry.category) && isText(entry.reason) && isText(entry.by) && isTime(entry.at))) return false;
+      if (order.statements !== undefined && !(Array.isArray(order.statements)
+        && order.statements.every(entry => entry && ['customer', 'stylist'].includes(entry.by) && isText(entry.text) && isTime(entry.at)))) return false;
+      if (![order.demoStart, order.missedAt].every(value => value === undefined || isTime(value))) return false;
       if (order.adjudication !== null && (!order.adjudication || !isText(order.adjudication.reason) || !isTime(order.adjudication.at))) return false;
       if (order.timeout !== null && !isText(order.timeout)) return false;
     }
@@ -87,14 +90,14 @@ function validTimeline(order, now) {
   if (stamps.some(value => value < createdAt)) return false;
   if (endedAt !== null && (checkedInAt === null || endedAt < checkedInAt)) return false;
   if (completedAt !== null && (endedAt === null || completedAt < endedAt)) return false;
-  if (['待接单', '已接单', '已拒单', '已取消'].includes(status)
+  if (['待接单', '已接单', '已拒单', '已取消', NO_CHECKIN].includes(status)
     && [checkedInAt, endedAt, completedAt].some(value => value !== null)) return false;
   if (status === '服务中' && (checkedInAt === null || endedAt !== null || completedAt !== null)) return false;
   if (status === '待确认' && (checkedInAt === null || endedAt === null || completedAt !== null)) return false;
   if (status === '已完成' && [checkedInAt, endedAt, completedAt].some(value => value === null)) return false;
   if (!Array.isArray(order.complaints) || order.complaints.some(entry => !entry || !isTime(entry.at)
     || entry.at < Math.max(...stamps))) return false;
-  if ((status === '投诉处理中' || RESOLVED.includes(status)) && !order.complaints.length) return false;
+  if ((status === '投诉处理中' || (RESOLVED.includes(status) && order.missedAt === undefined)) && !order.complaints.length) return false;
   if (status === '投诉处理中' && order.adjudication !== null) return false;
   if (RESOLVED.includes(status)) {
     const decision = order.adjudication;

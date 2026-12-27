@@ -1,6 +1,6 @@
 // 只有服务器版才有的几块：登录、私密链接、邀请、可约时间和结算。其余页面和静态版是同一份。
 import { shanghaiDate } from '../time.mjs';
-import { recognized } from '../rules.mjs';
+import { NO_CHECKIN, recognized } from '../rules.mjs';
 import { payTerms } from '../stylist.mjs';
 import { notifyDone } from '../orders.mjs';
 import { $, esc, yuan, options, notify, handleForm } from '../ui.mjs';
@@ -83,7 +83,7 @@ export function showOrder(id) {
 }
 
 export const server = {
-  privacy: '身高、体重、年龄段和性别，只有接单的搭配师在服务结束前看得到。服务结束满 30 天会删除客户资料、卡片和投诉文字。',
+  privacy: '身高、体重、年龄段和性别，只有接单的搭配师在服务结束前看得到。服务结束满 30 天会删除客户资料、卡片和投诉文字；没有签到的单，从约定结束算起。',
   bookingNote: '演示不扣款。约好后会给你一条私密链接，换手机也能打开这一单。',
   pendingNote: '搭配师接单后，这里会自动更新。演示不扣款。',
   waiting: '等搭配师接单。接了、拒了或到时间没人接，这里都会自动更新。',
@@ -128,7 +128,7 @@ export const server = {
 
   // 预约
   phoneField: '<label class="full">联系手机 *<input name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="11" required placeholder="例如 13000000000">'
-    + '<small class="field-hint">请填虚构号码。只有接单的搭配师看得到，服务结束后最多保留 30 天。</small></label>',
+    + '<small class="field-hint">请填虚构号码。只有接单的搭配师看得到，服务结束后最多保留 30 天，没签到的从约定结束算起。</small></label>',
   openBooked(ctx) {
     const { id, body } = remote.booked;
     ctx.go('confirmation/' + id);
@@ -154,7 +154,7 @@ export const server = {
   deskTop(ctx, person, orders) {
     const total = list => yuan(list.reduce((sum, order) => sum + order.settlement.stylist, 0));
     const settled = orders.filter(recognized);
-    const open = orders.filter(order => ['已接单', '服务中', '待确认', '投诉处理中'].includes(order.status));
+    const open = orders.filter(order => ['已接单', '服务中', '待确认', '投诉处理中', NO_CHECKIN].includes(order.status));
     return '<section class="panel desk-summary"><div class="order-top"><h2>' + esc(person.name) + '</h2><span class="status">' + statusText[person.status] + '</span></div>'
       + (person.status === 'pending' ? '<p class="warning">资料已交，等管理员审核。通过后这里会自动更新，客户也能约你了。</p>' : '')
       + (person.status === 'suspended' ? '<p class="warning">账号已暂停：做完手上的单，不再接新单。理由：' + esc(person.suspensionReason) + '</p>' : '')
@@ -194,8 +194,9 @@ export const server = {
     const names = Object.fromEntries(stylists.map(person => [person.id, person.name]));
     const count = (list, text) => list.length ? '<li><b>' + list.length + '</b> ' + text + '</li>' : '';
     const todo = count(orders.filter(order => order.status === '投诉处理中'), '件投诉等裁决')
+      + count(orders.filter(order => order.status === NO_CHECKIN), '单没有签到，等裁决')
       + count(stylists.filter(person => person.status === 'pending'), '位搭配师等审核')
-      + count(orders.filter(order => order.status === '待接单'), '单还没人接，满 2 小时自动退款');
+      + count(orders.filter(order => order.status === '待接单'), '单还没人接，满 2 小时或到约定时间自动退款');
     const list = orders.filter(order => order.date === today && !['已取消', '已拒单'].includes(order.status)).sort((a, b) => a.start - b.start);
     const tests = orders.filter(order => order.test).length;
     return '<section class="panel"><h2>今天 · ' + today + '</h2>'

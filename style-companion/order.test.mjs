@@ -6,7 +6,7 @@ import { saveHandoff, readHandoff } from './handoff.mjs?v=5';
 import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } from './service-content.mjs';
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
-import { book, orderRule, transition } from './rules.mjs';
+import { arrive, book, orderRule, transition } from './rules.mjs';
 import { bindCardDetails, coveredBy, hiddenBy, notifyDone, orderCard } from './orders.mjs';
 import { notify } from './ui.mjs';
 import { isBlank } from './moderation.mjs';
@@ -26,7 +26,7 @@ function booking({ hours = 3, start = 10, ...patch } = {}) {
     mall: CONFIG.malls.find(mall => mall.area === state.stylists[0].area).name, brief: brief(patch),
   }, state.stylists[0], [], state.config, '2020-01-01', 0) };
 }
-const serve = order => transition(transition(order, 'accept', 'stylist', 1), 'checkin', 'stylist', 2);
+const serve = order => transition(arrive(transition(order, 'accept', 'stylist', 1), 'stylist', 1), 'checkin', 'stylist', 2);
 function filled(patch) {
   const order = serve(booking(patch));
   const sheet = exampleSheet(order.brief);
@@ -1006,7 +1006,7 @@ test('pending or suspended stylists cannot accept new orders, while suspended ha
   const pending = orderCard({ state, role: 'stylist' }, { ...booking({ hours: 1 }), status: '待接单' });
   assert.match(pending, /disabled data-action="accept"/);
   state.stylists[0].status = 'suspended';
-  const accepted = orderCard({ state, role: 'stylist' }, { ...filled({ hours: 1 }), status: '已接单' });
+  const accepted = orderCard({ state, role: 'stylist' }, { ...filled({ hours: 1 }), status: '已接单', demoStart: Date.now() });
   assert.match(accepted, /data-action="checkin"/);
   assert.doesNotMatch(accepted, /data-action="checkin" disabled/);
   const serving = orderCard({ state, role: 'stylist' }, { ...filled({ hours: 1 }), status: '服务中' });

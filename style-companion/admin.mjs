@@ -1,4 +1,4 @@
-import { price, parseYuan, recognized, HOUR, suspendStylist } from './rules.mjs';
+import { price, parseYuan, recognized, HOUR, NO_CHECKIN, suspendStylist } from './rules.mjs';
 import { $, esc, yuan, decimal, checkedText, handleForm, liveModeration, liveValidation, clearErrors } from './ui.mjs';
 import { orderCard, bindOrders } from './orders.mjs';
 
@@ -9,10 +9,10 @@ export function admin(ctx) {
     '<p class="eyebrow">平台运行概览</p><h1>平台管理</h1>',
     '<section class="panel"><div class="money"><span>已结算订单<b>' + settled.length + '</b></span>',
     '<span>平台收入<b>' + yuan(income) + '</b></span>',
-    '<span>投诉处理中<b>' + ctx.state.orders.filter(order => order.status === '投诉处理中').length + '</b></span></div>',
-    '<p class="subtle">只统计已完成及已裁决订单的最终平台所得；投诉处理中暂不计入。</p></section>',
+    '<span>等你裁决<b>' + ctx.state.orders.filter(order => ['投诉处理中', NO_CHECKIN].includes(order.status)).length + '</b></span></div>',
+    '<p class="subtle">只统计已完成及已裁决订单的最终平台所得；等裁决的暂不计入。</p></section>',
     ctx.server ? ctx.server.adminTop(ctx) : '<section class="panel"><h2>快进演示时间</h2><p>已快进 ' + ctx.state.clockOffset / HOUR + ' 小时。当前广州时间：' + esc(new Date(ctx.now()).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })) + '</p>'
-      + '<p>待接单满 2 小时自动取消并全额退款；待确认满 24 小时自动完成。投诉中的订单不变。</p>'
+      + '<p>待接单满 2 小时，或到了约定时间还没人接，自动取消并全额退款。约定结束后 24 小时仍没签到，转给管理员裁决。待确认满 24 小时自动完成。投诉中的订单不变。</p>'
       + '<div class="actions"><button data-fast="2">+2 小时</button><button data-fast="24">+24 小时</button></div></section>',
     '<section class="panel"><h2>价格与分成</h2><form id="pricing" class="form-grid">',
     '<label>客户每小时价格（元）<input name="hourly" inputmode="decimal" value="' + decimal(ctx.state.config.hourlyCents) + '" required></label>',

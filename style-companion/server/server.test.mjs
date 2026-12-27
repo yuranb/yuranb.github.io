@@ -10,7 +10,7 @@ import { hashPasscode } from './auth.mjs';
 import { cloudStore, localStore, meter } from './storage.mjs';
 import { service, token, initialState } from './service.mjs';
 import { PAGES, rewrite, embed } from './html.mjs';
-import { translate } from './client.mjs';
+import { remote, remoteStore, translate } from './client.mjs';
 import { web } from './http.mjs';
 import { exampleSheet } from '../brief.mjs';
 import { HOUR } from '../rules.mjs';
@@ -75,6 +75,7 @@ test('no cross-order access, no private fields for admin or pending orders, deli
   assert.equal((await first(admin)).brief.weight, undefined);
   assert.equal((await first(admin)).phone, undefined);
   assert.equal((await first(admin)).keyHash, undefined);
+  await stylist('arrive', { id });
   await stylist('checkin', { id });
   await assert.rejects(run('cancel', { id, key }));
   const sheet = exampleSheet(brief);
@@ -141,6 +142,7 @@ test('suspending a stylist refunds pending orders and preserves active order wor
   const stylistState = await stylist('state');
   assert.equal(stylistState.orders.filter(order => [pendingId, activeId].includes(order.id)).length, 2);
   assert.equal(stylistState.orders.find(order => order.id === activeId).phone, active.phone);
+  await stylist('arrive', { id: activeId });
   await stylist('checkin', { id: activeId });
   const sheet = exampleSheet(brief);
   await stylist('card', { id: activeId, sheet });
@@ -176,6 +178,7 @@ test('cleaned orders reject complaints and no longer offer complaint or review e
   const data = booking({ key: token(), date: '2099-04-01', start: 10 });
   const { id } = await run('book', data);
   await stylist('accept', { id });
+  await stylist('arrive', { id });
   await stylist('checkin', { id });
   const sheet = exampleSheet(brief);
   await stylist('end', { id, sheet });
@@ -198,6 +201,7 @@ test('pending complaints survive 30 days and adjudication starts a new 30 day cl
   const data = booking({ key: token(), date: '2099-05-01', start: 10 });
   const { id } = await run('book', data);
   await stylist('accept', { id });
+  await stylist('arrive', { id });
   await stylist('checkin', { id });
   await run('complain', { id, key: data.key, category: '其他服务问题', reason: '请保留这段说明' });
   time += 30 * 24 * HOUR;
@@ -370,6 +374,7 @@ test('two orders keep their own keys, a stale page is told and changes nothing',
   // 对方刚写了评价，不拦投诉；两页同时写卡片，后一页不能盖掉前一页。
   const sheet = exampleSheet(brief), third = booking({ start: 17 }), { id } = await run('book', third);
   await stylist('accept', { id });
+  await stylist('arrive', { id });
   await stylist('checkin', { id });
   const { rev } = (await stylist('state')).orders.find(o => o.id === id);
   await stylist('card', { id, rev, sheet });
@@ -430,6 +435,8 @@ test('each saved change becomes exactly one server action', () => {
   assert.equal(next(() => {}), null);
   assert.deepEqual(next(s => { s.orders[0].status = '已接单'; }), ['accept', { id: 'o1', rev: 3 }]);
   assert.deepEqual(next(s => { s.orders[0].reviews.customer = { stars: 4, text: '好' }; }), ['review', { id: 'o1', rev: 3, stars: 4, text: '好' }]);
+  assert.deepEqual(next(s => { s.orders[0].demoStart = 9; }), ['arrive', { id: 'o1', rev: 3 }]);
+  assert.deepEqual(next(s => { s.orders[0].statements = [{ by: 'customer', text: '等了半小时', at: 9 }]; }), ['explain', { id: 'o1', rev: 3, text: '等了半小时' }]);
   assert.equal(next(s => { s.stylists[0].status = 'approved'; })[0], 'approve');
   assert.equal(next(s => { s.stylists[0].available = [12, 20]; })[0], 'hours');
   assert.deepEqual(next(s => { s.config.hourlyCents = 5; }), ['prices', { hourlyCents: 5, was: { hourlyCents: 2 } }]);
@@ -465,4 +472,129 @@ test('every file the two pages import is really served', async t => {
     for (const [, next] of found) queue.push(new URL(next, file).href);
   }
   assert.ok(seen.size > 40, String(seen.size));
+});
+
+test('offline changes are never reported as done: join, cancel, accept and prices all fail again and are sent once back online', async () => {
+  const before = { config: { hourlyCents: 2 }, stylists: [{ id: 's1', status: 'approved', available: [10, 20] }],
+    orders: [{ id: 'o1', rev: 0, status: '待接单', reviews: {}, complaints: [], money: { paid: 1 } }] };
+  const cases = {
+    join: ['stylist', s => s.stylists.push({ id: 'new1' })],
+    cancel: ['customer', s => { s.orders[0].status = '已取消'; }],
+    accept: ['stylist', s => { s.orders[0].status = '已接单'; }],
+    prices: ['admin', s => { s.config.hourlyCents = 5; }],
+  };
+  const realFetch = globalThis.fetch, was = { ...remote };
+  try {
+    for (const [action, [need, change]] of Object.entries(cases)) {
+      Object.assign(remote, { need, problem: '', loaded: need, version: 1, state: structuredClone(before) });
+      const store = remoteStore({}), sent = [];
+      let online = false;
+      globalThis.fetch = async (url, { body }) => {
+        const name = url.split('/').at(-1);
+        if (name !== 'state') sent.push(name);
+        if (!online) throw new TypeError('offline');
+        return { ok: true, json: async () => (name === 'state' ? { same: true } : JSON.parse(body)) };
+      };
+      // 和 app.mjs 一样：页面直接改自己那份，没成就换回服务器那份。
+      let page = store.initial.state;
+      const base = structuredClone(page), adopt = state => { page = structuredClone(state); };
+      for (const _ of [1, 2]) {
+        change(page);
+        await assert.rejects(store.commit(base, structuredClone(page), false, adopt), /连不上服务器/, action);
+        adopt(store.read());
+        assert.deepEqual(page, before, action + ' 没办成，页面要回到原样');
+      }
+      online = true;
+      change(page);
+      await store.commit(base, structuredClone(page), false, adopt);
+      assert.deepEqual(sent, [action, action, action]);
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+    Object.assign(remote, was);
+  }
+});
+
+test('a suspended stylist can still complain, answer and check in, but not accept', async () => {
+  const run = setup(), stylist = await account(run, 's1'), admin = await account(run, 'admin');
+  const ids = [];
+  const orders = [10, 12, 14].map(start => booking({ date: '2099-02-03', start }));
+  for (const order of orders) ids.push((await run('book', order)).id);
+  for (const id of ids.slice(0, 2)) await stylist('accept', { id });
+  await admin('suspend', { id: 's1', reason: '资料要补' });
+  await assert.rejects(stylist('accept', { id: ids[2] }), { status: 403 });
+  await stylist('complain', { id: ids[0], category: '其他服务问题', reason: '客人改了地点' });
+  await run('explain', { id: ids[0], key: orders[0].key, text: '商场临时关门' });
+  await run('complain', { id: ids[1], key: orders[1].key, category: '其他服务问题', reason: '一直没回复' });
+  await stylist('explain', { id: ids[1], text: '已经在正门等' });
+  await assert.rejects(stylist('explain', { id: ids[1], text: '再说一次' }), { status: 409 });
+  const seen = (await admin('state')).orders;
+  const [first, second] = ids.map(id => seen.find(order => order.id === id));
+  assert.deepEqual([first.complaints[0].by, first.statements[0].by], ['stylist', 'customer']);
+  assert.deepEqual([second.complaints[0].by, second.statements[0].by], ['customer', 'stylist']);
+  const other = await account(run, 's2');
+  await assert.rejects(other('explain', { id: ids[1], text: '不是我的单' }), { status: 403 });
+});
+
+test('check-in only near the appointed time, and an order nobody checks in goes to the admin and is erased 30 days after its end', async () => {
+  let time = Date.parse('2026-12-27T03:00:00Z');
+  const store = localStore(), run = setup({ now: () => time, store });
+  let stylist = await account(run, 's1');
+  const data = booking({ date: '2026-12-28', start: 15 }), { key } = data, { id } = await run('book', data);
+  const begin = Date.parse('2026-12-28T15:00:00+08:00'), over = begin + HOUR;
+  const at = async () => (await run('state', { keys: [key] })).orders[0];
+  await stylist('accept', { id });
+  time = begin - HOUR / 2 - 1;
+  stylist = await account(run, 's1');
+  await assert.rejects(stylist('checkin', { id }), /12月28日 14:30 起可以签到/);
+  await assert.rejects(run('explain', { id, key, text: '太早' }), { status: 409 });
+  time = begin;
+  await assert.rejects(run('cancel', { id, key }), /已到约定时间/);
+  time = over;
+  await assert.rejects(stylist('checkin', { id }), /约定时间已过/);
+  await run('explain', { id, key, text: '等了一小时没人来' });
+  time = over + 24 * HOUR - 1;
+  assert.equal((await at()).status, '已接单');
+  time++;
+  assert.equal((await at()).status, '待管理员裁决');
+  assert.equal((await at()).refund, 0);
+  // 裁决前没补说明的一方，还可以补。
+  await (await account(run, 's1'))('explain', { id, text: '我在另一个门' });
+  assert.equal((await (await account(run, 'admin'))('state')).orders.find(o => o.id === id).statements.length, 2);
+  time = over + 30 * 24 * HOUR - 1;
+  await run('tick');
+  assert.equal((await store.load()).orders.find(o => o.id === id).phone, data.phone);
+  time++;
+  await run('tick');
+  const kept = (await store.load()).orders.find(o => o.id === id);
+  assert.equal(kept.status, '待管理员裁决');
+  for (const field of ['phone', 'statements', 'meet', 'note']) assert.equal(kept[field], undefined, field);
+  assert.deepEqual(Object.keys(kept.brief), ['occasion', 'services']);
+  await (await account(run, 'admin'))('adjudicate', { id, kind: 'full', refund: 0, reason: '没有签到，退款' });
+  const ruled = (await store.load()).orders.find(o => o.id === id);
+  assert.equal(ruled.refund, 20000);
+  assert.equal(ruled.adjudication.reason, undefined);
+});
+
+test('orders nobody accepts are refunded at the start time, and the demo jump touches one order and can be switched off', async () => {
+  let time = Date.parse('2026-12-28T06:00:00Z');
+  const run = setup({ now: () => time });
+  await run('tick');
+  time += 3 * HOUR;
+  const soon = booking({ date: '2026-12-28', start: 18 }), { id } = await run('book', soon);
+  time += HOUR;
+  await assert.rejects((await account(run, 's1'))('accept', { id }), { status: 409 });
+  const [gone] = (await run('state', { keys: [soon.key] })).orders;
+  assert.deepEqual([gone.status, gone.refund, gone.timeout], ['已取消', 20000, '到约定时间还没人接单，自动取消']);
+  const stylist = await account(run, 's1'), a = booking(), b = booking({ start: 12 });
+  const ids = [(await run('book', a)).id, (await run('book', b)).id];
+  for (const one of ids) await stylist('accept', { id: one });
+  await assert.rejects(run('arrive', { id: ids[0], key: a.key }), { status: 409 });
+  await stylist('arrive', { id: ids[0] });
+  await stylist('checkin', { id: ids[0] });
+  await assert.rejects(stylist('checkin', { id: ids[1] }), /起可以签到/);
+  const strict = setup({ demo: false }), order = booking(), placed = await strict('book', order), staff = await account(strict, 's1');
+  await staff('accept', placed);
+  assert.equal((await staff('state')).demo, false);
+  await assert.rejects(staff('arrive', placed), { status: 403 });
 });

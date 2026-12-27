@@ -8,6 +8,7 @@ import { getSkin } from './skins.mjs?v=6';
 import { detail, clearBookingDraft, bookingChanged } from './detail.mjs?v=6';
 import { clearHandoff, readHandoff } from './handoff.mjs?v=6';
 import { orders } from './orders.mjs';
+import { appointmentPhase } from './rules.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
 import { renderInvitationCard } from './looks.mjs';
@@ -90,7 +91,7 @@ function confirmationView(ctx, id) {
     return;
   }
   const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
-  $('#main').innerHTML = renderInvitationCard(order, person, CONFIG.malls, server?.pendingNote);
+  $('#main').innerHTML = renderInvitationCard(order, person, CONFIG.malls, server?.pendingNote, ctx.now());
   server?.linkPanel(ctx, order);
 }
 
@@ -254,6 +255,13 @@ function renderView(preserve = false) {
   return false;
 }
 
+// 能不能签到、取消，跟着时间变。走到下一步时重画一次，正在填的留着。
+const phases = () => ctx.state.orders.map(order => appointmentPhase(order, ctx.now())).join();
+let shownPhases = '';
+let composing = false;
+document.addEventListener('compositionstart', () => { composing = true; });
+document.addEventListener('compositionend', () => { composing = false; });
+
 function render(preserve = false) {
   const snapshot = preserve ? captureDrafts($('#main')) : null;
   let refreshedInPlace = false;
@@ -271,6 +279,7 @@ function render(preserve = false) {
     }
     notify('演示数据无法显示，已恢复初始演示数据。');
   }
+  shownPhases = phases();
   if (!refreshedInPlace) {
     if (saving) setSavingControls();
     trackDrafts($('#main'));
@@ -400,7 +409,9 @@ if (skin) {
 }
 store.listen(receiveStorage);
 setInterval(() => {
-  updateTimeouts().catch(error => notify(error.message));
+  updateTimeouts().then(() => {
+    if (!saving && !composing && phases() !== shownPhases) render(true);
+  }).catch(error => notify(error.message));
 }, 30000);
 
 export function start(homeView) {

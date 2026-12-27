@@ -79,6 +79,8 @@ export function translate(before, after) {
     const base = { id: o.id, rev: old.rev };
     const written = Object.keys(o.reviews).find(role => !old.reviews[role]);
     if (written) return ['review', { ...base, ...o.reviews[written] }];
+    if (o.demoStart !== old.demoStart) return ['arrive', base];
+    if ((o.statements?.length ?? 0) > (old.statements?.length ?? 0)) return ['explain', { ...base, text: o.statements.at(-1).text }];
     if (o.complaints.length > old.complaints.length) {
       const { category, reason } = o.complaints.at(-1);
       return ['complain', { ...base, category, reason }];
@@ -97,7 +99,7 @@ export function translate(before, after) {
 function shape(data) {
   const state = {
     version: 3, clockOffset: data.now - Date.now(), config: data.config, stylists: data.stylists, payment: data.payment,
-    busy: data.busy, reviews: data.reviews, activeStylist: data.activeStylist ?? data.stylists[0]?.id,
+    demo: data.demo, busy: data.busy, reviews: data.reviews, activeStylist: data.activeStylist ?? data.stylists[0]?.id,
     orders: data.orders.map(({ key, ...order }) => ({
       ...order,
       money: { stylist: 0, platform: 0, ...order.money },
@@ -217,7 +219,8 @@ export function remoteStore(server) {
 
   return {
     server,
-    initial: { state: remote.state, recovered: false },
+    // 页面会直接改自己那份，不能和服务器给的共用一个对象，否则没提交成的改动会被当成已经办好。
+    initial: { state: structuredClone(remote.state), recovered: false },
     warning: '',
     read: () => remote.state,
     async commit(before, local, reset, adopt) {
@@ -227,7 +230,7 @@ export function remoteStore(server) {
       try {
         await send(...change);
         // 已经办成了。万一这一下没取到最新的，先用本地算出来的，下一轮再对。
-        await pull().catch(() => { remote.state = local; });
+        await pull().catch(() => { remote.state = structuredClone(local); });
         adopt(remote.state);
       } catch (error) {
         if (error.status === 401) {

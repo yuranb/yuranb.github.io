@@ -54,6 +54,13 @@ async function part(name, run) {
     const shot = (page, file, options) => page.shot(join(out, file + '.jpg'), options);
     const card = id => '[data-order=' + quote(id) + ']';
     const status = (page, id, text, ms) => page.wait('document.querySelector(' + quote(card(id) + ' .status') + ')?.textContent === ' + quote(text), '订单变成' + text, ms);
+    // 约的都是几天后，用演示按钮跳到约定时间，再签到。
+    const checkin = async (page, id) => {
+      await page.click(card(id) + ' [data-arrive]');
+      await page.wait('!!document.querySelector(' + quote(card(id) + ' [data-action=checkin]') + ')', '跳到约定时间后可以签到');
+      await page.click(card(id) + ' [data-action=checkin]');
+      await status(page, id, '服务中');
+    };
     const notice = (page, text) => page.wait('document.querySelector("#notice").textContent.includes(' + quote(text) + ')', '提示：' + text);
     async function login(page, id, pass) {
       await page.go(base + (id === 'admin' ? 'admin' : 'desk'), 'apply');
@@ -77,7 +84,7 @@ async function part(name, run) {
       return page.eval('({ id: location.hash.split("/")[1], link: document.querySelector("#private-link").value })');
     }
     console.log('【' + name + '】');
-    await run({ server, base, open, ok, shot, card, status, notice, login, reserve, pay });
+    await run({ server, base, open, ok, shot, card, status, checkin, notice, login, reserve, pay });
     const errors = pages.flatMap(page => page.errors.map(text => page.name + '：' + text));
     ok(!errors.length, '各个窗口都没有脚本报错' + errors.join('；'));
     console.log('  用时 ' + Math.round((Date.now() - began) / 1000) + ' 秒');
@@ -96,7 +103,7 @@ async function part(name, run) {
 }
 
 const parts = {
-  order: ['完整一单、投诉裁决、两单分开取消、拒单、强制杀掉再启动', async ({ server, base, open, ok, shot, card, status, notice, login, reserve, pay }) => {
+  order: ['完整一单、投诉裁决、两单分开取消、拒单、强制杀掉再启动', async ({ server, base, open, ok, shot, card, status, checkin, notice, login, reserve, pay }) => {
     const guest = await open('客人'), stylist = await open('搭配师'), admin = await open('管理员', { width: 1200 });
     await login(stylist, 's1', STYLE);
     await login(admin, 'admin', ADMIN);
@@ -122,8 +129,11 @@ const parts = {
     took = await phone.wait('document.querySelector(".status").textContent === "已接单"', '客人看到已接单', 15000);
     ok(took < 15000, '客人没刷新，状态自己变成已接单，等了 ' + (took / 1000).toFixed(1) + ' 秒');
 
-    await stylist.click(card(main.id) + ' [data-action=checkin]');
-    await status(stylist, main.id, '服务中');
+    ok(after.includes('起可以签到') && !await stylist.eval('!!document.querySelector(' + quote(card(main.id) + ' [data-action=checkin]') + ')'), '没到约定时间，只写几点起可以签到');
+    await checkin(stylist, main.id);
+    ok(stylist.dialogs.some(text => text.includes('签到后客户不能再取消')), '签到前再确认一次');
+    await guest.go(base + 'orders', 'orders');
+    ok(!await guest.eval('!!document.querySelector(' + quote(card(main.id) + ' [data-action=cancel]') + ')'), '签到后客人没有取消按钮');
     const desk = card(main.id) + ' .sheet-form';
     await stylist.click(card(main.id) + ' [data-example]');
     const line = '肩线合身，走一天也舒服。';
@@ -159,6 +169,12 @@ const parts = {
     await guest.click('#complaint-' + main.id + ' button');
     await status(guest, main.id, '投诉处理中');
     await status(admin, main.id, '投诉处理中', 15000);
+    await status(stylist, main.id, '投诉处理中', 15000);
+    await stylist.fill('#explain-' + main.id, { text: '商场提前清场，少了半小时。' });
+    await stylist.click('#explain-' + main.id + ' button');
+    await notice(stylist, '说明已提交');
+    await admin.wait('document.querySelector(' + quote(card(main.id)) + ').innerText.includes("搭配师说明：商场提前清场")', '管理员看到说明', 15000);
+    ok((await admin.text(card(main.id))).includes('客人投诉：'), '投诉写明是客人提的，搭配师补的说明管理员看得到');
     await admin.fill('#decision-' + main.id, { kind: 'partial' });
     await admin.fill('#decision-' + main.id, { amount: '100', reason: '少逛半小时，退 100 元。' });
     await shot(admin, '管理员-裁决', { selector: card(main.id) });
@@ -268,7 +284,7 @@ const parts = {
     await shot(fresh, '搭配师-被暂停', { full: true });
   }],
 
-  trouble: ['口令、登录过期、断网、对方先改了、放到后台', async ({ server, base, open, ok, shot, card, status, notice, login, reserve, pay }) => {
+  trouble: ['口令、登录过期、断网、对方先改了、放到后台', async ({ server, base, open, ok, shot, card, status, checkin, notice, login, reserve, pay }) => {
     const guest = await open('客人'), stylist = await open('搭配师');
     await stylist.go(base + 'desk', 'apply');
     await stylist.fill('#login', { account: 's1', pass: 'not-this-one' });
@@ -294,8 +310,7 @@ const parts = {
     await stylist.wait('!!document.querySelector(' + quote(card(id)) + ')', '新单', 15000);
     await stylist.click(card(id) + ' [data-action=accept]');
     await status(stylist, id, '已接单');
-    await stylist.click(card(id) + ' [data-action=checkin]');
-    await status(stylist, id, '服务中');
+    await checkin(stylist, id);
     const words = '正在写，还没存的一句话';
     await stylist.fill(card(id) + ' .sheet-form', { summary: words });
     await stylist.call('Network.clearBrowserCookies');

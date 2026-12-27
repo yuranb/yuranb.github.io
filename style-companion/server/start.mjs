@@ -60,7 +60,7 @@ if (secure) {
   sampleHash = await localHash(join(dir, 'sample.hash'), 'local-style-476');
 }
 
-const run = service({ store, secure, adminHash, secret, sampleHash, payment: env.DEMO_PAYMENT !== '0' });
+const run = service({ store, secure, adminHash, secret, sampleHash, payment: env.DEMO_PAYMENT !== '0', demo: env.DEMO_JUMP !== '0' });
 if (!secure) await run('tick');
 const server = web(run, { origin, proxy: secure });
 server.listen(port, secure ? '0.0.0.0' : '127.0.0.1', () => {

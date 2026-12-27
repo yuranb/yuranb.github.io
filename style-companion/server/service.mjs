@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { CONFIG } from '../config.mjs';
-import { book, expireOrders, HOUR, review, complain, adjudicate, transition, slotReleased,
+import { acceptDeadline, arrive, book, expireOrders, explain, HOUR, NO_CHECKIN, review, complain, adjudicate, transition, slotReleased,
   apply, moderate, price, recognized, retentionEndsAt, suspendStylist } from '../rules.mjs';
 import { validateImagePlan, validateSheet, visibleBrief } from '../brief.mjs';
 import { samplePeople, sampleOrders, keepFresh } from './samples.mjs';
@@ -26,7 +26,7 @@ const cleanOrder = order => {
   const brief = { occasion: order.brief?.occasion, services: order.brief?.services };
   const adjudication = order.adjudication && { kind: order.adjudication.kind, at: order.adjudication.at };
   const next = { ...order, cleaned: true, brief, complaints: [], adjudication };
-  for (const key of ['phone', 'sheet', 'imagePlan', 'filled', 'note', 'city', 'mall', 'meet']) delete next[key];
+  for (const key of ['phone', 'sheet', 'imagePlan', 'filled', 'note', 'city', 'mall', 'meet', 'statements']) delete next[key];
   if (!adjudication) delete next.adjudication;
   return next;
 };
@@ -44,7 +44,7 @@ export function initialState(now, hashes) {
 function maintain(order, now) {
   let [next] = expireOrders([order], now);
   if (next !== order) next.rev = (order.rev ?? 0) + 1;
-  if (next !== order && next.status === '已取消') next.closedAt = order.createdAt + 2 * HOUR;
+  if (next !== order && next.status === '已取消') next.closedAt = acceptDeadline(order);
   if (!next.cleaned && cleanDue(next, now)) next = cleanOrder(next);
   return next;
 }
@@ -69,10 +69,10 @@ function project(order, role, now) {
 }
 
 // 等着处理的排前面，其余按下单先后。
-const urgent = ['投诉处理中', '待接单', '服务中', '已接单', '待确认'];
+const urgent = ['投诉处理中', NO_CHECKIN, '待接单', '服务中', '已接单', '待确认'];
 const rank = o => (urgent.indexOf(o.status) + 1) || 9;
 
-function view(state, role, me, keys, payment, now) {
+function view(state, role, me, keys, { payment, demo }, now) {
   const customer = role === 'customer', admin = role === 'admin';
   const held = customer ? new Map(keys.map((key, i) => [digest(key), i])) : null;
   const selected = state.orders.filter(o => admin || (customer ? held.has(o.keyHash)
@@ -80,7 +80,7 @@ function view(state, role, me, keys, payment, now) {
   const ids = new Set(selected.map(o => o.stylistId));
   const stylists = state.people.filter(p => admin || (customer ? p.status === 'approved' || ids.has(p.id) : p === me))
     .map(({ hash, suspensionReason, ...p }) => ({ ...p, suspensionReason: customer ? '' : suspensionReason }));
-  const out = { version: state.version, stylists, activeStylist: me?.id, config: state.config, payment,
+  const out = { version: state.version, stylists, activeStylist: me?.id, config: state.config, payment, demo,
     // key 是第几把私钥能开这一单。每一单只用自己的那把。
     orders: selected.sort((a, b) => (customer ? 0 : rank(a) - rank(b)) || b.createdAt - a.createdAt)
       .map(o => ({ ...project(o, role, now), ...(customer && { key: held.get(o.keyHash) }) })) };
@@ -109,7 +109,13 @@ function changeOrder(action, b, role, o, now) {
   switch (action) {
     case 'review': return review(o, role, b.text, b.stars);
     case 'complain': return complain(o, role, b.category, b.reason, now);
-    case 'adjudicate': return adjudicate(o, b.kind, b.refund, b.reason, role, now);
+    case 'explain': return explain(o, role, b.text, now);
+    case 'arrive': return arrive(o, role, now);
+    case 'adjudicate': {
+      const ruled = adjudicate(o, b.kind, b.refund, b.reason, role, now);
+      // 资料已经到期删掉的单，裁决理由也不再留。
+      return o.cleaned ? cleanOrder(ruled) : ruled;
+    }
     case 'card':
     case 'end': {
       check(role === 'stylist' && o.status === '服务中');
@@ -135,7 +141,7 @@ function changeOrder(action, b, role, o, now) {
 const STALE = '对方刚改过，已经换成最新的，请看一眼再操作。';
 const stale = (message = STALE, field) => new Refusal(message, 409, field, true);
 
-export function service({ store, secret, adminHash, sampleHash, secure, payment = true, now = Date.now }) {
+export function service({ store, secret, adminHash, sampleHash, secure, payment = true, demo = true, now = Date.now }) {
   // 示例搭配师各有各的口令。本机可以共用一个。
   const hashes = typeof sampleHash === 'string' ? { s1: sampleHash, s2: sampleHash, s3: sampleHash } : sampleHash;
   let state, queue = Promise.resolve();
@@ -215,14 +221,14 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
       if (action === 'logout') return { cookie: auth.close() };
       const existing = stylist && action !== 'state' ? orders.find(order => order.id === b.id) : undefined;
       const allowedWhileSuspended = stylist && me.status === 'suspended' && existing?.stylistId === me.id
-        && ['checkin', 'card', 'end'].includes(action) && ['已接单', '服务中'].includes(existing.status);
+        && ['arrive', 'checkin', 'card', 'end', 'complain', 'explain', 'review'].includes(action);
       if (stylist && action !== 'state') check(me.status === 'approved' || allowedWhileSuspended, '账号待审核或已暂停。');
     }
     if (action === 'state') {
       const keys = b.keys ?? [];
       valid(Array.isArray(keys) && keys.length <= 100, '请分批查询。');
       if (b.since === state.version) return { same: true };
-      return view(state, role, me, keys, payment, time);
+      return view(state, role, me, keys, { payment, demo }, time);
     }
     if (action === 'invite') {
       check(admin);
@@ -262,6 +268,7 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
     } else {
       const o = orders.find(item => item.id === b.id);
       check(o && (admin ? action === 'adjudicate' : stylist ? o.stylistId === me.id : digest(b.key) === o.keyHash));
+      check(action !== 'arrive' || demo);
       // 会盖掉别人刚写的，才核对版本。其余的看订单状态就够了：对方刚写了评价，不该拦住投诉。
       if (['card', 'end', 'adjudicate'].includes(action) && b.rev !== undefined && b.rev !== (o.rev ?? 0)) throw stale();
       const update = { ...changeOrder(action, b, role, o, time), rev: (o.rev ?? 0) + 1 };
@@ -279,7 +286,7 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
       catch (e) {
         if (e instanceof Refusal) throw e;
         // 只有状态对不上才会带 status：要么对方先动了，要么已经超时。
-        if (e.field === 'status') throw stale(/体验角色/.test(e.message) ? STALE : e.message);
+        if (e.field === 'status') throw stale(/这一步现在做不了/.test(e.message) ? STALE : e.message);
         if (e.field || /^[\u3400-\u9fff]/.test(e.message)) throw new Refusal(e.message, 400, e.field);
         throw e;
       }
