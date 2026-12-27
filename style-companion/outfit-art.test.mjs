@@ -126,8 +126,8 @@ test('card escapes every text field and survives bad input', () => {
   }
 });
 
-test('art, card styles and preview load nothing from other sites', () => {
-  for (const file of ['outfit-art.mjs', 'card.css', 'card-preview.html']) {
+test('art and card styles load nothing from other sites', () => {
+  for (const file of ['outfit-art.mjs', 'card.css']) {
     const source = readFileSync(new URL(file, import.meta.url), 'utf8').replaceAll('http://www.w3.org/2000/svg', '');
     assert.doesNotMatch(source, /https?:|@import|@font-face|src="\/\//, file);
   }

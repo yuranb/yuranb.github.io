@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +16,12 @@ import { exampleSheet } from '../brief.mjs';
 import { HOUR } from '../rules.mjs';
 
 const pass = 'sample-passcode', hash = await hashPasscode(pass);
+const WAIT_MS = 10000;
+const waitFor = (emitter, event, ms = WAIT_MS) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error(`等待 ${event} 超时`)), ms);
+  once(emitter, event).then(value => { clearTimeout(timer); resolve(value); }, reject);
+});
+const boundedFetch = (input, init = {}) => fetch(input, { ...init, signal: init.signal ?? AbortSignal.timeout(WAIT_MS) });
 const setup = (opts = {}) => service({ adminHash: hash, sampleHash: hash, secret: token(), store: localStore(), ...opts });
 const brief = { occasion: 'travel', services: ['outfit'], gender: '女', age: '', height: 165, weight: 51,
   size: 'M', styles: [], goals: [], avoid: '', budget: '', note: '' };
@@ -33,13 +39,13 @@ async function account(run, id) {
   return (action, payload) => run(action, { role: id === 'admin' ? 'admin' : 'stylist', account: id, ...payload }, cookie);
 }
 function request(url, action, json, origin = url, cookie = '') {
-  return fetch(url + '/api/' + action, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: cookie },
+  return boundedFetch(url + '/api/' + action, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: cookie },
     body: JSON.stringify(json) });
 }
 async function serve(t, run) {
   const server = web(run);
   server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
+  await waitFor(server, 'listening');
   t.after(() => { server.close(); server.closeAllConnections(); });
   return 'http://127.0.0.1:' + server.address().port;
 }
@@ -56,7 +62,7 @@ test('ten independent HTTP requests, one winner, partial overlap blocked, cancel
   await run('cancel', { id, key: payloads[winner].key });
   await run('book', booking());
   assert.equal((await request(url, 'book', booking(), 'https://example.invalid')).status, 403);
-  assert.equal((await fetch(url + '/style-companion/server/start.mjs')).status, 404);
+  assert.equal((await boundedFetch(url + '/style-companion/server/start.mjs')).status, 404);
   assert.equal((await request(url, 'state', { role: 'admin' })).status, 401);
   assert.equal((await request(url, 'state', { role: 'stylist', account: 's1' })).status, 401);
 });
@@ -301,6 +307,75 @@ test('lost acknowledgement then outage then secret rotation, same key still retu
   assert.equal((await load()).orders.filter(o => !o.sample).length, 1);
 });
 
+test('local file write failure is reported and leaves the previous bytes untouched', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dabian-write-failure-'));
+  const path = join(dir, 'state.json');
+  const original = JSON.stringify({ version: 7, orders: [{ id: 'keep-me' }] });
+  await writeFile(path, original);
+  await chmod(dir, 0o555);
+  try {
+    const store = localStore(path);
+    await assert.rejects(store.save(JSON.parse(original), { version: 8, orders: [] }), /EACCES|permission denied|read-only/);
+  } finally {
+    await chmod(dir, 0o755);
+    assert.equal(await readFile(path, 'utf8'), original);
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('truncated local JSON is an error and never becomes an empty database', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dabian-corrupt-file-'));
+  const path = join(dir, 'state.json');
+  const broken = '{"version":7,"orders":[{"id":"keep-me"}';
+  await writeFile(path, broken);
+  try {
+    await assert.rejects(localStore(path).load(), SyntaxError);
+    assert.equal(await readFile(path, 'utf8'), broken);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('a failed persist does not change memory, so a retry reads the durable order list', async () => {
+  let durable;
+  let fail = false;
+  const base = localStore();
+  const store = {
+    load: async () => durable,
+    save: async (previous, next) => {
+      if (fail) throw new Error('disk full');
+      await base.save(previous, next);
+      durable = structuredClone(next);
+    },
+  };
+  const run = setup({ store });
+  await run('tick');
+  durable = await base.load();
+  const data = booking();
+  fail = true;
+  await assert.rejects(run('book', data), /disk full/);
+  fail = false;
+  assert.equal((await run('state', { keys: [data.key] })).orders.length, 0);
+  const retry = await run('book', data);
+  assert.ok(retry.id);
+  assert.equal((await store.load()).orders.filter(o => !o.sample).length, 1);
+});
+
+test('stale price snapshots are rejected before the new price is persisted', async () => {
+  const run = setup(), admin = await account(run, 'admin');
+  await admin('prices', { hourlyCents: 21000, stylistCents: 5000, was: { hourlyCents: 20000, stylistCents: 5000 } });
+  await assert.rejects(admin('prices', { hourlyCents: 22000, stylistCents: 5000,
+    was: { hourlyCents: 20000, stylistCents: 5000 } }), { status: 409 });
+  assert.equal((await admin('state')).config.hourlyCents, 21000);
+});
+
+test('customer projections never expose stylist or platform money splits', async () => {
+  const run = setup(), data = booking();
+  await run('book', data);
+  const order = (await run('state', { keys: [data.key] })).orders[0];
+  assert.deepEqual(Object.keys(order.money).sort(), ['paid']);
+  assert.equal(order.money.stylist, undefined);
+  assert.equal(order.money.platform, undefined);
+});
+
 test('payment off, photo uploads, stale quotes and past Guangzhou slots fail, 2h timeout refunds', async () => {
   let time = Date.parse('2026-12-27T02:00:00Z');
   const run = setup({ now: () => time });
@@ -320,14 +395,13 @@ test('SIGKILL after HTTP success, booking and join retries survive a server rest
   async function start() {
     child = spawn(process.execPath, [fileURLToPath(new URL('./start.mjs', import.meta.url))],
       { env: { PORT: '0', DABIAN_DIR: dir }, stdio: ['ignore', 'pipe', 'inherit'] });
-    const [chunk] = await once(child.stdout, 'data');
+    const [chunk] = await waitFor(child.stdout, 'data');
     return chunk.toString().match(/http:\/\/127.0.0.1:\d+/)[0];
   }
   async function stop() {
     if (child?.pid && child.exitCode === null && !child.signalCode) {
-      const done = once(child, 'exit');
       child.kill('SIGKILL');
-      await done;
+      await waitFor(child, 'exit');
     }
   }
   try {
@@ -354,6 +428,37 @@ test('SIGKILL after HTTP success, booking and join retries survive a server rest
     const oldLogin = await request(second, 'state', { role: 'stylist', account: 's1' }, second, cookie);
     assert.equal(oldLogin.status, 200);
   } finally { await stop(); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('random SIGKILL during atomic writes leaves one complete order after every restart', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dabian-atomic-kill-'));
+  const path = join(dir, 'state.json');
+  const rounds = process.env.DABIAN_LONG ? 30 : 5;
+  const writer = `const { localStore } = await import(process.argv[2]);
+const path = process.argv[1];
+process.stdout.write('ready');
+await new Promise(resolve => setTimeout(resolve, 5));
+for (let version = 1; version <= 10; version++) {
+  await localStore(path).save(null, { version, orders: [{ id: 'one' }], blob: 'x'.repeat(64_000_000) });
+}
+process.stdout.write('saved');`;
+  try {
+    for (let i = 0; i < rounds; i++) {
+      await writeFile(path, JSON.stringify({ version: 0, orders: [] }));
+      const child = spawn(process.execPath, ['--input-type=module', '-e', writer, path,
+        fileURLToPath(new URL('./storage.mjs', import.meta.url))], { stdio: ['ignore', 'pipe', 'ignore'] });
+      let output = '';
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', chunk => { output += chunk; });
+      await waitFor(child.stdout, 'data', WAIT_MS);
+      setTimeout(() => child.kill('SIGKILL'), Math.floor(Math.random() * 100));
+      await waitFor(child, 'exit', WAIT_MS);
+      const saved = JSON.parse(await readFile(path, 'utf8'));
+      assert.ok(saved.version >= 0 && saved.version <= 10);
+      assert.equal(saved.orders.length, saved.version === 0 ? 0 : 1);
+      if (output.includes('saved')) assert.equal(saved.version, 10);
+    }
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
 test('a fixed SESSION_SECRET keeps a staff session valid across service restarts', async () => {
@@ -489,7 +594,7 @@ test('both pages still rewrite, server entry loads the same app version, only br
     assert.ok(entry.includes('app.mjs?v=' + version), name);
   }
   assert.equal(embed({ a: '</script>' }).includes('</'), false);
-  const url = await serve(t, setup()), status = async path => (await fetch(url + path)).status;
+  const url = await serve(t, setup()), status = async path => (await boundedFetch(url + path)).status;
   for (const name of await readdir(new URL('.', import.meta.url))) {
     if (!/\.(mjs|css|md)$/.test(name)) continue;
     const ok = ['client.mjs', 'entry.mjs', 'home.mjs', 'pages.mjs', 'server.css'].includes(name);
@@ -521,10 +626,10 @@ test('each saved change becomes exactly one server action', () => {
 test('passcode guessing is limited per account and visitor, the forged address hop is ignored', async t => {
   const server = web(setup(), { proxy: true });
   server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
+  await waitFor(server, 'listening');
   t.after(() => { server.close(); server.closeAllConnections(); });
   const { port } = server.address(), origin = 'https://127.0.0.1:' + port;
-  const attempt = (id, word, hops) => fetch('http://127.0.0.1:' + port + '/api/login', { method: 'POST',
+  const attempt = (id, word, hops) => boundedFetch('http://127.0.0.1:' + port + '/api/login', { method: 'POST',
     headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Forwarded-For': hops }, body: JSON.stringify({ id, pass: word }) }).then(r => r.status);
   for (let i = 0; i < 8; i++) assert.equal(await attempt('admin', 'wrong', `10.0.0.${i}, 203.0.113.5`), 401);
   assert.equal(await attempt('admin', pass, '10.9.9.9, 203.0.113.5'), 429);
@@ -539,7 +644,7 @@ test('every file the two pages import is really served', async t => {
     const file = queue.pop().replace(/#.*/, '');
     if (seen.has(file)) continue;
     seen.add(file);
-    const response = await fetch(file), text = await response.text();
+    const response = await boundedFetch(file), text = await response.text();
     assert.equal(response.status, 200, file);
     if (!/\.(html|mjs|css)(\?|$)/.test(file)) continue;
     const found = file.includes('.html') ? text.matchAll(/<(?:script|link|img)[^>]*(?:src|href)="(\.[^"]+)"/g)

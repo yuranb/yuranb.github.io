@@ -651,9 +651,29 @@ test('closing the notice returns focus to where it was, or to main', () => {
 });
 
 test('theme keeps image card text full width and resets fieldset and dl defaults', () => {
-  const css = fs.readFileSync(path.join(HERE, 'theme.css'), 'utf8');
+  const css = fs.readFileSync(path.join(HERE, 'theme.css'), 'utf8')
+    + fs.readdirSync(path.join(HERE, 'theme-parts')).sort()
+      .map(name => fs.readFileSync(path.join(HERE, 'theme-parts', name), 'utf8')).join('\n');
   assert.doesNotMatch(css, /(^|\n)\.image-sheet-row \{[^}]*grid-template-columns: 92px/);
   assert.match(css, /label\.image-sheet-row,\s*div\.image-sheet-row \{[^}]*grid-template-columns/);
   assert.match(css, /\.sheet-form fieldset \{[^}]*border: 0/);
   assert.match(css, /\.brief-summary dd \{[^}]*margin: 0/);
+});
+
+test('every stylesheet part is whole and every animation it uses is defined', () => {
+  const dir = path.join(HERE, 'theme-parts');
+  const imported = [...fs.readFileSync(path.join(HERE, 'theme.css'), 'utf8').matchAll(/theme-parts\/([\w-]+\.css)/g)].map(m => m[1]);
+  assert.deepEqual(imported.slice().sort(), fs.readdirSync(dir).sort(), 'theme.css imports each part once');
+  let all = '';
+  for (const name of imported) {
+    const css = fs.readFileSync(path.join(dir, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.equal(css.split('{').length, css.split('}').length, `${name}: braces balance`);
+    assert.doesNotMatch(css, /,\s*\}/, `${name}: a selector list is cut off at the end`);
+    all += css;
+  }
+  const defined = new Set([...all.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]));
+  for (const [, value] of all.matchAll(/animation(?:-name)?:\s*([^;}]+)/g)) {
+    const name = value.trim().split(/\s+/)[0];
+    if (!['none', 'inherit', 'initial', 'unset', 'revert', 'revert-layer'].includes(name)) assert.ok(defined.has(name), `animation ${name} is defined`);
+  }
 });

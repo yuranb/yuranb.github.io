@@ -1,0 +1,584 @@
+@layer responsive-3 {
+  body[data-view="home"] header {
+    padding-left: var(--s4);
+    padding-right: var(--s4);
+  }
+  .demo {
+    padding: var(--s1) var(--s2);
+    letter-spacing: 0;
+  }
+  header {
+    padding: var(--s4) var(--s4);
+    gap: var(--s5);
+    flex-wrap: nowrap;
+  }
+  .brand {
+    font-size: var(--type-title); line-height:var(--leading-title);
+  }
+  .city {
+    display: none;
+  }
+  .role {
+    font-size: var(--type-label); line-height:var(--leading-label);
+    gap: 0;
+  }
+  .role select {
+    font-size: var(--type-label); line-height:var(--leading-label);
+    min-width: 0;
+    padding: var(--s2) var(--s2);
+  }
+  nav {
+    margin: 0;
+    padding: 0;
+    gap: var(--s2);
+    font-size: var(--type-body); line-height:var(--leading-body);
+    letter-spacing: 0;
+  }
+  main {
+    padding: var(--s4) var(--s4) var(--s4);
+  }
+  .notice-dock {
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+    padding: var(--s2) var(--s2) var(--s2) var(--s2);
+  }
+  .back-link {
+    padding: var(--s2) var(--s2) var(--s2) 0;
+    margin-bottom: var(--s2);
+  }
+  .hero-window {
+    min-height: 470px;
+  }
+  .hero-window-inner {
+    grid-template-columns: minmax(min(70%, 12rem), 1fr) minmax(0, 42vw);
+    column-gap: var(--s2);
+    padding: var(--s2) var(--s2) var(--s2);
+  }
+  .hero-eyebrow {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .hero-copy {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+  /* 标题优先留出六个字的宽度，放大后允许换行。 */
+  .hero-title {
+    grid-area: 2 / 1;
+    align-self: center;
+    margin: 0 0 var(--s2);
+    font-size: var(--type-title); line-height:var(--leading-title);
+    white-space: normal;
+    text-wrap: balance;
+  }
+  /* 照片在标题右边，手机只有这一张 */
+  .hero-looks {
+    grid-area: 2 / 2;
+    align-self: start;
+    aspect-ratio: auto;
+    margin-bottom: var(--s2);
+  }
+  .hero-look-back {
+    display: none;
+  }
+  .hero-look-front,
+  .boot-photo {
+    position: static;
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+  }
+  .boot-photo {
+    margin-bottom: var(--s2);
+    background: rgba(243, 245, 244, 0.05);
+  }
+  .hero-looks figcaption {
+    position: static;
+    margin-top: var(--s2);
+    font-size: var(--type-label); line-height:var(--leading-label);
+    text-align: right;
+  }
+  .hero-eyebrow {
+    font-size: var(--type-label); line-height:var(--leading-label);
+    letter-spacing: 0.09em;
+    margin-bottom: var(--s2);
+  }
+  .hero-lead {
+    font-size: var(--type-body); line-height:var(--leading-body);
+    margin-bottom: var(--s2);
+  }
+  .hero-price-note {
+    margin-bottom: var(--s2);
+    font-size: var(--type-label); line-height:var(--leading-label);
+  }
+  .hero-price-value {
+    font-size: var(--type-body); line-height:var(--leading-body);
+  }
+  .hero-actions {
+    gap: var(--s2) var(--s2);
+    margin-bottom: var(--s2);
+  }
+  .hero-cta-primary {
+    padding: var(--s2) var(--s2);
+    font-size: var(--type-body); line-height:var(--leading-body);
+  }
+  .hero-notes {
+    gap: var(--s2) var(--s2);
+    font-size: var(--type-label); line-height:var(--leading-label);
+    padding-top: var(--s2);
+  }
+  .home-interior {
+    padding: 0 var(--s2) var(--s2);
+  }
+  .service-showcase {
+    padding: var(--s2) 0 var(--s2);
+  }
+  .service-row {
+    grid-template-columns: 28px 6.2em minmax(0, 1fr);
+    gap: var(--s2);
+    padding: var(--s2) var(--s1);
+  }
+  .service-row.is-featured {
+    padding-left: var(--s2);
+  }
+  .service-row strong {
+    font-size: var(--type-body); line-height:var(--leading-body);
+  }
+  .service-row-line {
+    font-size: var(--type-body); line-height:var(--leading-body);
+  }
+  .service-lead {
+    margin: var(--s2) 0 var(--s2);
+  }
+  .service-steps {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+  .sample-cards-section {
+    padding: var(--s2) 0 var(--s2);
+  }
+  .sample-cards-head {
+    gap: var(--s2);
+    margin-bottom: var(--s2);
+  }
+  .sample-cards-grid {
+    margin: 0 calc(-1 * var(--s5));
+    padding: var(--s1) var(--s2) var(--s2);
+    scroll-padding: 0 16px;
+  }
+  .sample-card:not(.is-full) {
+    flex-basis: 236px;
+  }
+  .sample-card-photo span {
+    padding: var(--s2) var(--s2) 0;
+  }
+  .sample-card-body {
+    gap: var(--s4);
+    padding: var(--s4) var(--s4) var(--s4);
+  }
+  /* 首页流程压成四行；详情页的完整说明不受影响 */
+  .service-steps-band .service-steps {
+    gap: 0;
+  }
+  .service-steps-band .service-step {
+    display: grid;
+    grid-template-columns: 26px auto minmax(0, 1fr);
+    gap: var(--s2);
+    align-items: baseline;
+    padding: var(--s2) 0;
+    border-top: 1px solid var(--line-hairline);
+  }
+  .service-steps-band .service-step-num {
+    margin: 0;
+  }
+  .service-steps-band .service-step h4 {
+    margin: 0;
+    font-size: var(--type-heading); line-height:var(--leading-heading);
+    white-space: nowrap;
+  }
+  .service-steps-band .service-step p {
+    font-size: var(--type-body); line-height:var(--leading-body);
+    text-align: right;
+  }
+  .service-plans-band,
+  .service-steps-band {
+    margin-top: var(--s2);
+    padding-top: var(--s2);
+  }
+  .service-subhead {
+    margin-bottom: var(--s2);
+  }
+  /* 标题已经说清楚的小字，手机上省掉 */
+  .service-subhead .section-eyebrow,
+  .discover-section > .section-eyebrow {
+    display: none;
+  }
+  .service-showcase .plan-options {
+    grid-template-columns: 1fr;
+  }
+  /* 方案卡：名字和价格一行，下面只留多带走什么 */
+  .service-showcase .plan-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s2) var(--s2);
+    align-items: baseline;
+    padding: var(--s3);
+  }
+  .service-showcase .plan-card-head {
+    display: contents;
+  }
+  .service-showcase .plan-title {
+    grid-area: 1 / 1;
+    font-size: var(--type-body); line-height:var(--leading-body);
+  }
+  .service-showcase .plan-card-price {
+    grid-area: 1 / 2;
+    font-size: var(--type-body); line-height:var(--leading-body);
+  }
+  .service-showcase .plan-card-hours {
+    grid-area: 2 / 1;
+  }
+  .service-showcase .plan-advice {
+    position: static;
+    grid-area: 2 / 1;
+    justify-self: start;
+    margin-left: var(--s2);
+    padding: var(--s1) var(--s2) var(--s1);
+  }
+  .service-showcase .plan-text,
+  .service-showcase .plan-take,
+  .service-showcase .plan-pick {
+    grid-column: 1 / -1;
+  }
+  .service-showcase .plan-card + .plan-card .plan-text {
+    display: none;
+  }
+  .plan-take {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--s2);
+    padding-top: var(--s2);
+  }
+  .plan-take p {
+    margin: 0;
+  }
+  .plan-take ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s2);
+    font-size: var(--type-body); line-height:var(--leading-body);
+  }
+  .plan-take li::before {
+    width: 14px;
+  }
+  .service-figure-plate {
+    max-width: 200px;
+  }
+  /* 标题和穿法已经点到这些单品，手机上不再列一遍 */
+  .look-ledger,
+  .look-index {
+    display: none;
+  }
+  .look-frame {
+    aspect-ratio: 1;
+  }
+  .look-editorial {
+    gap: var(--s2);
+  }
+  .look-spread {
+    gap: var(--s2);
+  }
+  .sample-card-line {
+    padding: var(--s2) 0;
+  }
+  .lookbook {
+    padding: var(--s2) 0 var(--s2);
+  }
+  .lookbook-head {
+    margin-bottom: var(--s2);
+    gap: var(--s2);
+  }
+  .look-controls {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: var(--s2);
+  }
+  .look-gender {
+    min-width: 44px;
+    padding: 0 var(--s2);
+  }
+  .look-tabs {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+  }
+  .look-tab {
+    justify-content: center;
+    padding: var(--s2) var(--s1) var(--s2);
+    font-size: var(--type-body); line-height:var(--leading-body);
+    white-space: nowrap;
+  }
+  .lookbook-head .section-title,
+  .service-title {
+    font-size: var(--type-section); line-height:var(--leading-section);
+    text-wrap: balance;
+  }
+  .hero-scrim {
+    background: linear-gradient(180deg, rgba(6, 12, 10, 0.76) 0%, rgba(6, 12, 10, 0.62) 56%, rgba(6, 12, 10, 0.84) 100%),
+      linear-gradient(90deg, rgba(6, 12, 10, 0.56) 0%, rgba(6, 12, 10, 0.12) 100%);
+  }
+  .look-tab-num {
+    display: none;
+  }
+  .look-visual {
+    max-width: none;
+  }
+  .look-filter-btn {
+    width: 100%;
+    text-align: center;
+  }
+  .discover-section {
+    padding-top: var(--s2);
+  }
+  /* 手机端筛选区默认收起为一行 */
+  .filters-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s4);
+    padding: var(--s4) var(--s4) var(--s4) var(--s4);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-hairline);
+    border-radius: 2px;
+    margin-bottom: var(--s2);
+  }
+  .filters-summary {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--type-body); line-height:var(--leading-body);
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .filters-bar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s4);
+    flex: 0 0 auto;
+  }
+  .filters-clear-inline {
+    padding: var(--s4) var(--s4);
+    background: transparent;
+    color: var(--ink-secondary);
+    border: 0;
+    font-size: var(--type-body); line-height:var(--leading-body);
+  }
+  .filters-clear-inline[hidden],
+  .notice-close[hidden] {
+    display: none !important;
+  }
+  .filter-toggle {
+    padding: var(--s2) var(--s2);
+    background: var(--brand-deep);
+    color: var(--ink-on-dark);
+    border: 1px solid var(--brand-deep);
+    font-size: var(--type-body); line-height:var(--leading-body);
+    border-radius: 2px;
+  }
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--s4);
+    gap: var(--s4);
+  }
+  .filters.is-mobile-collapsed {
+    display: none;
+  }
+  .section-head {
+    margin: 0 0 var(--s2);
+  }
+  .grid {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+  .trust {
+    margin-top: var(--s6);
+    padding-top: var(--s4);
+    gap: var(--s5);
+  }
+  .trust-item {
+    padding-top: var(--s2);
+  }
+  .trust b {
+    margin-bottom: var(--s1);
+    font-size: var(--type-body); line-height:var(--leading-body);
+  }
+  .recruit {
+    margin-top: var(--s6);
+    padding: var(--s4);
+    gap: var(--s5);
+  }
+  .panel {
+    padding: var(--s4) var(--s4);
+  }
+  .application .panel {
+    padding: var(--s4) var(--s4);
+  }
+  .image-sheet {
+    padding: var(--s2) var(--s2);
+  }
+  /* 手机上订单不再套框，形象卡片用满整行 */
+  .panel[data-order] {
+    padding: var(--s4) 0;
+    background: transparent;
+    border-width: 2px 0 0;
+  }
+  label.image-sheet-row {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+  .invitation-grid {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+  .detail-gallery {
+    gap: var(--s2);
+  }
+  .detail-facts {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+  .detail-head {
+    margin-bottom: var(--s2);
+    padding-bottom: var(--s2);
+  }
+  .booking-panel {
+    padding: var(--s4) var(--s4);
+  }
+@media (min-width: 600px) {
+
+  body[data-view="home"] header {padding-left:revert-layer;padding-right:revert-layer;}
+  .demo {padding:revert-layer;letter-spacing:revert-layer;}
+  header {padding:revert-layer;gap:revert-layer;flex-wrap:revert-layer;}
+  .brand {font-size:revert-layer;line-height:revert-layer;}
+  .city {display:revert-layer;}
+  .role {font-size:revert-layer;line-height:revert-layer;gap:revert-layer;}
+  .role select {font-size:revert-layer;line-height:revert-layer;min-width:revert-layer;padding:revert-layer;}
+  nav {margin:revert-layer;padding:revert-layer;gap:revert-layer;font-size:revert-layer;line-height:revert-layer;letter-spacing:revert-layer;}
+  main {padding:revert-layer;}
+  .notice-dock {left:revert-layer;right:revert-layer;max-width:revert-layer;bottom:revert-layer;padding:revert-layer;}
+  .back-link {padding:revert-layer;margin-bottom:revert-layer;}
+  .hero-window {min-height:revert-layer;}
+  .hero-window-inner {grid-template-columns:revert-layer;column-gap:revert-layer;padding:revert-layer;}
+  .hero-eyebrow {grid-area:revert-layer;}
+  .hero-copy {grid-area:revert-layer;}
+  /* 标题优先留出六个字的宽度，放大后允许换行。 */
+  .hero-title {grid-area:revert-layer;align-self:revert-layer;margin:revert-layer;font-size:revert-layer;line-height:revert-layer;white-space:revert-layer;}
+  /* 照片在标题右边，手机只有这一张 */
+  .hero-looks {grid-area:revert-layer;align-self:revert-layer;aspect-ratio:revert-layer;margin-bottom:revert-layer;}
+  .hero-look-back {display:revert-layer;}
+  .hero-look-front,
+  .boot-photo {position:revert-layer;display:revert-layer;width:revert-layer;aspect-ratio:revert-layer;}
+  .boot-photo {margin-bottom:revert-layer;background:revert-layer;}
+  .hero-looks figcaption {position:revert-layer;margin-top:revert-layer;font-size:revert-layer;line-height:revert-layer;text-align:revert-layer;}
+  .hero-eyebrow {font-size:revert-layer;line-height:revert-layer;letter-spacing:revert-layer;margin-bottom:revert-layer;}
+  .hero-lead {font-size:revert-layer;line-height:revert-layer;margin-bottom:revert-layer;}
+  .hero-price-note {margin-bottom:revert-layer;font-size:revert-layer;line-height:revert-layer;}
+  .hero-price-value {font-size:revert-layer;line-height:revert-layer;}
+  .hero-actions {gap:revert-layer;margin-bottom:revert-layer;}
+  .hero-cta-primary {padding:revert-layer;font-size:revert-layer;line-height:revert-layer;}
+  .hero-notes {gap:revert-layer;font-size:revert-layer;line-height:revert-layer;padding-top:revert-layer;}
+  .home-interior {padding:revert-layer;}
+  .service-showcase {padding:revert-layer;}
+  .service-row {grid-template-columns:revert-layer;gap:revert-layer;padding:revert-layer;}
+  .service-row.is-featured {padding-left:revert-layer;}
+  .service-row strong {font-size:revert-layer;line-height:revert-layer;}
+  .service-row-line {font-size:revert-layer;line-height:revert-layer;}
+  .service-lead {margin:revert-layer;}
+  .service-steps {grid-template-columns:revert-layer;gap:revert-layer;}
+  .sample-cards-section {padding:revert-layer;}
+  .sample-cards-head {gap:revert-layer;margin-bottom:revert-layer;}
+  .sample-cards-grid {margin:revert-layer;padding:revert-layer;scroll-padding:revert-layer;}
+  .sample-card:not(.is-full) {flex-basis:revert-layer;}
+  .sample-card-photo span {padding:revert-layer;}
+  .sample-card-body {gap:revert-layer;padding:revert-layer;}
+  /* 首页流程压成四行；详情页的完整说明不受影响 */
+  .service-steps-band .service-steps {gap:revert-layer;}
+  .service-steps-band .service-step {display:revert-layer;grid-template-columns:revert-layer;gap:revert-layer;align-items:revert-layer;padding:revert-layer;border-top:revert-layer;}
+  .service-steps-band .service-step-num {margin:revert-layer;}
+  .service-steps-band .service-step h4 {margin:revert-layer;font-size:revert-layer;line-height:revert-layer;white-space:revert-layer;}
+  .service-steps-band .service-step p {font-size:revert-layer;line-height:revert-layer;text-align:revert-layer;}
+  .service-plans-band,
+  .service-steps-band {margin-top:revert-layer;padding-top:revert-layer;}
+  .service-subhead {margin-bottom:revert-layer;}
+  /* 标题已经说清楚的小字，手机上省掉 */
+  .service-subhead .section-eyebrow,
+  .discover-section > .section-eyebrow {display:revert-layer;}
+  .service-showcase .plan-options {grid-template-columns:revert-layer;}
+  /* 方案卡：名字和价格一行，下面只留多带走什么 */
+  .service-showcase .plan-card {display:revert-layer;grid-template-columns:revert-layer;gap:revert-layer;align-items:revert-layer;padding:revert-layer;}
+  .service-showcase .plan-card-head {display:revert-layer;}
+  .service-showcase .plan-title {grid-area:revert-layer;font-size:revert-layer;line-height:revert-layer;}
+  .service-showcase .plan-card-price {grid-area:revert-layer;font-size:revert-layer;line-height:revert-layer;}
+  .service-showcase .plan-card-hours {grid-area:revert-layer;}
+  .service-showcase .plan-advice {position:revert-layer;grid-area:revert-layer;justify-self:revert-layer;margin-left:revert-layer;padding:revert-layer;}
+  .service-showcase .plan-text,
+  .service-showcase .plan-take,
+  .service-showcase .plan-pick {grid-column:revert-layer;}
+  .service-showcase .plan-card + .plan-card .plan-text {display:revert-layer;}
+  .plan-take {display:revert-layer;flex-wrap:revert-layer;align-items:revert-layer;gap:revert-layer;padding-top:revert-layer;}
+  .plan-take p {margin:revert-layer;}
+  .plan-take ul {display:revert-layer;flex-wrap:revert-layer;gap:revert-layer;font-size:revert-layer;line-height:revert-layer;}
+  .plan-take li::before {width:revert-layer;}
+  .service-figure-plate {max-width:revert-layer;}
+  /* 标题和穿法已经点到这些单品，手机上不再列一遍 */
+  .look-ledger,
+  .look-index {display:revert-layer;}
+  .look-frame {aspect-ratio:revert-layer;}
+  .look-editorial {gap:revert-layer;}
+  .look-spread {gap:revert-layer;}
+  .sample-card-line {padding:revert-layer;}
+  .lookbook {padding:revert-layer;}
+  .lookbook-head {margin-bottom:revert-layer;gap:revert-layer;}
+  .look-controls {width:revert-layer;flex-wrap:revert-layer;gap:revert-layer;}
+  .look-gender {min-width:revert-layer;padding:revert-layer;}
+  .look-tabs {flex:revert-layer;display:revert-layer;grid-template-columns:revert-layer;gap:revert-layer;}
+  .look-tab {justify-content:revert-layer;padding:revert-layer;font-size:revert-layer;line-height:revert-layer;white-space:revert-layer;}
+  .lookbook-head .section-title,
+  .service-title {font-size:revert-layer;line-height:revert-layer;text-wrap:revert-layer;}
+  .hero-scrim {background:revert-layer;}
+  .look-tab-num {display:revert-layer;}
+  .look-visual {max-width:revert-layer;}
+  .look-filter-btn {width:revert-layer;text-align:revert-layer;}
+  .discover-section {padding-top:revert-layer;}
+  /* 手机端筛选区默认收起为一行 */
+  .filters-bar {display:revert-layer;align-items:revert-layer;justify-content:revert-layer;gap:revert-layer;padding:revert-layer;background:revert-layer;border:revert-layer;border-radius:revert-layer;margin-bottom:revert-layer;}
+  .filters-summary {flex:revert-layer;min-width:revert-layer;font-size:revert-layer;line-height:revert-layer;color:revert-layer;white-space:revert-layer;overflow:revert-layer;text-overflow:revert-layer;}
+  .filters-bar-actions {display:revert-layer;align-items:revert-layer;gap:revert-layer;flex:revert-layer;}
+  .filters-clear-inline {padding:revert-layer;background:revert-layer;color:revert-layer;border:revert-layer;font-size:revert-layer;line-height:revert-layer;}
+  .filters-clear-inline[hidden],
+  .notice-close[hidden] {display:revert-layer;}
+  .filter-toggle {padding:revert-layer;background:revert-layer;color:revert-layer;border:revert-layer;font-size:revert-layer;line-height:revert-layer;border-radius:revert-layer;}
+  .filters {grid-template-columns:revert-layer;padding:revert-layer;gap:revert-layer;}
+  .filters.is-mobile-collapsed {display:revert-layer;}
+  .section-head {margin:revert-layer;}
+  .grid {grid-template-columns:revert-layer;gap:revert-layer;}
+  .trust {margin-top:revert-layer;padding-top:revert-layer;gap:revert-layer;}
+  .trust-item {padding-top:revert-layer;}
+  .trust b {margin-bottom:revert-layer;font-size:revert-layer;line-height:revert-layer;}
+  .recruit {margin-top:revert-layer;padding:revert-layer;gap:revert-layer;}
+  .panel {padding:revert-layer;}
+  .application .panel {padding:revert-layer;}
+  .image-sheet {padding:revert-layer;}
+  /* 手机上订单不再套框，形象卡片用满整行 */
+  .panel[data-order] {padding:revert-layer;background:revert-layer;border-width:revert-layer;}
+  label.image-sheet-row {grid-template-columns:revert-layer;gap:revert-layer;}
+  .invitation-grid {grid-template-columns:revert-layer;gap:revert-layer;}
+  .detail-gallery {gap:revert-layer;}
+  .detail-facts {grid-template-columns:revert-layer;gap:revert-layer;}
+  .detail-head {margin-bottom:revert-layer;padding-bottom:revert-layer;}
+  .booking-panel {padding:revert-layer;}
+}
+}

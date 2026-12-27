@@ -1,0 +1,95 @@
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/dabian-check.XXXXXX")
+cleanup() { rm -rf "$TMP"; }
+trap cleanup EXIT HUP INT TERM
+TEST_TIMEOUT=${DABIAN_TEST_TIMEOUT:-30000}
+if [ "${1:-}" = '--long' ]; then
+  export DABIAN_LONG=1
+fi
+
+test_files() {
+  find . -type f -name '*.test.mjs' -print
+}
+free_port() {
+  python3 - <<'PY'
+import socket
+with socket.socket() as sock:
+    sock.bind(('127.0.0.1', 0))
+    print(sock.getsockname()[1])
+PY
+}
+run_tests() {
+  files=$(test_files)
+  node --test --test-timeout="$TEST_TIMEOUT" $files
+}
+
+run_browser_check() {
+  port=$(free_port)
+  browser_port=$(free_port)
+  (cd "$ROOT/.." && exec python3 -m http.server "$port" --bind 127.0.0.1) >"$TMP/http.log" 2>&1 &
+  http_pid=$!
+  trap 'kill "$http_pid" 2>/dev/null || true; cleanup' EXIT HUP INT TERM
+  sleep 1
+  base="http://127.0.0.1:$port/style-companion/"
+  for skin in window3d magazine minimal; do
+    node "$ROOT/browser-check/flow.mjs" "$base" "$TMP/$skin" "$browser_port" "$skin" 390
+    browser_port=$(free_port)
+  done
+  curl --fail --silent "$base?style=silk" | grep -q '搭伴'
+  kill "$http_pid" 2>/dev/null || true
+}
+
+run_long_browser_check() {
+  port=$(free_port)
+  screenshot_port=$(free_port)
+  (cd "$ROOT/.." && exec python3 -m http.server "$port" --bind 127.0.0.1) >"$TMP/http-long.log" 2>&1 &
+  http_pid=$!
+  trap 'kill "$http_pid" 2>/dev/null || true; cleanup' EXIT HUP INT TERM
+  sleep 1
+  base="http://127.0.0.1:$port/style-companion/"
+  for skin in window3d magazine minimal; do
+    for width in 390 768 1440; do
+      node "$ROOT/browser-check/flow.mjs" "$base" "$TMP/$skin-$width" "$screenshot_port" "$skin" "$width"
+      screenshot_port=$(free_port)
+    done
+    for width in 390 1440; do
+      node "$ROOT/browser-check/look.mjs" "$TMP/screens" "${width}x900" "$base/styles/$skin/" >"$TMP/$skin-look-$width.log"
+      grep -q '"overflow":0' "$TMP/$skin-look-$width.log"
+      grep -q 'errors: \[\]' "$TMP/$skin-look-$width.log"
+    done
+  done
+  kill "$http_pid" 2>/dev/null || true
+}
+
+find_chrome() {
+  for candidate in "${CHROME_BIN:-}" "${CHROME_PATH:-}" google-chrome chromium chromium-browser chrome; do
+    [ -n "$candidate" ] || continue
+    if command -v "$candidate" >/dev/null 2>&1; then command -v "$candidate"; return 0; fi
+    if [ -x "$candidate" ]; then printf '%s\n' "$candidate"; return 0; fi
+  done
+  if [ -x '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' ]; then
+    printf '%s\n' '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    return 0
+  fi
+  return 1
+}
+if ! CHROME_BIN=$(find_chrome); then
+  printf '%s\n' 'Chrome is required for browser checks and was not found. Set CHROME_BIN to skip neither check nor failure.' >&2
+  exit 2
+fi
+export CHROME_BIN
+
+printf '%s\n' '== tests in working tree =='
+run_tests
+
+printf '%s\n' '== tests in an isolated copy =='
+cp -R "$ROOT" "$TMP/style-companion"
+(cd "$TMP/style-companion" && run_tests)
+if [ "${1:-}" = '--long' ]; then
+  run_long_browser_check
+else
+  run_browser_check
+fi
+printf '%s\n' 'all checks passed'

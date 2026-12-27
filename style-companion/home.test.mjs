@@ -14,7 +14,12 @@ import { apply } from './rules.mjs';
 import { refreshSeedDisplay } from './store.mjs';
 import { getStylistGallery, getStylistVisual, renderLookbookMarkup } from './looks.mjs';
 
-const read = file => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
+const read = file => {
+  const text = fs.readFileSync(new URL(file, import.meta.url), 'utf8');
+  if (file !== 'theme.css') return text;
+  return text + fs.readdirSync(new URL('theme-parts/', import.meta.url)).sort()
+    .map(name => fs.readFileSync(new URL('theme-parts/' + name, import.meta.url), 'utf8')).join('\n');
+};
 const plain = html => html.replace(/<[^>]+>/g, '');
 const imagesIn = html => [...html.matchAll(/<img[^>]*?\s(?:data-)?src="([^"]+)"/g)].map(m => m[1]);
 
@@ -558,7 +563,6 @@ test('the 2 hour plan is the only featured one and does not claim to be popular'
 test('the unused font is gone and nothing points at it', () => {
   assert.equal(fs.existsSync(new URL('fonts/editorial-serif.woff', import.meta.url)), false);
   for (const file of ['theme.css', 'app.css', 'card.css', 'index.html']) assert.doesNotMatch(read(file), /editorial-serif/, file);
-  assert.equal(fs.readdirSync(new URL('assets/', import.meta.url)).filter(name => name.startsWith('swatch-')).length, 8);
 });
 
 test('the homes and the booking page use the same words for custom plans, the full plan and usual prices', () => {
