@@ -475,7 +475,4 @@ body[data-view="desk"] main,
 body[data-view="apply"] main {
   max-width: 880px;
 }
-
-body[data-view="orders"] main > .eyebrow,
-body[data-view="desk"] main > .eyebrow,
 }

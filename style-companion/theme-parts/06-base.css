@@ -1,4 +1,6 @@
 @layer base {
+body[data-view="orders"] main > .eyebrow,
+body[data-view="desk"] main > .eyebrow,
 .application > .eyebrow {
   font-size: var(--type-label); line-height:var(--leading-label);
   letter-spacing: 0.18em;
@@ -465,4 +467,14 @@ details summary {
 .total.is-updated {
   animation: pricePulse var(--dur-med) var(--ease-editorial);
 }
+}
+@keyframes pricePulse {
+  0% {
+    background: var(--price-flash, #e6d7ba);
+    transform: scale(1.008);
+  }
+  100% {
+    background: var(--accent-wash);
+    transform: scale(1);
+  }
 }
