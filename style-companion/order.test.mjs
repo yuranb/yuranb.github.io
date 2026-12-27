@@ -6,7 +6,7 @@ import { saveHandoff, readHandoff } from './handoff.mjs?v=5';
 import { PLANS, SERVICES, SERVICE_STEPS, givesTwoLooks, planFor, planTitle } from './service-content.mjs';
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
-import { book, transition } from './rules.mjs';
+import { book, orderRule, transition } from './rules.mjs';
 import { bindCardDetails, coveredBy, hiddenBy, notifyDone, orderCard } from './orders.mjs';
 import { notify } from './ui.mjs';
 import { isBlank } from './moderation.mjs';
@@ -980,7 +980,9 @@ test('cleaned order hides customer-only details, complaint and review entry, and
   const order = { ...filled({ hours: 1 }), status: '已完成', endedAt: 3, completedAt: 4, cleaned: true, mall: undefined,
     meet: undefined, note: undefined, sheet: undefined, imagePlan: undefined, reviews: {} };
   const html = orderCard({ state, role: 'customer' }, order);
-  assert.match(html, /已按约定删除/);
+  assert.equal((html.match(/资料和卡片已按约定删除，只留付款记录。/g) || []).length, 1);
+  assert.doesNotMatch(html, /已按约定删除。/);
+  assert.equal(orderRule(order.status, 'customer', false, true), '');
   assert.doesNotMatch(html, /查看预约资料|举报 \/ 投诉|有疑问点下方投诉|评价会公开显示/);
   assert.doesNotMatch(html, /10:00–11:00 ·\s*<\/small>/);
 });

@@ -16,7 +16,7 @@ const TIMEOUT_COPY = {
 // 预约单（不传 role）和订单页写同样的规则，跟着订单状态走。只有客户自己看的句子才用“你”指客户。
 // 早期订单没有形象卡片，hasCard 为假时不提卡片。
 export function orderRule(status, role, hasCard = false, cleaned = false) {
-  if (cleaned) return '已按约定删除。';
+  if (cleaned) return '';
   const complaint = role === 'admin' ? '' : role ? '有问题在这里投诉。' : '有问题可以在订单里投诉（演示）。';
   const onOrder = role === 'customer' || role === 'stylist';
   if (status === '待接单') {

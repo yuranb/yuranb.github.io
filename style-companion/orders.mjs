@@ -51,7 +51,7 @@ export function orderCard(ctx, order) {
       ctx.role === 'customer' && order.endedAt !== null && !order.cleaned && due ? '<p class="warning">卡片保留到 ' + due + '，请先存图。</p>' : '',
     meeting.length ? '<section class="meeting-plan"><h4>' + (meeting.length > 1 ? '怎么碰头' : '联系客户') + '</h4>' + meetingRows(meeting) + '</section>' : '',
     order.brief ? '<p class="order-plan">' + esc(planTitle(order.hours, order.brief.services)) + ' · ' + order.hours + ' 小时 · ' + yuan(order.money.paid) + '</p>' : '',
-    order.cleaned ? '<p class="warning">已按约定删除</p>' : renderSheet(order, ctx.role),
+    order.cleaned ? '<p class="warning">资料和卡片已按约定删除，只留付款记录。</p>' : renderSheet(order, ctx.role),
     order.cleaned ? '' : order.brief && order.endedAt !== null && ctx.role === 'customer'
       ? '<details><summary>查看预约资料</summary>' + renderBrief(order, ctx.role) + '</details>'
       : order.brief ? renderBrief(order, ctx.role) : '<p>' + esc(order.note) + '</p>',
