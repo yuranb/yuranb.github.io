@@ -393,6 +393,4 @@ html[data-skin=window3d] .booking-disclaimer {
   text-wrap: wrap;
   word-break: keep-all;
   overflow-wrap: normal;
-  margin-inline: calc(-1 * var(--s2));
-  width: calc(100% + var(--s4));
 }

@@ -11,7 +11,7 @@ import { price, allocation } from './rules.mjs';
 import { exampleSheet, exampleImagePlan } from './brief.mjs';
 
 const baseInput = process.argv[2] || 'http://127.0.0.1:8765/style-companion/';
-const widths = [320, 390, 768, 1200];
+const widths = [320, 390, 768, 1440];
 const pages = [
   ['首页', 'home'],
   ['预约页', 'detail/s1'],
@@ -140,9 +140,17 @@ const pageScript = String.raw`(() => {
     }
     return lines.sort((a, b) => a.top - b.top);
   }
-  function firstTextLeft(element) {
-    const lines = textLines(element);
-    return lines.length ? element.getBoundingClientRect().left + (lines[0].text ? 0 : 0) : null;
+  function firstVisibleTextLeft(element) {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (let index = 0; index < node.length; index += 1) {
+        const range = document.createRange();
+        range.setStart(node, index); range.setEnd(node, index + 1);
+        const box = range.getBoundingClientRect();
+        if (box.width && box.height) return box.left;
+      }
+    }
+    return null;
   }
   function compactText(element) { return (element?.textContent || '').replace(/\s+/g, ' ').trim(); }
   const failures = [];
@@ -205,7 +213,13 @@ const pageScript = String.raw`(() => {
   const disclaimer = document.querySelector('.booking-disclaimer');
   if (disclaimer) {
     const lines = textLines(disclaimer).map(line => line.text.trim()).filter(Boolean);
-    if (lines.some(line => line.startsWith('（演示）。'))) fail('付款说明的左括号跑到行首');
+    if (lines.some(line => line === '（演示）。')) fail('付款说明的演示括号单独成行');
+    const submit = document.querySelector('#booking #pay');
+    const disclaimerLeft = firstVisibleTextLeft(disclaimer);
+    const submitLeft = submit ? rect(submit).left : null;
+    if (disclaimerLeft !== null && submitLeft !== null && Math.abs(disclaimerLeft - submitLeft) > 1) {
+      fail('付款说明内容左缘未与提交按钮对齐：' + Math.round(disclaimerLeft) + 'px vs ' + Math.round(submitLeft) + 'px');
+    }
   }
 
   const tickets = [...document.querySelectorAll('.ticket')];

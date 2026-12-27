@@ -22,7 +22,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 node --test
 ```
 
-本地静态服务器启动后，可用 `node style-companion/layout-check.mjs http://127.0.0.1:8765/style-companion/` 手动跑 320、390、768、1200 宽的五页排版检查；脚本会临时启动 Chrome，结束或报错时删除浏览器资料目录。
+本地静态服务器启动后，可用 `node style-companion/layout-check.mjs http://127.0.0.1:8765/style-companion/` 手动跑 320、390、768、1440 宽的五页排版检查；脚本会临时启动 Chrome，结束或报错时删除浏览器资料目录。
 
 Node 24。切换客户、搭配师、管理员体验流程；接单台可选择虚构搭配师。管理员支持退款裁决和 +2/+24 小时快进。底部“重置演示数据”恢复初始订单与零快进；本轮版本键为 `style-companion-v3`，旧版及损坏数据安全重置，不删除其他应用数据。
 
