@@ -1,4 +1,4 @@
-import { exampleSheet } from './brief.mjs';
+import { exampleSheet } from '../brief.mjs';
 const root = location.pathname.endsWith('/index.html') || location.pathname === '/index.html';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const yuan = cents => '¥' + (Number(cents || 0) / 100).toFixed(2);
