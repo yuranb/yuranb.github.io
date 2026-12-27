@@ -93,8 +93,8 @@ export function web(run, { origin, proxy = false, now = Date.now } = {}) {
         let content = data;
         if (data.includes('{{state}}')) {
           // 首页带着最新的搭配师和价格一起到，不会先闪一下旧的。
-          const { version, config, stylists, payment } = await within(5000, run('state', {})).catch(() => ({}));
-          content = data.toString().replace('{{state}}', () => embed(version ? { version, config, stylists, payment } : null));
+          const { version, config, stylists, payment, reviews } = await within(5000, run('state', {})).catch(() => ({}));
+          content = data.toString().replace('{{state}}', () => embed(version ? { version, config, stylists, payment, reviews } : null));
           delete headers.ETag;
           headers['Cache-Control'] = 'no-store';
         } else if (req.headers['if-none-match']?.includes(etag)) {

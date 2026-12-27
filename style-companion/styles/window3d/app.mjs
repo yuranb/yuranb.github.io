@@ -93,10 +93,23 @@ const people = () => (live ? live.stylists : seedStylists).map(person => ({
   ...person, name: esc(person.name), intro: introductions[person.id] || esc(person.bio),
   front: skin.photos[person.id] ? shopfront(person.id) : `<div class="shopfront blank-front"><b>${esc(person.name)}</b><span>${esc(person.styles)}</span></div>`,
 }));
+// 每位放一条评价。静态版不摆编好的评价，只有在这个浏览器里评过才有。
+function reviews() {
+  if (live) return live.reviews || [];
+  try { return loadState(localStorage.getItem(STORAGE_KEY), Date.now()).orders.map(order => ({ stylistId: order.stylistId, ...order.reviews.customer })); }
+  catch { return []; }
+}
+function said(stylistId) {
+  const entry = reviews().find(item => item.stylistId === stylistId && item.stars);
+  return entry ? `<p class="said">★ ${entry.stars} · ${esc(entry.text)}${live ? '（虚构示例）' : '（本地演示）'}</p>` : '';
+}
 let filtered = 'all';
+const filterNote = find('#filtered');
 function filterStylists(id) {
   setFilter(id);
   filtered = id;
+  filterNote.hidden = id === 'all';
+  filterNote.firstElementChild.textContent = id === 'all' ? '' : `已按${scenes.find(s => s.id === id).label}筛选`;
   find('#list').innerHTML = people().map(({ id: stylistId, name, area, languages, budget, sceneIds, front, intro }) =>
     id !== 'all' && !sceneIds.includes(id) ? '' : `
     <article class="stylist">
@@ -104,10 +117,15 @@ function filterStylists(id) {
       <h3>${name}<small>${scenes.filter(s => sceneIds.includes(s.id)).map(s => s.label).join('、')}</small></h3>
       <p class="intro">${intro}</p>
       <p>${area}<br>${languages}<br>衣服预算 ${budget}</p>
+      ${said(stylistId)}
       <a class="book" href="${bookingUrl('window3d', stylistId)}">约${name} <span aria-hidden="true">↗</span></a>
     </article>`).join('');
 }
 filterStylists('all');
+filterNote.lastElementChild.addEventListener('click', () => {
+  filterStylists('all');
+  find('#filters button').focus({ preventScroll: true });
+});
 
 // 选定搭配师时才把客户填写的内容交给同一标签页的预约表单。
 const form = find('#profile');
@@ -159,6 +177,7 @@ function photoFor(occasion, side) {
 const touched = new Set();
 let restoredPlan;
 let otherOccasion;
+let followed;     // 搭配师名单跟着筛过的场合
 let current;      // 橱窗里挂着的“场合+款”
 let side = null;  // 客人选定看哪一款：'f' / 'm' / null
 let last = '';    // 用于表单反馈
@@ -264,6 +283,8 @@ function update() {
   }
   if (touched.has('occasion')) find('.fabric-tabs legend').textContent = '在哪穿？';
   const occasion = occasions.find(o => o.label === data.occasion);
+  // 上面选了场合，下面的搭配师跟着筛好；点过“看全部”，要等再换场合才重新筛。
+  if (last === 'occasion' && followed !== occasion.scene) filterStylists(followed = occasion.scene);
   display(occasion.scene);
   hints();
   if (thumbs !== side + !!photos) {

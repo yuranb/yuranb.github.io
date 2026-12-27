@@ -80,6 +80,8 @@
   html[data-skin] #nav { flex-wrap: wrap; }
   body[data-view=detail] footer { padding-bottom: calc(var(--s9) * 3); }
   .slot-option { display: flex; align-items: center; justify-content: center; padding: var(--s2); }
+  /* 没选日期就先不摆时段，免得全部划掉，看着像约满了。 */
+  #booking[data-slot-date=""] .slot-option { display: none; }
   .outfit-card-face { aspect-ratio: auto; }
   .outfit-card-art { flex: auto; }
   .outfit-card-head h3 { font-size: var(--type-section); line-height: var(--leading-section); }

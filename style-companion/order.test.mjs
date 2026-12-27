@@ -185,7 +185,7 @@ test('plan name always agrees with hours and services', () => {
 const noBubble = () => assert.fail('不该弹气泡');
 
 // 只放详情页脚本真正用到的几个控件。
-function mountDetail(id, { state, session = {}, viewport = 844, skin }) {
+function mountDetail(id, { state, session = {}, viewport = 844, skin, open = detail }) {
   const nodes = {};
   const slots = Array.from({ length: 11 }, (_, i) => ({ name: 'start', type: 'radio', value: String(i + 10), checked: false, focus() {} }));
   const located = [];
@@ -241,7 +241,7 @@ function mountDetail(id, { state, session = {}, viewport = 844, skin }) {
     getItem: key => session[key] ?? null, setItem: (key, value) => { session[key] = value; }, removeItem: key => { delete session[key]; },
   };
   let leave = () => {};
-  detail({ state, skin, now: () => 0, onCleanup: fn => { leave = fn; } }, id);
+  open({ state, skin, now: () => 0, onCleanup: fn => { leave = fn; } }, id);
   const fill = (name, value) => {
     elements[name].value = value;
     const event = new Event('change');
@@ -313,7 +313,9 @@ test('a skin imports only empty fields, ignores silk filters and clears only unt
   saveHandoff({ hours: 3, occasion: 'travel', gender: '女', height: 167, note: '看雪' });
   const next = mountDetail('s2', page);
   assert.match(next.nodes['#main'].innerHTML, /已带入你刚才填的，可以改/);
-  assert.match(next.nodes['#main'].innerHTML, /name="date" min="[^"]+" value=""/);
+  // 日期先选好最早能约的一天，开始时间仍由客人自己选。
+  const [, min, value] = next.nodes['#main'].innerHTML.match(/name="date" min="([^"]+)" value="([^"]*)"/);
+  assert.equal(value, min);
   assert.deepEqual([next.chosen(), next.elements.mall.value], [undefined, '']);
   const values = () => ['occasion', 'gender', 'height', 'note'].map(key => next.elements[key].value);
   assert.deepEqual(values(), ['travel', '男', '', '看雪']);
@@ -330,6 +332,40 @@ test('a skin imports only empty fields, ignores silk filters and clears only unt
   const manual = mountDetail('s2', page);
   assert.doesNotMatch(manual.nodes['#main'].innerHTML, /已带入/);
   assert.equal(manual.elements.note.value, '改成看海');
+}));
+
+test('a refresh keeps the date, start, mall and consent in this tab until the booking is cleared', () => withPage(async () => {
+  const session = {}, page = { state: freshState(), session, skin: { slug: 'window3d' } };
+  const first = mountDetail('s1', page);
+  first.fill('date', '1970-01-05');
+  first.fill('mall', '太古汇');
+  first.agree();
+  first.pick('14');
+  const saved = JSON.parse(session['style-companion-draft-booking']);
+  assert.deepEqual([saved.date, saved.start, saved.mall], ['1970-01-05', '14', '太古汇']);
+  assert.equal(saved.adult.length, 1);
+  // 重新载入模块，等于刷新网页。
+  const fresh = await import('./detail.mjs?refresh');
+  const form = mountDetail('s1', { ...page, open: fresh.detail });
+  assert.deepEqual([form.elements.date.value, form.chosen(), form.elements.mall.value], ['1970-01-05', '14', '太古汇']);
+  fresh.clearBookingDraft();
+  assert.equal(session['style-companion-draft-booking'], undefined);
+}));
+
+test('a price change while filling the form is said next to the total, and a too long booking names the limit', () => withPage(() => {
+  const state = freshState(), page = { state, session: {}, skin: { slug: 'window3d' } };
+  assert.doesNotMatch(mountDetail('s1', page).nodes['#total'].innerHTML, /刚调整过/);
+  state.config = { ...state.config, hourlyCents: 22000 };
+  assert.match(mountDetail('s1', page).nodes['#total'].innerHTML, /价格刚调整过，原来每小时 ¥200(?:\.00)?，现在 ¥220/);
+  clearBookingDraft();
+  assert.doesNotMatch(mountDetail('s1', page).nodes['#total'].innerHTML, /刚调整过/);
+  const [person] = state.stylists;
+  person.available = [10, 11];
+  planChoice.pick('image');
+  const short = mountDetail('s1', page);
+  assert.match(short.nodes['#total'].innerHTML, /这位搭配师每天最多约 1 小时/);
+  assert.doesNotMatch(short.nodes['#total'].innerHTML, /换一天看看/);
+  assert.match(short.nodes['#slot-problem'].textContent, /每天最多约 1 小时/);
 }));
 
 test('the time filtered on the home page is preselected, and a conflict blocks payment instead of moving it', () => withPage(() => {

@@ -11,8 +11,8 @@ async function check() {
   try {
     const data = await api('state', { since: version });
     if (data.same) return;
-    const same = JSON.stringify([data.stylists, data.config]) === JSON.stringify([live.stylists, live.config]);
-    Object.assign(live, { stylists: data.stylists, config: data.config });
+    const same = JSON.stringify([data.stylists, data.config, data.reviews]) === JSON.stringify([live.stylists, live.config, live.reviews]);
+    Object.assign(live, { stylists: data.stylists, config: data.config, reviews: data.reviews });
     version = data.version;
     if (!same) update();
   } catch { /* 下一轮再试，页面上的还能看。 */ }

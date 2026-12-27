@@ -225,6 +225,9 @@ aside p {font-size: var(--type-body); line-height:var(--leading-body);line-heigh
 /* 搭配师：一条街的橱窗 */
 .arcade {background: #1a1b1e}
 #filters {max-width: 640px;margin-bottom: var(--s5)}
+#filtered {display: flex;flex-wrap: wrap;align-items: center;gap: 0 var(--s2);margin: calc(-1 * var(--s4)) 0 var(--s4);font-size: var(--type-label); line-height:var(--leading-label);color: #e4e7ec}
+#filtered[hidden] {display: none}
+#filtered button {min-height: 44px;padding: 0 var(--s2);color: inherit;background: none;text-decoration: underline;text-underline-offset: 3px;font-size: inherit}
 #list {display: grid;grid-template-columns: repeat(4,1fr);gap: var(--s5) var(--s5)}
 .shopfront {display: block;width: 100%;height: auto;border: solid #050607;border-width: 3px 3px 0;
   box-shadow: 0 7px 0 #34373a,0 20px 22px -8px #000a}
@@ -234,6 +237,7 @@ aside p {font-size: var(--type-body); line-height:var(--leading-body);line-heigh
 .stylist .intro {color: #eceef0;font-size: var(--type-body); line-height:var(--leading-body);margin: 0 0 var(--s2)}
 .stylist {display: flex;flex-direction: column;min-width: 0}
 .stylist p {margin-top: auto}
+.stylist .said {margin-top: var(--s2);color: #eceef0}
 .book,.choose-plan {justify-content: space-between;gap: var(--s2);font-size: var(--type-body); line-height:var(--leading-body);font-weight: 600;margin-top: var(--s2);padding: 0 var(--s3);min-height: 48px}
 .book {color: #f7f8f9;background: #303237;border-top: 1px solid #92959a}
 .book span {font-size: var(--type-body); line-height:var(--leading-body);color: var(--acid)}

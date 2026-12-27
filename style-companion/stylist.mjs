@@ -2,6 +2,7 @@ import { CONFIG } from './config.mjs';
 import { allocation, apply, newId, price } from './rules.mjs';
 import { $, esc, yuan, options, option, verification, checkedText, handleForm, liveModeration, meetingRows } from './ui.mjs';
 import { orderCard, bindOrders } from './orders.mjs';
+import { readTab, writeTab } from './tab-draft.mjs';
 
 export function defaultStylist(state) {
   const pending = state.orders.find(order => ['待接单', '已接单', '服务中', '待确认'].includes(order.status)
@@ -76,6 +77,16 @@ export function application(ctx) {
   const form = $('#application');
   liveModeration(form, ['name', 'styles', 'bio']);
   form.elements.to.value = '21';
+  // 刷新后接着填。登录口令不存，要重新输入。
+  const inputs = [...form.elements].filter(input => input.name && input.type !== 'password');
+  const saved = readTab('application');
+  for (const input of inputs) {
+    const value = saved[input.name];
+    if (input.type === 'checkbox') input.checked = value === true;
+    else if (typeof value === 'string') input.value = value;
+  }
+  const keep = () => writeTab('application', Object.fromEntries(inputs.map(input => [input.name, input.type === 'checkbox' ? input.checked : input.value])));
+  for (const type of ['input', 'change']) form.addEventListener(type, keep);
   form.onsubmit = event => {
     event.preventDefault();
     handleForm(form, async () => {
@@ -90,6 +101,7 @@ export function application(ctx) {
       ctx.state.stylists.push(person);
       ctx.state.activeStylist = person.id;
       await ctx.save();
+      writeTab('application', null);
       ctx.go('desk');
       ctx.notify(ctx.server ? '申请已提交，等管理员审核。' : '申请已保存为待审核，身份资料未核验。');
     }, 'bio');

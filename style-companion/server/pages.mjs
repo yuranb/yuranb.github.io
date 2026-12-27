@@ -127,8 +127,8 @@ export const server = {
   },
 
   // 预约
-  phoneField: '<label class="full">联系手机 *<input name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="11" required placeholder="例如 13000000000">'
-    + '<small class="field-hint">请填虚构号码。只有接单的搭配师看得到，服务结束后最多保留 30 天，没签到的从约定结束算起。</small></label>',
+  phoneField: '<label class="full">联系手机（接单后才给搭配师看） *<input name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="11" required placeholder="例如 13000000000">'
+    + '<small class="field-hint">请填虚构号码。服务结束后最多保留 30 天，没签到的从约定结束算起。</small></label>',
   openBooked(ctx) {
     const { id, body } = remote.booked;
     ctx.go('confirmation/' + id);

@@ -7,6 +7,7 @@ import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
 import { getSkin } from './skins.mjs?v=6';
 import { detail, clearBookingDraft, bookingChanged } from './detail.mjs?v=6';
 import { clearHandoff, readHandoff } from './handoff.mjs?v=6';
+import { writeTab } from './tab-draft.mjs';
 import { orders } from './orders.mjs';
 import { appointmentPhase } from './rules.mjs';
 import { desk, application } from './stylist.mjs';
@@ -330,6 +331,7 @@ if (!server) {
   $('#reset').onclick = () => ctx.run(async () => {
     await ctx.save(true);
     clearBookingDraft();
+    writeTab('application', null);
     clearHandoff();
     ctx.setRole('customer', 'home');
     render();

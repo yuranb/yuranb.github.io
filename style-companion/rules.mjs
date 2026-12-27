@@ -139,6 +139,11 @@ export function slotReleased(order) {
     || (RESOLVED.includes(order.status) && order.checkedInAt === null);
 }
 
+// 这位搭配师一天里最多能连着约几个小时。
+export function longestHours({ available: [from, to] }) {
+  return Math.min(21, to) - Math.max(10, from);
+}
+
 export function firstBookableDate(stylist, orders, now, hours = 1) {
   let date = shanghaiDate(now);
   while (!Array.from({ length: 11 }, (_, index) => index + 10)
