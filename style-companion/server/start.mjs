@@ -1,0 +1,40 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { hashPasscode, goodHash } from './auth.mjs';
+import { service, token } from './service.mjs';
+import { firestore, localStore } from './storage.mjs';
+import { web } from './http.mjs';
+
+const env = process.env;
+const port = Number(env.PORT ?? 7476);
+const secure = Boolean(env.FIRESTORE_DB);
+let store, adminHash, sampleHash, origin, secret;
+if (secure) {
+  origin = new URL(env.PUBLIC_ORIGIN).origin;
+  secret = env.SESSION_SECRET;
+  adminHash = env.ADMIN_HASH;
+  if (!origin.startsWith('https://') || !goodHash(adminHash) || !secret || secret.length < 32) {
+    throw new Error('请配置 HTTPS 地址、管理员摘要和独立会话密钥。');
+  }
+  store = await firestore(env.FIRESTORE_DB);
+} else {
+  if (env.NODE_ENV === 'production' || env.K_SERVICE) throw new Error('生产环境缺少 FIRESTORE_DB。');
+  const dir = env.DABIAN_DIR || join(homedir(), '.dabian-local');
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  store = localStore(join(dir, 'orders.json'));
+  secret = token();
+  adminHash = await hashPasscode('local-owner-476');
+  sampleHash = await hashPasscode('local-style-476');
+}
+
+const run = service({ store, secure, adminHash, secret, sampleHash, payment: env.DEMO_PAYMENT !== '0' });
+await run('tick');
+const server = web(run, { origin, proxy: secure && env.TRUST_PROXY === '1' });
+server.listen(port, secure ? '0.0.0.0' : '127.0.0.1', () => {
+  if (!secure) {
+    console.log('搭伴本机示例 http://127.0.0.1:' + server.address().port + '/');
+    console.log('管理员 local-owner-476 · 示例搭配师 s1 / s2 / s3 共用 local-style-476');
+  }
+});
+setInterval(() => run('tick').catch(() => console.error('清理未完成，下次重试。')), 60000).unref();
