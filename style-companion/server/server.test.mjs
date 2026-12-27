@@ -252,6 +252,18 @@ test('two orders keep their own keys, a stale page is told and changes nothing',
   assert.deepEqual([first, second].map(id => after.find(o => o.id === id).status), ['待接单', '已取消']);
   await assert.rejects(stylist('accept', { id: second, rev: 0 }), { status: 409, changed: true });
   assert.deepEqual(await run('state', { since: (await run('state')).version }).then(r => r.same), true);
+  // 对方刚写了评价，不拦投诉；两页同时写卡片，后一页不能盖掉前一页。
+  const sheet = exampleSheet(brief), third = booking({ start: 17 }), { id } = await run('book', third);
+  await stylist('accept', { id });
+  await stylist('checkin', { id });
+  const { rev } = (await stylist('state')).orders.find(o => o.id === id);
+  await stylist('card', { id, rev, sheet });
+  await assert.rejects(stylist('card', { id, rev, sheet }), { status: 409, changed: true });
+  await stylist('end', { id, sheet });
+  await run('confirm', { id, key: third.key });
+  const read = (await run('state', { keys: [third.key] })).orders[0].rev;
+  await stylist('review', { id, stars: 5, text: '准时。' });
+  await run('complain', { id, key: third.key, rev: read, category: '其他服务问题', reason: '时间不够。' });
   // 别人的订单只给出占用时段，不带单号和内容。
   const visitor = await run('state');
   assert.equal(visitor.orders.length, 0);
@@ -320,4 +332,21 @@ test('passcode guessing is limited per account and visitor, the forged address h
   assert.equal(await attempt('admin', pass, '10.9.9.9, 203.0.113.5'), 429);
   assert.equal(await attempt('s1', pass, '203.0.113.5'), 200);
   assert.equal(await attempt('admin', pass, '203.0.113.6'), 200);
+});
+
+test('every file the two pages import is really served', async t => {
+  const url = await serve(t, setup()), seen = new Set(), queue = PAGES.map(name => url + '/style-companion/' + name + (name === 'index.html' ? '?style=window3d' : ''));
+  while (queue.length) {
+    const file = queue.pop().replace(/#.*/, '');
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const response = await fetch(file), text = await response.text();
+    assert.equal(response.status, 200, file);
+    if (!/\.(html|mjs|css)(\?|$)/.test(file)) continue;
+    const found = file.includes('.html') ? text.matchAll(/<(?:script|link|img)[^>]*(?:src|href)="(\.[^"]+)"/g)
+      : file.includes('.css') ? text.matchAll(/(?:url\(|@import )["']?(\.[^"')]+)/g)
+        : text.matchAll(/(?:from|import)\s*\(?["'](\.[^"']+)["']/g);
+    for (const [, next] of found) queue.push(new URL(next, file).href);
+  }
+  assert.ok(seen.size > 40, String(seen.size));
 });

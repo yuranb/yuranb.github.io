@@ -249,7 +249,8 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
     } else {
       const o = orders.find(item => item.id === b.id);
       check(o && (admin ? action === 'adjudicate' : stylist ? o.stylistId === me.id : digest(b.key) === o.keyHash));
-      if (b.rev !== undefined && b.rev !== (o.rev ?? 0)) throw stale();
+      // 会盖掉别人刚写的，才核对版本。其余的看订单状态就够了：对方刚写了评价，不该拦住投诉。
+      if (['card', 'end', 'adjudicate'].includes(action) && b.rev !== undefined && b.rev !== (o.rev ?? 0)) throw stale();
       const update = { ...changeOrder(action, b, role, o, time), rev: (o.rev ?? 0) + 1 };
       await persist({ orders: orders.map(item => item === o ? update : item) });
     }

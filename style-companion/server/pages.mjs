@@ -2,8 +2,9 @@
 import { shanghaiDate } from '../time.mjs';
 import { recognized } from '../rules.mjs';
 import { payTerms } from '../stylist.mjs';
+import { notifyDone } from '../orders.mjs';
 import { $, esc, yuan, options, notify, handleForm } from '../ui.mjs';
-import { account, api, keyring, pull, remote, returnDrafts, visit } from './client.mjs';
+import { account, api, blank, keyring, pull, remote, returnDrafts, visit } from './client.mjs';
 
 const PAGE = '/style-companion/index.html?style=window3d';
 const link = hash => location.origin + PAGE + '#' + hash;
@@ -20,8 +21,8 @@ function loginPage(admin) {
   document.body.dataset.view = 'apply';
   $('#main').innerHTML = '<div class="application">' + head(admin ? '平台管理' : '搭配师工作室', admin ? '管理员登录' : '搭配师登录')
     + '<div class="panel"><form id="login" class="form-grid">'
-    + (admin ? '' : '<label>账号<input name="account" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32" value="' + esc(account.get()) + '"></label>')
-    + '<label>口令<input name="pass" type="password" autocomplete="current-password" required maxlength="128"></label>'
+    + (admin ? '' : '<label class="full">账号<input name="account" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32" value="' + esc(account.get()) + '"></label>')
+    + '<label class="full">口令<input name="pass" type="password" autocomplete="current-password" required maxlength="128"></label>'
     + '<button class="full">登录</button></form></div>'
     + '<p class="subtle">' + (admin ? '口令只在店主自己的电脑里。' : '没有账号？要先拿到平台发的邀请链接。') + '登录 12 小时内有效。客户不用登录。</p></div>';
   const form = $('#login');
@@ -110,9 +111,11 @@ export const server = {
     if (ctx.role === 'stylist') links.splice(1, 1, ['home', '看首页']);
     if (ctx.role === 'admin') links.push(['home', '看首页']);
   },
-  redraw(ctx, first) {
+  redraw(ctx, first, news) {
     if (!first) {
       keepPlace(() => ctx.render(true));
+      // 读完就收，不一直压着卡片。
+      if (news) notifyDone(ctx, news, 6000);
       return;
     }
     ctx.render();
@@ -124,7 +127,7 @@ export const server = {
   },
 
   // 预约
-  phoneField: '<label>联系手机 *<input name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="11" required placeholder="例如 13000000000">'
+  phoneField: '<label class="full">联系手机 *<input name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="11" required placeholder="例如 13000000000">'
     + '<small class="field-hint">请填虚构号码。只有接单的搭配师看得到，结束后隐藏。</small></label>',
   openBooked(ctx) {
     const { id, body } = remote.booked;
@@ -221,7 +224,7 @@ const clicks = {
   },
   async logout() {
     await api('logout', staff());
-    Object.assign(remote, { problem: 'login', state: null, version: undefined, stash: null });
+    Object.assign(remote, { problem: 'login', state: blank(), loaded: '', version: undefined, stash: null });
     invite = '';
     context.state.orders = [];
     context.render();

@@ -1,6 +1,7 @@
 // 存储接口的服务器版，方法和 browser-store.mjs 一一对应。
 // 页面照旧改 ctx.state 再 save；这里把改动翻成一个服务器动作，做完取回最新的。
 import { captureDrafts, restoreDrafts } from '../drafts.mjs';
+import { CONFIG } from '../config.mjs';
 import { stamp } from '../sheet-fill.mjs';
 import { $, notify } from '../ui.mjs';
 
@@ -116,8 +117,10 @@ const needs = path => path === 'admin' ? 'admin' : path === 'desk' ? 'stylist' :
 const seen = state => state && [state.config, state.stylists, state.orders, state.busy, state.reviews, state.payment];
 const here = () => (globalThis.location?.hash ?? '').slice(1) || 'home';
 
+// 还没登录、还没取到数据时，页面也要有个空底子可读。
+export const blank = () => ({ version: 3, clockOffset: 0, config: CONFIG, stylists: [], orders: [], activeStylist: undefined });
 export const remote = {
-  need: needs(here()), problem: 'loading', state: null, version: undefined, stash: null, booked: null,
+  need: needs(here()), problem: 'loading', state: blank(), version: undefined, stash: null, booked: null,
 };
 let turn = 0;
 
@@ -134,7 +137,7 @@ export async function pull() {
     } catch (error) {
       if (mine !== turn) return false;
       if (error.status === 401) problem = 'login';
-      else if (!remote.state || remote.problem || remote.loaded !== need) problem = 'offline';
+      else if (remote.problem || remote.loaded !== need) problem = 'offline';
       if (!problem) throw error;
       remote.why = error.message;
     }
@@ -249,7 +252,7 @@ export function remoteStore(server) {
     latest(baseline, ctx) {
       const first = remote.shown !== remote.need + remote.problem;
       if (!first && same(seen(remote.state), seen(baseline))) return null;
-      return { state: remote.state, quiet: () => server.redraw(ctx, first), message: first ? '' : news(baseline, remote.state) };
+      return { state: remote.state, quiet: () => server.redraw(ctx, first, news(baseline, remote.state)) };
     },
   };
 }
