@@ -132,6 +132,12 @@
   body[data-ui-home=window3d]:has(#list:empty) :is(nav, .action, .showroom, main, footer),
   body[data-ui-home=window3d]:has(.book) .load-note { display: none; }
   .show .load-note a { text-decoration: underline; }
+  body:has(#boot-status) #reset { display: none; }
+  @media (scripting: none) {
+    body:has(.boot-summary) :is(.role, .boot-looks) { display: none; }
+    main:has(.boot-summary) { min-height: auto; }
+    .boot-summary .hero-title { grid-column: 1 / -1; }
+  }
   .show .pitch { container-type: inline-size; }
   .show .pitch h1 { font-size: min(14.8cqw, clamp(2.5rem, 5.1vw, 4.75rem)); white-space: nowrap; }
   html[data-skin=window3d] [data-order] > small { display: block; word-break: keep-all; overflow-wrap: anywhere; }
@@ -357,7 +363,9 @@
     html[data-skin=window3d] .image-sheet:has(> .outfit-card) { padding-inline: 0; }
     html[data-skin=window3d] .image-sheet :is(.outfit-card-head, .outfit-card-text) { padding-inline: var(--s2); }
     html[data-skin=window3d] .image-sheet .outfit-card-head h3 { font-size: var(--type-body); line-height: var(--leading-body); }
-    html[data-skin=window3d] .outfit-look-note { display: block; word-break: keep-all; }
+    html[data-skin=window3d] .outfit-look-note { display: block; }
+    html[data-skin=window3d] .outfit-card-lead { font-size: var(--type-label); line-height: var(--leading-label); }
+    html[data-skin=window3d] :is(.outfit-look-note, .outfit-card-lead) { word-break: keep-all; overflow-wrap: anywhere; }
     html[data-skin=window3d] .outfit-tabs label { padding-inline: 0; text-wrap: balance; }
     html[data-skin=window3d] #total { clip-path: none; padding-inline: var(--s1); }
     html[data-skin=window3d] #total-amount { font-size: var(--type-section); text-wrap: balance; }
