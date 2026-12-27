@@ -1,7 +1,7 @@
 import { OCCASIONS, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS, SERVICES, PLANS } from './service-content.mjs';
 import { moderate, isBlank } from './moderation.mjs';
 import { sessionStore, planChoice } from './plan-choice.mjs';
-import { getSkin } from './skins.mjs?v=5';
+import { getSkin } from './skins.mjs?v=6';
 
 const KEY = 'style-companion-handoff';
 const singles = { occasion: OCCASIONS.map(x => x.id), gender: GENDERS, age: AGE_RANGES, budget: GOODS_BUDGETS };

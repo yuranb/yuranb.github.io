@@ -8,7 +8,7 @@
 ## 从风格页进入
 
 ```js
-import { saveHandoff, bookingUrl } from '../../handoff.mjs?v=5';
+import { saveHandoff, bookingUrl } from '../../handoff.mjs?v=6';
 saveHandoff({ occasion: 'travel', gender: '女', height: 165, styles: ['简约'], hours: 2 },
   { touched: ['height', 'plan'] });
 location.href = bookingUrl('magazine', person.id);

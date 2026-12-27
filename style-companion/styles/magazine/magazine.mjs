@@ -3,7 +3,7 @@ import { price } from '../../rules.mjs';
 import { OCCASIONS, SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, GENDERS, AGE_RANGES, STYLES, GOALS, GOODS_BUDGETS } from '../../service-content.mjs';
 import { HEAD_TO_TOE_SRC, OUTFIT_PHOTOS } from '../../outfit-photos.mjs';
 import { planChoice } from '../../plan-choice.mjs';
-import { bookingUrl, readHandoff } from '../../handoff.mjs?v=5';
+import { bookingUrl, readHandoff } from '../../handoff.mjs?v=6';
 import { CLIMATES, buildLook, inkOn } from './looks.mjs';
 import { LIMITS, carry, forget, nudged, restore, tape } from './carry.mjs';
 

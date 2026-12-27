@@ -1,4 +1,5 @@
-/* 一页形象卡片。尺寸跟着卡片宽度走。 */
+@layer card {
+@layer base {/* 一页形象卡片。尺寸跟着卡片宽度走。 */
 :root {
   --card-ink: #17201d;
   --card-soft: #5c6662;
@@ -26,7 +27,7 @@ html[data-skin] {
   border-radius: 2px;
   box-shadow: 0 1px 2px rgb(23 32 29 / 6%), 0 14px 34px -18px rgb(23 32 29 / 28%);
   color: var(--card-ink);
-  font: 400 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font: 400 var(--type-body)/var(--leading-body) -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   text-align: left;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
@@ -41,14 +42,14 @@ html[data-skin] {
   aspect-ratio: 3 / 4;
 }
 
-.outfit-card-head { padding: 4cqw 5.4cqw 2.6cqw; }
+.outfit-card-head { padding: var(--s1) var(--s2) var(--s1); }
 .outfit-card-head h3 {
   color: inherit;
   font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
-  font-size: clamp(22px, 7cqw, 34px);
+  font-size: var(--type-heading); line-height:var(--leading-heading);
   font-weight: 900;
   letter-spacing: 0;
-  line-height: 1.2;
+  line-height: var(--leading-heading);
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -57,14 +58,14 @@ html[data-skin] {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0 12px;
-  margin-top: .8cqw;
+  gap: 0 var(--s2);
+  margin-top: var(--s1);
   color: inherit;
-  font-size: clamp(12.5px, 3.3cqw, 15px);
-  line-height: 1.5;
+  font-size: var(--type-body); line-height:var(--leading-body);
+  line-height: var(--leading-body);
   overflow-wrap: anywhere;
 }
-.outfit-card-head small { color: var(--card-soft); font-size: clamp(11.5px, 2.8cqw, 13px); }
+.outfit-card-head small { color: var(--card-soft); font-size: var(--type-label); line-height:var(--leading-label); }
 
 .outfit-card-art {
   display: grid;
@@ -83,62 +84,71 @@ html[data-skin] {
   list-style: none;
 }
 .outfit-card-colors li {
-  padding: 1.2cqw 3cqw;
-  font-size: clamp(11.5px, 2.9cqw, 13.5px);
-  line-height: 1.4;
+  padding: var(--s1) var(--s1);
+  font-size: var(--type-body); line-height:var(--leading-body);
+  line-height: var(--leading-body);
   box-shadow: inset 0 -1px rgb(23 32 29 / 10%);
 }
-.outfit-card-colors li:first-child { padding-left: 5.4cqw; }
+.outfit-card-colors li:first-child { padding-left: var(--s2); }
 
-.outfit-card-text { padding: 2.6cqw 5.4cqw 3cqw; }
+.outfit-card-text { padding: var(--s1) var(--s2) var(--s1); }
 .outfit-card .outfit-card-lead {
   color: inherit;
-  font-size: clamp(15.5px, 4.5cqw, 21px);
+  font-size: var(--type-heading); line-height:var(--leading-heading);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--leading-heading);
   overflow-wrap: anywhere;
 }
-.outfit-card-lead small { color: var(--card-soft); font-size: clamp(12px, 3cqw, 14px); font-weight: 400; white-space: nowrap; }
-.outfit-card-lead + dl { margin-top: 1cqw; }
-.outfit-card dl > div { display: grid; grid-template-columns: 4.6em 1fr; gap: 0 .8em; font-size: clamp(13px, 3.5cqw, 16px); line-height: 1.55; }
+.outfit-card-lead small { color: var(--card-soft); font-size: var(--type-label); line-height:var(--leading-label); font-weight: 400; white-space: nowrap; }
+.outfit-card-lead + dl { margin-top: var(--s1); }
+.outfit-card dl > div { display: grid; grid-template-columns: 4.6em 1fr; gap: 0 var(--s2); font-size: var(--type-body); line-height:var(--leading-body); line-height: var(--leading-body); }
 .outfit-card dt { color: var(--card-soft); font-weight: 400; text-wrap: balance; }
 .outfit-card-lead { text-wrap: pretty; }
 .outfit-card dd { min-width: 0; overflow-wrap: anywhere; }
 
-.outfit-card-more { margin: 0; padding: 0 5.4cqw; background: none; border: 0; border-top: 1px solid var(--card-rule); }
+.outfit-card-more { margin: 0; padding: 0 var(--s2); background: none; border: 0; border-top: 1px solid var(--card-rule); }
 .outfit-card-more summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
   color: var(--card-soft);
-  font-size: 13px;
+  font-size: var(--type-body); line-height:var(--leading-body);
   font-weight: 400;
   list-style: none;
   cursor: pointer;
 }
 .outfit-card-more summary::-webkit-details-marker { display: none; }
-.outfit-card-more summary::after { content: ""; width: 7px; height: 7px; margin: -4px 3px 0 0; border: solid currentcolor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.outfit-card-more[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.outfit-card-more summary::after { content: ""; width: 7px; height: 7px; margin: calc(-1 * var(--s1)) var(--s1) 0 0; border: solid currentcolor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.outfit-card-more[open] summary::after { margin-top: var(--s1); transform: rotate(225deg); }
 .outfit-card-more summary:focus-visible { outline: 2px solid var(--brand-hover, #1d4035); outline-offset: -2px; }
-.outfit-card-more p { padding-bottom: 12px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.outfit-card-more p { padding-bottom: var(--s2); font-size: var(--type-body); line-height:var(--leading-body); line-height: var(--leading-body); overflow-wrap: anywhere; }
 
 /* 3 小时单：结论在上，两套搭配点一下切换。浏览器不支持 :has() 时两套一起显示。 */
 .outfit-card-image dl > div { padding: 0; border: 0; }
-.outfit-card-image .outfit-card-lead + dl { margin-top: 4px; }
-.outfit-card-image .outfit-look .outfit-card-text { padding: 8px 5.4cqw; }
-.outfit-card-verdict { padding: 0 5.4cqw 3cqw; }
+.outfit-card-image .outfit-card-lead + dl { margin-top: var(--s1); }
+.outfit-card-image .outfit-look .outfit-card-text { padding: var(--s2) var(--s2); }
+.outfit-card-verdict { padding: 0 var(--s2) var(--s1); }
 .outfit-card-verdict dl > div { grid-template-columns: 6.6em 1fr; }
 .outfit-card-verdict dd { font-weight: 600; white-space: pre-line; text-align: left; }
-.outfit-tabs, .outfit-look-title, .outfit-look-extras { display: none; }
-@media (width < 768px) {
+.outfit-tabs, .outfit-look-title, .outfit-look-extras { display: none; }}
+@layer responsive-1 {
+
   .outfit-look:not([data-look-photo]) .outfit-card-colors { display: none; }
   @supports selector(:has(input)) {
     .outfit-tabs { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; border-top: 1px solid var(--card-rule); }
     .outfit-card:has(.outfit-tabs label:first-child input:checked) .outfit-look:not(.outfit-tabs + .outfit-look),
-    .outfit-card:has(.outfit-tabs label:last-child input:checked) .outfit-tabs + .outfit-look { display: none; }
-  }
+    .outfit-card:has(.outfit-tabs label:last-child input:checked) .outfit-tabs + .outfit-look { display: none; }}
+@media (min-width: 840px) {
+
+  .outfit-look:not([data-look-photo]) .outfit-card-colors {display:revert-layer;}
+  @supports selector(:has(input)) {
+    .outfit-tabs {display:revert-layer;grid-auto-columns:revert-layer;grid-auto-flow:revert-layer;border-top:revert-layer;}
+    .outfit-card:has(.outfit-tabs label:first-child input:checked) .outfit-look:not(.outfit-tabs + .outfit-look),
+    .outfit-card:has(.outfit-tabs label:last-child input:checked) .outfit-tabs + .outfit-look {display:revert-layer;}}
 }
+}
+@layer base {
 .outfit-tabs label {
   position: relative;
   display: flex;
@@ -146,9 +156,9 @@ html[data-skin] {
   justify-content: center;
   min-height: 44px;
   margin: 0;
-  padding: 4px 8px;
+  padding: var(--s1) var(--s2);
   color: var(--card-soft);
-  font-size: 14px;
+  font-size: var(--type-label); line-height:var(--leading-label);
   font-weight: 400;
   text-align: center;
   cursor: pointer;
@@ -156,59 +166,59 @@ html[data-skin] {
 .outfit-tabs input { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; opacity: 0; pointer-events: none; }
 .outfit-tabs label:has(input:checked) { color: var(--card-ink); font-weight: 600; box-shadow: inset 0 -3px var(--card-ink); }
 .outfit-tabs label:has(input:focus-visible) { outline: 2px solid var(--brand-hover, #1d4035); outline-offset: -3px; }
-.outfit-look-note { color: var(--card-soft); font-size: clamp(11.5px, 2.8cqw, 13px); }
-.outfit-card-image .outfit-card-shared { padding: 0 5.4cqw 8px; }
+.outfit-look-note { color: var(--card-soft); font-size: var(--type-label); line-height:var(--leading-label); }
+.outfit-card-image .outfit-card-shared { padding: 0 var(--s2) var(--s2); }
 
 /* 写理由的地方，旁边就是客户说过的话。 */
-.sheet-form .sheet-asked { max-width: none; margin: 16px 0 0; padding: 10px 14px; background: var(--bg-surface, #fff); border-left: 2px solid var(--card-trim, #a98d56); color: var(--card-ink); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
-.sheet-asked b { margin-right: 8px; font-weight: 600; }
-.sheet-asked small { display: block; color: var(--card-soft); font-size: 13px; }
+.sheet-form .sheet-asked { max-width: none; margin: var(--s5) 0 0; padding: var(--s4) var(--s4); background: var(--bg-surface, #fff); border-left: 2px solid var(--card-trim, #a98d56); color: var(--card-ink); font-size: var(--type-body); line-height:var(--leading-body); line-height: var(--leading-body); overflow-wrap: anywhere; white-space: pre-line; }
+.sheet-asked b { margin-right: var(--s2); font-weight: 600; }
+.sheet-asked small { display: block; color: var(--card-soft); font-size: var(--type-label); line-height:var(--leading-label); }
 
 /* 搭配换了、文字没跟着改的那一格，提示放在输入框下面。 */
-.line-check:not([hidden]) { display: block; grid-column: -2; color: var(--card-hint, #8a5a12); font-size: 14px; line-height: 1.5; }
+.line-check:not([hidden]) { display: block; grid-column: -2; color: var(--card-hint, #8a5a12); font-size: var(--type-body); line-height:var(--leading-body); line-height: var(--leading-body); }
 
 /* 旧单早先写过、现在不用填的几项。 */
-.kept-plan { margin: 20px 0; padding: 4px 14px 14px; border: 1px dashed var(--card-dash, #b9beb8); }
-.kept-plan > p { max-width: none; margin: 0 0 8px; font-size: 14px; }
-.kept-plan > button { margin-top: 12px; }
+.kept-plan { margin: var(--s2) 0; padding: var(--s1) var(--s2) var(--s2); border: 1px dashed var(--card-dash, #b9beb8); }
+.kept-plan > p { max-width: none; margin: 0 0 var(--s2); font-size: var(--type-body); line-height:var(--leading-body); }
+.kept-plan > button { margin-top: var(--s2); }
 
 /* 填卡：一排整套照片，点哪张用哪张。 */
 .outfit-picker { min-width: 0; }
-.outfit-picker h4 { margin: 16px 0 8px; }
-.outfit-picks { display: flex; gap: 8px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; }
+.outfit-picker h4 { margin: var(--s2) 0 var(--s2); }
+.outfit-picks { display: flex; gap: var(--s2); padding: var(--s1); overflow-x: auto; overscroll-behavior-x: contain; }
 .outfit-picks .outfit-pick {
   flex: 0 0 92px;
   width: 92px;
-  padding: 4px;
+  padding: var(--s1);
   background: var(--bg-surface, #fff);
   border: 1px solid var(--card-rule);
   color: var(--card-ink);
-  font-size: 13px;
+  font-size: var(--type-body); line-height:var(--leading-body);
   font-weight: 400;
-  line-height: 1.5;
+  line-height: var(--leading-body);
 }
-.outfit-pick img { display: block; width: 100%; height: auto; margin-bottom: 2px; }
+.outfit-pick img { display: block; width: 100%; height: auto; margin-bottom: var(--s1); }
 .outfit-picks .outfit-pick[aria-pressed="true"] { border-color: var(--brand-deep, #132c24); box-shadow: inset 0 0 0 2px var(--brand-deep, #132c24); font-weight: 600; }
 .outfit-pick[aria-pressed="true"] span::before { content: "✓ "; }
 .outfit-picker[data-invalid] .outfit-picks { outline: 2px solid var(--danger, #a6261c); }
 /* 改单品时预览停在顶上，换颜色马上看得到。 */
-.outfit-picker [data-preview]:has(.outfit-card) { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--bg-cotton, #faf8f4); }
+.outfit-picker [data-preview]:has(.outfit-card) { position: sticky; top: 0; z-index: 1; padding: var(--s2) 0; background: var(--bg-cotton, #faf8f4); }
 /* 键盘走到下面的控件时，给预览留出位置。 */
 .outfit-picker [data-preview]:has(.outfit-card) ~ details :is(select, summary) { scroll-margin-top: 262px; }
 .outfit-picker [data-preview] .outfit-card { max-width: 220px; margin: 0 auto; }
-.outfit-picker [data-preview] .outfit-card-head { padding: 6px 10px; }
+.outfit-picker [data-preview] .outfit-card-head { padding: var(--s2) var(--s2); }}@layer responsive-2 {
 
-@media screen and (min-width: 768px) {
+@media screen and (min-width: 840px) {
   /* 居中的一张礼卡：留一圈白边，压一道细金线。 */
-  .image-sheet > .outfit-card { max-width: 744px; margin-inline: auto; padding: 12px; outline: 1px solid var(--card-trim, #b89b5e); outline-offset: -7px; }
-  .image-sheet .outfit-card-head { padding: 18px 28px 12px; }
+  .image-sheet > .outfit-card { max-width: 744px; margin-inline: auto; padding: var(--s2); outline: 1px solid var(--card-trim, #b89b5e); outline-offset: -7px; }
+  .image-sheet .outfit-card-head { padding: var(--s2) var(--s2) var(--s2); }
   .outfit-card-image .outfit-card-verdict,
   .outfit-card-image .outfit-card-shared,
-  .image-sheet .outfit-card-more { padding-inline: 28px; }
-  .outfit-card-image .outfit-card-verdict { padding-bottom: 12px; }
-  .outfit-card-image .outfit-card-shared { padding-block: 10px; }
-  .image-sheet .outfit-card-lead small { display: block; margin-bottom: 6px; font-size: 15px; }
-  .image-sheet .outfit-card-colors li { padding: 9px 6px; text-align: center; font-size: 14px; }
+  .image-sheet .outfit-card-more { padding-inline: var(--s2); }
+  .outfit-card-image .outfit-card-verdict { padding-bottom: var(--s2); }
+  .outfit-card-image .outfit-card-shared { padding-block: var(--s2); }
+  .image-sheet .outfit-card-lead small { display: block; margin-bottom: var(--s2); font-size: var(--type-label); line-height:var(--leading-label); }
+  .image-sheet .outfit-card-colors li { padding: var(--s2) var(--s2); text-align: center; font-size: var(--type-body); line-height:var(--leading-body); }
 
   /* 单套的照片和色条占左栏，说明与衣物清单留在右栏。纯文字旧单不占图位。 */
   .image-sheet .outfit-card-face { aspect-ratio: auto; }
@@ -224,48 +234,47 @@ html[data-skin] {
     display: flex;
     flex-direction: column;
     justify-content: space-evenly;
-    gap: 18px;
-    padding: 3.5cqw;
+    gap: var(--s2);
+    padding: var(--s1);
   }
   .image-sheet .outfit-card-text :is(.outfit-card-lead, dd) { text-wrap: balance; }
-  .image-sheet .outfit-card-face .outfit-card-lead { font-size: clamp(23px, 3.7cqw, 34px); }
-  .image-sheet .outfit-card-face dl { display: grid; gap: 8px; margin: 0; }
-  .image-sheet .outfit-card-face dl > div { padding: 10px 0; font-size: clamp(16px, 2.4cqw, 21px); }
+  .image-sheet .outfit-card-face .outfit-card-lead { font-size: var(--type-heading); line-height:var(--leading-heading); }
+  .image-sheet .outfit-card-face dl { display: grid; gap: var(--s2); margin: 0; }
+  .image-sheet .outfit-card-face dl > div { padding: var(--s2) 0; font-size: var(--type-body); line-height:var(--leading-body); }
   .image-sheet .outfit-card-face:has(.outfit-card-art) + .outfit-card-more {
     grid-area: 3 / 2 / 5;
-    padding: 0 3.5cqw 2cqw;
+    padding: 0 var(--s1) var(--s1);
   }
-  .image-sheet .outfit-card-face + .outfit-card-more summary { font-size: 15px; }
-  .image-sheet .outfit-card-face + .outfit-card-more p { font-size: clamp(15px, 2.1cqw, 18px); }
+  .image-sheet .outfit-card-face + .outfit-card-more summary { font-size: var(--type-body); line-height:var(--leading-body); }
+  .image-sheet .outfit-card-face + .outfit-card-more p { font-size: var(--type-body); line-height:var(--leading-body); }
 
   /* 双套不需要切换。两列的每一套自带标题、色条和鞋包，发型等共用项跨两列。 */
   .image-sheet .outfit-card-image:has(.outfit-tabs) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
+    column-gap: var(--s2);
   }
   .image-sheet .outfit-card-image > :not(.outfit-look) { grid-column: 1 / -1; }
   .image-sheet .outfit-card-image .outfit-look { display: flex; flex-direction: column; }
-  .image-sheet .outfit-look-title { display: block; padding: 12px; text-align: center; font-size: 18px; border-top: 1px solid var(--card-rule); }
+  .image-sheet .outfit-look-title { display: block; padding: var(--s2); text-align: center; font-size: var(--type-body); line-height:var(--leading-body); border-top: 1px solid var(--card-rule); }
   .image-sheet .outfit-look-extras { display: block; }
   .image-sheet .outfit-look .outfit-card-art { flex: none; }
   .image-sheet .outfit-card-image:has([data-look-photo]) .outfit-look .outfit-card-art { aspect-ratio: 3 / 4; }
-  .image-sheet .outfit-look .outfit-card-text { display: flex; flex-direction: column; flex: 1; padding: 16px 2.8cqw 20px; }
+  .image-sheet .outfit-look .outfit-card-text { display: flex; flex-direction: column; flex: 1; padding: var(--s2) var(--s1) var(--s2); }
   .image-sheet .outfit-look .outfit-card-lead { flex: 1; }
-  .image-sheet .outfit-look-note { display: block; margin-bottom: 8px; font-size: 14px; }
-  .image-sheet .outfit-look dl { margin-top: 12px; }
-  .image-sheet .outfit-look dl > div { font-size: 16px; }
-  .image-sheet .outfit-card-shared { border-top: 1px solid var(--card-rule); }
-}
+  .image-sheet .outfit-look-note { display: block; margin-bottom: var(--s2); font-size: var(--type-label); line-height:var(--leading-label); }
+  .image-sheet .outfit-look dl { margin-top: var(--s2); }
+  .image-sheet .outfit-look dl > div { font-size: var(--type-body); line-height:var(--leading-body); }
+  .image-sheet .outfit-card-shared { border-top: 1px solid var(--card-rule); }}}@layer responsive-3 {
 
 @media print {
   .outfit-tabs { display: none; }
   .outfit-card.outfit-card-image .outfit-look { display: block !important; }
   .outfit-card { box-shadow: none; break-inside: avoid; }
-  .outfit-card-more:not([open]) { display: none; }
-}
+  .outfit-card-more:not([open]) { display: none; }}}@layer base {
 
 /* 客户卡片下面的“保存成图片”。 */
-.save-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin: 0 0 16px; }
-.save-card [role="status"] { font-size: 14px; line-height: 1.5; }
-@media print { .save-card { display: none; } }
+.save-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s2) var(--s2); margin: 0 0 var(--s2); }
+.save-card [role="status"] { font-size: var(--type-body); line-height:var(--leading-body); line-height: var(--leading-body); }}@layer responsive-4 {
+@media print { .save-card { display: none; }}}
+}

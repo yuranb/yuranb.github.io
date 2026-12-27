@@ -6,7 +6,7 @@ import { FACES } from './stylists.mjs';
 import { ruler } from './ruler.mjs';
 import { answersFrom, handoffFrom, hoursOf, summary, touchedFields, withCore } from './carry.mjs';
 import { money } from './price.mjs';
-import { bookingUrl, clearHandoff, readHandoff, saveHandoff } from '../../handoff.mjs?v=5';
+import { bookingUrl, clearHandoff, readHandoff, saveHandoff } from '../../handoff.mjs?v=6';
 import { planChoice } from '../../plan-choice.mjs';
 
 const $ = id => document.getElementById(id);

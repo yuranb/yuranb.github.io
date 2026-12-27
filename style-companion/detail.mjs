@@ -9,7 +9,7 @@ import { $, esc, yuan, option, options, times, verification, boundary, mallDiscl
 import { getStylistGallery, coverMarkup } from './looks.mjs';
 import { STYLIST_COPY } from './stylist-copy.mjs';
 import { planChoice } from './plan-choice.mjs';
-import { readHandoff, rememberEdit, clearHandoff, importedFields, clearImported } from './handoff.mjs?v=5';
+import { readHandoff, rememberEdit, clearHandoff, importedFields, clearImported } from './handoff.mjs?v=6';
 import { isRestoring } from './drafts.mjs';
 
 const PAY = '模拟支付并预约';

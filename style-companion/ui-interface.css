@@ -1,0 +1,323 @@
+@layer interface {
+  body { font-size: var(--type-body); line-height: var(--leading-body); }
+  body :is(p, dd) { overflow-wrap: anywhere; }
+  body p:is(.hint, .small, .note, .muted, .subtle, .field-hint, .booking-disclaimer, .refund, .hero-price-note, .front-what, .who-how, .booking-hours) { font-size: var(--type-label); line-height: var(--leading-label); }
+  small { font-size: var(--type-label); line-height: var(--leading-label); }
+  :is(button, input, select, textarea, summary, .button, .cta, .btn, .main-button) {
+    font-size: var(--type-body);
+    line-height: var(--leading-body);
+    border-radius: var(--radius-ui);
+  }
+  :is(a[href], button, summary, select, textarea, input:not([type=radio]):not([type=checkbox]):not([type=hidden])) {
+    min-width: var(--target);
+    min-height: var(--target);
+  }
+  :is(button, .button, .cta, .btn, .main-button) {
+    min-height: var(--button-height);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    padding: var(--s3) var(--s4);
+  }
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid #69a7ff;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px #111214;
+  }
+  :is(a, button, input, select, textarea, summary) { transition: background-color var(--motion), color var(--motion), border-color var(--motion); }
+  :is(button, .button, .cta, .btn, .main-button, summary):hover { filter: brightness(1.08); }
+  :is(button, .button, .cta, .btn, .main-button, summary):active { filter: brightness(.88); transform: translateY(1px); }
+  a[href]:hover { filter: brightness(1.08); }
+  a[href]:active { filter: brightness(.88); }
+  :is(input, select, textarea):hover { border-color: currentColor; }
+  :is(input, select, textarea):active { box-shadow: inset 0 0 0 1px currentColor; }
+  :is(button, input, select, textarea):disabled, [aria-disabled=true] { cursor: not-allowed; filter: grayscale(1); opacity: .65; }
+  :is(label:has(input[type=radio]), label:has(input[type=checkbox])) {
+    min-width: var(--target);
+    min-height: var(--target);
+    cursor: pointer;
+  }
+  label:has(input):hover { border-color: currentColor; }
+  label:has(input):active { filter: brightness(.9); }
+  label:has(input:focus-visible) { outline: 3px solid #69a7ff; outline-offset: 3px; }
+  label:focus-within { outline: 3px solid #69a7ff; outline-offset: 3px; }
+  input:focus { outline: 3px solid #69a7ff; outline-offset: 3px; }
+  label:has(input:disabled) { cursor: not-allowed; }
+  :is(input[type=radio], input[type=checkbox]) { flex-shrink: 0; }
+  :is(.price, .total, .money, .ticket, time, .slot-option, .invitation-grid) { font-variant-numeric: tabular-nums; }
+  :is(main, header, footer, .wrap) { max-width: var(--content-max); }
+  :is(main, header, footer) { padding-inline: var(--page-edge); }
+  .wrap { width: calc(100% - var(--page-edge) * 2); margin-inline: auto; }
+  :is(.form-grid, .profile-pair, #fields) { gap: var(--s4); }
+  :is(.actions, .invitation-actions, .sides, .tabs, nav, .choice-group, .slot-options, .outfit-tabs) { gap: var(--s2); }
+  :is(.panel, .booking-panel, .profile-form, .image-sheet) { border-radius: var(--radius-ui); }
+  :is(.panel, .booking-panel) { padding: var(--s4); }
+  :is(.detail-split, .split, .grid) { gap: var(--grid-gap); }
+  :is(h1, h2, h3, h4, p, dl, fieldset, .panel, .card, .pitch, .go, .action, .showroom, .caption, .ticket, .slot-option) { min-width: 0; }
+  :is(.detail-split, .split) { grid-template-columns: minmax(0, 1fr); }
+  :is(.form-grid, .profile-pair, #booking) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, calc((100% - var(--s4)) / 2))), 1fr)); }
+  :is(.detail-showcase, .detail-profile, .detail-facts) { min-width: 0; }
+  .detail-gallery figcaption { white-space: normal; }
+  :is(.detail-gallery figcaption, .look-badge, .legend) { background: #17191c; color: #f7f8f9; padding: var(--s1) var(--s2); }
+  :is(.order-top, .caption, .card-head, .action, .invitation-top) { flex-wrap: wrap; gap: var(--s2); }
+  .invitation-no { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .sticky-booking-bar { padding: var(--s2) var(--page-edge) max(var(--s2), env(safe-area-inset-bottom)); gap: var(--s2); flex-wrap: wrap; }
+  .sticky-booking-info { flex: 1 1 8rem; min-width: 0; }
+  #sticky-pay { flex: 0 0 100%; width: 100%; }
+  :is(.invitation-actions .button:not(.quiet), .actions > [data-action=accept], .actions > [data-action=checkin], .actions > [data-action=end], .actions > [data-action=confirm], .application button[type=submit]) { width: 100%; flex-basis: 100%; }
+  .sticky-booking-info { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2); }
+  .sticky-booking-info small { white-space: normal; }
+  .sticky-booking-bar { width: 100%; max-width: 100%; min-width: 0; }
+  html[data-skin] header { flex-wrap: wrap; }
+  html[data-skin] .role { flex-wrap: wrap; max-width: 100%; margin-left: auto; }
+  html[data-skin] .role select { max-width: 100%; min-width: var(--target); }
+  html[data-skin] #nav { flex-wrap: wrap; }
+  body[data-view=detail] footer { padding-bottom: calc(var(--s9) * 3); }
+  .slot-option { display: flex; align-items: center; justify-content: center; padding: var(--s2); }
+  .outfit-card-face { aspect-ratio: auto; }
+  .outfit-card-art { flex: auto; }
+  .outfit-card-head h3 { font-size: var(--type-section); line-height: var(--leading-section); }
+  .outfit-card :is(p, small, li, dl > div) { font-size: var(--type-label); line-height: var(--leading-label); }
+  .outfit-card dl > div { grid-template-columns: minmax(0, 4.5em) minmax(0, 1fr); gap: var(--s2); }
+  .outfit-card :is(.outfit-card-head, .outfit-card-text, .outfit-card-more) { padding: var(--s4); }
+  .outfit-card .outfit-card-more { padding-block: 0; }
+  .outfit-card .outfit-card-text { padding-block: var(--s3); }
+  .outfit-card .outfit-card-lead { font-size: var(--type-body); line-height: var(--leading-body); }
+  .outfit-card-colors { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .outfit-card-colors li { padding: var(--s2); overflow-wrap: anywhere; }
+  .outfit-tabs label { display: flex; align-items: center; justify-content: center; padding: var(--s2); }
+  html[data-skin] :is(.booking-panel, .sheet-form, .detail-profile, .brief-summary, .meeting-plan, .image-sheet) { font-size: var(--type-body); }
+  html[data-skin] .role { font-size: var(--type-label); }
+  html[data-skin] #booking { gap: var(--s4); }
+  html[data-skin=magazine] #booking > .full { grid-column: 1 / -1; }
+  html[data-skin=magazine] .profile-form > p { margin-block: 0; }
+  html[data-skin=magazine] .slot-option { margin: 0; }
+  html[data-skin=magazine] #sticky-pay[data-step=pay][type=button] { color: var(--ox); background: var(--bg-paper); border-color: var(--ox); }
+  html[data-skin=window3d] .demo { padding-block: var(--s1); }
+  html[data-skin=window3d] { scroll-padding-top: calc(var(--leading-label) + var(--s4)); }
+  html[data-skin] #booking :is(select, input[type=date]) { min-height: var(--button-height); padding-block: var(--s2); }
+  html[data-skin] #booking .profile-form { margin-top: var(--s2); }
+  /* Avoid an implicit second track when enlarged text leaves room for only one. */
+  html[data-skin=minimal] #booking > label:has([name=date], [name=hours]) { grid-column: auto; }
+  html[data-skin] #booking > label:has([name=mall], [name=meet]) { grid-column: 1 / -1; }
+  html[data-skin] .plan-card { white-space: normal; }
+  html[data-skin] .plan-card:not([hidden]) { padding: var(--s3) var(--s3) var(--s3) var(--s6); }
+  html[data-skin] .plan-card span { white-space: normal; }
+  html[data-skin] .detail-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+  html[data-skin] :is(.detail-showcase, .detail-profile, .detail-facts) { display: block; }
+  html[data-skin] .detail-gallery { grid-area: auto; }
+  html[data-skin] .booking-panel { grid-area: auto; }
+  html[data-skin] .detail-profile .detail-bio { font-size: var(--type-body); line-height: var(--leading-body); }
+  html[data-skin] :is(.detail-profile .tag, .detail-gallery figcaption) { font-size: var(--type-label); line-height: var(--leading-label); }
+  html[data-skin] .booking-consent { display: flex; align-items: flex-start; gap: var(--s2); }
+  html[data-skin] .booking-consent input { margin-top: var(--s1); }
+  html[data-skin] .invitation-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, calc((100% - var(--s5)) / 2))), 1fr)); }
+  html[data-skin] .brief-summary { display: grid; gap: var(--s2); padding: var(--s3) var(--s4); }
+  html[data-skin] .brief-summary > div { grid-template-columns: minmax(0, 5em) minmax(0, 1fr); padding: 0; }
+  html[data-skin] .actions button:not([data-action=accept]):not([data-action=checkin]):not([data-action=end]):not([data-action=confirm]) { background: transparent; color: var(--ink-primary); border-color: var(--line-strong); }
+  html[data-skin] .actions .danger { color: var(--danger); }
+  .show :is(header, footer) { padding-inline: 0; }
+  .show header { height: auto; min-height: 4rem; flex-wrap: wrap; gap: var(--s2); padding-block: var(--s2); }
+  .show .brand { flex-wrap: wrap; }
+  .show nav { flex-wrap: wrap; }
+  .show .hero { display: flex; flex-direction: column; gap: var(--s4); padding-block: var(--s4); }
+  .show .scene { width: 100%; margin: 0; aspect-ratio: 1.46; }
+  /* The aria-hidden wall sign is part of the 3D illustration, sized with its scene. */
+  .show .wall span { font-size: 18cqw; line-height: 1; }
+  .show .rail { width: 100%; padding: var(--s2) var(--s2) 0; }
+  .show .go { display: contents; width: 100%; gap: var(--s2); }
+  .show .cta { width: 100%; order: 1; }
+  .show .direct { margin: 0 0 0 auto; }
+  .show .legend { right: var(--s8); bottom: 0; max-width: calc(100% - var(--s8)); }
+  .show #motion { right: 0; bottom: 0; width: var(--button-height); height: var(--button-height); padding: 0; border-radius: 50%; }
+  .show .caption { align-items: center; }
+  .show .caption > span { font-size: var(--type-label); line-height: var(--leading-label); }
+  .show .sides { margin-left: auto; gap: var(--s2); }
+  .show .sides button { width: auto; min-width: 4rem; padding: var(--s2); }
+  body[data-ui-home=window3d] .brand span { font-size: var(--type-label); line-height: var(--leading-label); }
+  .show .tabs { grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); grid-auto-flow: row; }
+  .show .tabs button { padding: var(--s2) var(--s1); }
+  #list { grid-template-columns: minmax(0, 1fr); gap: var(--s6); }
+  a.book, .choose-plan { background: transparent; border: 1px solid currentColor; }
+  .more { background: transparent; border: 1px solid currentColor; color: inherit; }
+  .studio fieldset span { height: auto; min-height: 8rem; padding-bottom: var(--s2); }
+  .show fieldset span { background-color: #25272b; color: #fff; }
+  .show fieldset input:checked + span { color: #17191c; }
+  .show .fabric-tabs, .show .gender { gap: var(--s2); }
+  .show #fields { grid-template-columns: minmax(0, 1fr); }
+  :is(.fabric-tabs, .gender) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr)); gap: var(--s2); }
+  #filters { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  #filters button { flex: 1 1 3rem; }
+  :is(.ticket, .ticket strong) { white-space: normal; overflow-wrap: anywhere; }
+  #options article { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hang' 'ticket' 'title' 'text'; }
+  #options .hang { height: 12rem; margin: 0; }
+  .fabric-tabs .piece { margin-left: 0; left: 50%; translate: -50% 0; }
+  html[data-skin=window3d] .detail-split { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
+  html[data-skin=window3d] :is(.detail-showcase, .detail-profile, .detail-facts) { display: contents; }
+  html[data-skin=window3d] .detail-gallery { grid-area: 1 / 1 / 4 / 2; align-self: center; }
+  html[data-skin=window3d] .detail-profile .pills { grid-area: 1 / 2; }
+  html[data-skin=window3d] .detail-profile .detail-bio { grid-area: 2 / 2; }
+  html[data-skin=window3d] .detail-facts > div:nth-child(3) { grid-area: 3 / 2; }
+  html[data-skin=window3d] .booking-panel { grid-area: 4 / 1 / 5 / -1; }
+  html[data-skin=window3d] .detail-profile > :is(section, .detail-reviews, p:not(.detail-bio)) { grid-column: 1 / -1; }
+  body[data-ui-home=magazine] .bar { width: 100%; max-width: 100%; min-width: 0; height: auto; min-height: var(--button-height); flex-wrap: wrap; gap: var(--s2); padding: var(--s2) var(--page-edge); }
+  body[data-ui-home=magazine] .bar-note { font-size: var(--type-label); line-height: var(--leading-label); }
+  body[data-ui-home=magazine] .mast { top: calc(var(--s8) + var(--s4)); }
+  body[data-ui-home=magazine] .mast span { line-height: 1.15; }
+  body[data-ui-home=magazine] :is(.bar-note, .bar-name) { min-width: 0; white-space: normal; }
+  body[data-ui-home=magazine] :is(.keep, .rules li > *) { white-space: normal; }
+  body[data-ui-home=magazine] .rules { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+  body[data-ui-home=magazine] :is(.rules > *, .row > *) { min-width: 0; }
+  body[data-ui-home=magazine] .row-key span { white-space: normal; }
+  body[data-ui-home=magazine] .cam-tags span { animation: none; opacity: 1; background: var(--paper); color: var(--ink); }
+  body[data-ui-home=magazine] .bar { right: auto; left: 0; width: 100vw; }
+  body[data-ui-home=minimal] :is(.who, .whom, .stylist-detail, .person, dialog) { min-width: 0; max-width: 100%; }
+  body[data-ui-home=minimal] .book { min-width: 0; }
+  body[data-ui-home=minimal] .about { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); }
+  body[data-ui-home=minimal] .about > * { min-width: 0; }
+  body[data-ui-home=minimal] .about img { width: calc(100% - var(--s6)); justify-self: center; }
+  body[data-ui-home=minimal] .about dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  body[data-ui-home=minimal] .about dt { white-space: normal; }
+  body[data-ui-home=minimal] .book .main-button { min-width: min(100%, 16.25rem); max-width: 100%; }
+  body[data-ui-home=window3d] .plans .choose-plan { color: #17191c; }
+  body[data-ui-home=window3d] .more { background: #17191c; color: #f7f8f9; padding: var(--s3) var(--s4); }
+  body[data-ui-home=window3d] .card-head small { color: #3c4043; }
+  body[data-ui-home=window3d] main { max-width: none; padding-inline: 0; }
+  body[data-ui-home=magazine] { --num: var(--song); }
+  html[data-skin=magazine] { --font-num: var(--font-serif); }
+  body[data-ui-home=magazine] :is(h1, h2, h3, h4, .front-head) { font-weight: 900; }
+  body[data-ui-home=window3d] .studio .heading p { background: #17191c; color: #c9cccf; padding: var(--s2); }
+  body[data-ui-home=window3d] #options h3 { position: relative; z-index: 1; background: #e4e6e5; color: #17191c; padding: var(--s2); }
+  html[data-skin=window3d] #total { padding-left: var(--s7); }
+  html[data-skin=window3d] .image-sheet:has(> .outfit-card) { margin-top: var(--s7); }
+  /* Restore the original hierarchy: supporting copy is compact; totals remain landmarks. */
+  html[data-skin] :is(.booking-hours, .profile-form > p, .booking-disclaimer, .total span,
+    .plan-card span, .detail-facts, .detail-gallery figcaption, .invitation-sub, .invitation-foot,
+    .invitation-grid dd, .invitation-grid dd span, .brief-summary, .meeting-plan, .order-plan,
+    .booking-consent, .field-hint, .profile-group > span, .plan-text, .plan-take, .detail-flow, .warning, .handoff, footer p,
+    label:has(:where(#active-stylist)) + p) {
+    font-size: var(--type-label); line-height: var(--leading-label);
+  }
+  html[data-skin] :is(.meeting-plan dl > div, .brief-summary dt, .brief-summary dd, .detail-facts dd, .invitation-top, .money > span) { font-size: var(--type-label); line-height: var(--leading-label); }
+  body[data-ui-home=window3d] :is(.plans p, #feedback, .services p, .detail p) { font-size: var(--type-label); line-height: var(--leading-label); }
+  html[data-skin] #active-stylist { max-width: 20rem; }
+  html[data-skin] .money { margin-block: var(--s4); }
+  html[data-skin] .meeting-plan :is(h2, h4) { font-size: var(--type-heading); line-height: var(--leading-heading); }
+  html[data-skin] #plans + p { margin-block: 0; font-size: var(--type-label); line-height: var(--leading-label); }
+  html[data-skin] .plan-card strong { font-size: var(--type-body); line-height: var(--leading-body); }
+  html[data-skin] #total-amount { font-size: var(--type-title); line-height: var(--leading-title); }
+  html[data-skin] :is(.invitation-grid dd.invitation-money, .money b, #sticky-total) { font-size: var(--type-section); line-height: var(--leading-section); }
+  html[data-skin=window3d] .detail-facts > div:nth-child(3) dd { font-size: var(--type-section); line-height: var(--leading-section); text-wrap: balance; }
+  html[data-skin] .invitation-title { font-size: var(--type-section); line-height: var(--leading-section); text-wrap: balance; margin-block: var(--s5) var(--s4); }
+  html[data-skin] .invitation-grid { padding-block: var(--s4); }
+  html[data-skin] .invitation-grid dd span { text-wrap: balance; }
+  html[data-skin] .invitation-grid dt { margin-bottom: var(--s2); }
+  html[data-skin] .invitation-note { margin-bottom: var(--s5); }
+  html[data-skin] .invitation-actions { padding-top: var(--s5); }
+  html[data-skin] .profile-more summary { font-size: var(--type-label); line-height: var(--leading-label); }
+  html[data-skin] .slot-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr)); }
+  html[data-skin] .slot-option { padding-inline: var(--s1); }
+  html[data-skin] .choice-chip { padding-inline: var(--s1); }
+  html[data-skin=window3d] body[data-view=detail] main { padding-top: var(--s2); }
+  html[data-skin] .detail-gallery figcaption { padding: var(--s1) var(--s2); }
+  html[data-skin] .detail-profile .pills { gap: var(--s2); }
+  html[data-skin] .detail-profile .pills .tag { padding: var(--s1) var(--s2); }
+
+  html[data-skin] label:not(.plan-card, .choice-chip, .slot-option, .booking-consent) { gap: var(--s2); }
+  html[data-skin] header { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s2) var(--s4); padding-block: var(--s2); }
+  html[data-skin] header .brand { grid-area: 1 / 1; }
+  html[data-skin] header .city { display: none; }
+  html[data-skin] header .role { grid-area: 1 / 2; justify-self: end; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); }
+  html[data-skin] header #nav { grid-area: 2 / 1 / 3 / -1; margin: 0; padding: 0; gap: var(--s4); justify-content: flex-start; }
+  html[data-skin=window3d] #booking #plans { scroll-margin-top: 0; }
+  /* Let the price fall below the name when the text is enlarged. */
+  html:is([data-skin=window3d], [data-skin=magazine]) #plans .plan-card:not([hidden]) {
+    --inset: var(--s2);
+    --dot: .75rem;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: var(--s1) var(--s2);
+    padding: var(--s3) var(--inset) var(--s3) calc(var(--inset) + var(--dot) + var(--s2));
+  }
+  html:is([data-skin=window3d], [data-skin=magazine]) #plans .plan-card::before {
+    position: absolute;
+    box-sizing: border-box;
+    width: var(--dot);
+    height: var(--dot);
+    left: var(--inset);
+    top: calc(var(--s3) + (var(--leading-body) - var(--dot)) / 2);
+  }
+  html:is([data-skin=window3d], [data-skin=magazine]) .plan-card strong { margin-right: auto; }
+  html:is([data-skin=window3d], [data-skin=magazine]) .plan-card span { text-wrap: pretty; overflow-wrap: anywhere; }
+  html:is([data-skin=window3d], [data-skin=magazine]) .plan-card span:last-child { flex-basis: 100%; }
+  body:is([data-view=orders], [data-view=desk]) main { max-width: 56rem; }
+  /* Mobile orders are groups of panels; their nested sections supply the padding. */
+  html[data-skin=window3d] .panel[data-order] { padding-inline: 0; }
+  .show .pitch { display: flex; flex-direction: column; gap: var(--s4); }
+  .show .pitch > * { margin: 0; }
+  .show .pitch > p { font-size: var(--type-label); line-height: var(--leading-label); }
+  .show .pitch .action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+  .show .price { font-size: var(--type-label); line-height: var(--leading-label); }
+  .show .price strong { display: inline; font-size: var(--type-section); line-height: var(--leading-section); }
+  .show .stage { inset-inline: 7%; }
+  .show nav { gap: var(--s4); }
+  @media (min-width: 600px) {
+    #sticky-pay { flex: 0 1 auto; width: auto; }
+    :is(.invitation-actions .button:not(.quiet), .actions > [data-action=accept], .actions > [data-action=checkin], .actions > [data-action=end], .actions > [data-action=confirm], .application button[type=submit]) { width: auto; flex-basis: auto; }
+    #fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .show .pitch .action { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .show .go { display: grid; }
+    .show .direct { margin: 0; }
+    .show .cta { order: 0; }
+
+    .outfit-card dl > div { grid-template-columns: 4.5em minmax(0, 1fr); gap: var(--s2); }
+    #options article { grid-template: 'hang ticket' auto 'hang title' auto 'hang text' 1fr / 44% minmax(0, 1fr); }
+  }
+  @media (min-width: 840px) {
+    html[data-skin=window3d] .panel[data-order] { padding-inline: var(--s5); }
+    html[data-skin] .invitation-inner { padding: var(--s6); }
+    html[data-skin] .invitation-title { font-size: var(--type-title); line-height: var(--leading-title); }
+    html[data-skin] .invitation-grid { padding-block: var(--s5); }
+    html[data-skin] .invitation-sub { margin-bottom: var(--s5); }
+    .image-sheet .outfit-card-head { padding: var(--s5); }
+    .image-sheet .outfit-card-head h3 { font-size: var(--type-title); line-height: var(--leading-title); }
+    .image-sheet .outfit-card .outfit-card-more { padding-block: var(--s2); }
+    html[data-skin] #booking > label:has([name=mall], [name=meet]) { grid-column: auto; }
+    html[data-skin] header { display: flex; gap: var(--s5); }
+    html[data-skin] header .city { display: block; }
+    html[data-skin] header #nav { margin-left: auto; gap: var(--s5); }
+    html[data-skin] header .role { flex-wrap: nowrap; margin-left: 0; }
+    .show nav { gap: var(--s5); }
+    .show .pitch { gap: 0; align-self: center; }
+    .show .pitch h1 { margin-block: var(--s5); }
+    .show .pitch > .action { margin-top: var(--s6); gap: var(--s4); }
+    .show .pitch > .refund { margin-top: var(--s5); }
+    .show .scene { aspect-ratio: 1.23; }
+    .show .stage { inset-inline: 0; }
+    html[data-skin] #booking { row-gap: var(--s5); }
+    html[data-skin=window3d] #plans .plan-card:not([hidden]) { --inset: var(--s3); row-gap: var(--s2); }
+    .show .price strong { display: block; font-size: var(--type-title); line-height: var(--leading-title); }
+    .show .hero { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s5); padding-block: var(--s6); }
+    .show .pitch .action { grid-template-columns: minmax(0, 1fr); }
+    :is(.panel, .booking-panel) { padding: var(--s5); }
+    html[data-skin] .detail-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    html[data-skin=window3d] .detail-split { grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); }
+    html[data-skin=window3d] :is(.detail-showcase, .detail-profile, .detail-facts) { display: block; }
+    html[data-skin] .detail-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+    html[data-skin=window3d] .detail-facts > div:nth-child(3) { grid-area: auto; }
+    html[data-skin=window3d] :is(.detail-gallery, .booking-panel) { grid-area: auto; }
+    .split { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+    #list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    body[data-ui-home=minimal] .about { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (min-width: 1200px) {
+    .show .pitch .action { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+}

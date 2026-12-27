@@ -1,6 +1,6 @@
 import { CONFIG, seedStylists, SCENES } from '../config.mjs';
-import { getSkin } from '../../skins.mjs?v=5';
-import { bookingUrl, readHandoff, saveHandoff } from '../../handoff.mjs?v=5';
+import { getSkin } from '../../skins.mjs?v=6';
+import { bookingUrl, readHandoff, saveHandoff } from '../../handoff.mjs?v=6';
 import { bookingAnswers, storefrontValues, changedAnswers } from './answers.mjs';
 import { loadState, STORAGE_KEY } from '../../store.mjs';
 import { planChoice } from '../../plan-choice.mjs';
