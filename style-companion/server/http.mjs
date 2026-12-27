@@ -16,7 +16,7 @@ async function assets(url) {
   if (name.endsWith('/') || !name) name += 'index.html';
   const type = types[name.split('.').at(-1)];
   check(url.pathname.startsWith('/style-companion/') && typeof type === 'string'
-    && /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(name) && name != 'server/shared.mjs', '找不到页面。', 404);
+    && /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(name) && (!name.startsWith('server/') || name === 'server/shared.mjs'), '找不到页面。', 404);
   let data = await readFile(new URL('../' + name, import.meta.url));
   if (name === 'styles/window3d/index.html' || (name === 'index.html' && url.searchParams.get('style') === 'window3d')) {
     data = data.toString().replace('<head>', '<head><meta name="dabian" content="shared">')
