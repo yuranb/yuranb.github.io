@@ -356,7 +356,7 @@ test('a price change while filling the form is said next to the total, and a too
   const state = freshState(), page = { state, session: {}, skin: { slug: 'window3d' } };
   assert.doesNotMatch(mountDetail('s1', page).nodes['#total'].innerHTML, /刚调整过/);
   state.config = { ...state.config, hourlyCents: 22000 };
-  assert.match(mountDetail('s1', page).nodes['#total'].innerHTML, /价格刚调整过，原来每小时 ¥200(?:\.00)?，现在 ¥220/);
+  assert.match(mountDetail('s1', page).nodes['#total'].innerHTML, /价格刚调整过，原来 ¥200\.00 \/ 小时/);
   clearBookingDraft();
   assert.doesNotMatch(mountDetail('s1', page).nodes['#total'].innerHTML, /刚调整过/);
   const [person] = state.stylists;

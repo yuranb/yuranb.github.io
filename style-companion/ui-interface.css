@@ -230,7 +230,7 @@
   html[data-skin=window3d] .image-sheet .outfit-card-image .outfit-look .outfit-card-text { padding-inline: var(--card-text-edge); }
   html[data-skin=window3d] .booking-disclaimer { text-wrap: wrap; word-break: keep-all; overflow-wrap: normal; }
   /* Restore the original hierarchy: supporting copy is compact; totals remain landmarks. */
-  html[data-skin] :is(.booking-hours, .profile-form > p, .booking-disclaimer, .total span,
+  html[data-skin] :is(.booking-hours, .booking-wait, .profile-form > p, .booking-disclaimer, .total span,
     .plan-card span, .detail-facts, .detail-gallery figcaption, .invitation-sub, .invitation-foot,
     .invitation-grid dd, .invitation-grid dd span, .brief-summary, .meeting-plan, .order-plan,
     .booking-consent, .field-hint, .profile-group > span, .plan-text, .plan-take, .detail-flow, .warning, .handoff, footer p,

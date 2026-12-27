@@ -289,7 +289,7 @@ export function detail(ctx, id) {
     else if (reason) schedule = reason;
     else if (selected) schedule = selectedDate + ' · ' + range;
     else if (ctx.skin && slots.some(slot => !slot.disabled)) schedule = '请选择开始时间';
-    const repriced = quoted === hourlyCents ? '' : '价格刚调整过，原来每小时 ' + yuan(quoted) + '，现在 ' + yuan(hourlyCents);
+    const repriced = quoted === hourlyCents ? '' : '价格刚调整过，原来 ' + yuan(quoted) + ' / 小时';
     const summary = [
       repriced,
       durationLabel,
