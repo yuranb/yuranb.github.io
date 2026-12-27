@@ -26,7 +26,7 @@
         <img class="portrait" src="1772602164170.png" width="140" height="140" alt="Yuhao Bao">
         <div>
           <p>I study how predictions change across model updates, repeated runs, and adaptation. I want to learn which predictions people should check first when they cannot review every output. My current work looks at how large language models and vision-language models interpret crisis-related social media.</p>
-          <p>In my ISCRAM 2026 paper, adding a post's text to its image improved caption accuracy but also introduced text-driven errors. In my current manuscript on Hurricane Dorian tweets, agreement with historical labels across eight model versions hid which way labels moved after an update. Newer Qwen, Gemini, and GPT versions raised more urgency labels than they lowered, whereas Claude Sonnet 5.5 lowered far more than it raised.</p>
+          <p>In my ISCRAM 2026 paper, adding a post's text to its image improved caption accuracy but also introduced text-driven errors. I am currently studying how labels from large language models change when a model is updated.</p>
           <p>I am a senior in Computer Science at Brigham Young University, with minors in Mathematics and Physics, graduating April 2027. I have been a research assistant in Prof. Amanda Hughes's HCI research group since November 2023.</p>
           <p>I am applying to PhD programs for Fall 2027.</p>
         </div>
@@ -36,7 +36,6 @@
         <h2 id="publication-heading">Publications and manuscripts</h2>
         <ul class="entries">
           <li><strong>Yuhao Bao</strong> and Amanda Hughes. "When Social Media Images Need Words: Measuring Context Gap and Fusion Tax in Crisis Image Captioning." <em>Proceedings of the International ISCRAM Conference</em>, 2026. Work-in-Progress paper. [<a href="https://doi.org/10.59297/4bar0c32">DOI</a>] [<a href="https://ojs.iscram.org/index.php/Proceedings/article/download/303/241">PDF</a>]</li>
-          <li><strong>Yuhao Bao</strong> and Amanda L. Hughes. "Same Tweets, Different Labels: Version Updates and Rerun Variation in LLM Urgency Labeling of Hurricane Dorian Tweets" (working title). In preparation.</li>
           <li>Hunter Liang et al. (third author: <strong>Yuhao Bao</strong>). A user study of avatar appearance and locomotion in virtual reality. In preparation.</li>
         </ul>
       </section>
@@ -44,9 +43,9 @@
       <section aria-labelledby="research-heading">
         <h2 id="research-heading">Research</h2>
         <ul class="entries">
-          <li><strong>LLM labeling of crisis tweets</strong> (manuscript in preparation). I compared eight model versions from four families on 367 Hurricane Dorian tweets with 449 photos against historical TREC-IS labels, with and without the photos, three runs each. Newer Qwen, Gemini, and GPT versions raised more urgency labels than they lowered, whereas Claude Sonnet 5.5 lowered far more than it raised. Repeated runs of the same version also changed labels. I deployed the open Qwen models on BYU's GPU cluster. These comparisons measure agreement with historical labels, not correctness.</li>
-          <li><strong>Crisis image captioning</strong> (ISCRAM 2026). I compared Gemini 2.0 Flash, Qwen2.5-VL, and BLIP on 204 CrisisFACTS image-post pairs, with and without the post text. I designed the scoring rubric and error taxonomy and served as primary coder. A second coder independently scored a subset (Krippendorff's α = 0.69). Adding post text raised Gemini's caption accuracy from 75.5% to 91.7% but also introduced text-driven errors.</li>
-          <li><strong>Text-to-SQL with retrieval and LoRA</strong>, with Prof. Porter Jenkins, Fall 2025 – Winter 2026. I implemented Shadow-LoRA, which trains an adapter on a base model and transfers it to the instruction-tuned model. It reached 30.49% exact match versus 19.47% for matched Direct-LoRA. The project lead built the retrieval pipeline and dataset.</li>
+          <li><strong>LLM labeling and model updates.</strong> I study how labels from large language models change across versions and repeated runs, and what that means for people who rely on them.</li>
+          <li><strong>Crisis image captioning</strong> (ISCRAM 2026). I compared Gemini 2.0 Flash, Qwen2.5-VL, and BLIP on 204 CrisisFACTS image-post pairs, with and without the post text. I co-developed the scoring rubric and error taxonomy and served as primary coder. A second coder independently scored a subset (Krippendorff's α = 0.69). Adding post text raised Gemini's caption accuracy from 75.5% to 91.7% but also introduced text-driven errors.</li>
+          <li><strong>Text-to-SQL with retrieval and LoRA</strong>, with Prof. Porter Jenkins, Fall 2025 – Winter 2026. I implemented Shadow-LoRA, which trains an adapter on a base model and transfers it to the instruction-tuned model. It reached 30.49% exact match versus 19.47% for a matched Direct-LoRA rerun. The project lead built the retrieval pipeline and dataset.</li>
         </ul>
       </section>
 
