@@ -83,7 +83,7 @@ export function showOrder(id) {
 }
 
 export const server = {
-  privacy: '身高、体重、年龄段和性别，只有接单的搭配师在服务结束前看得到，取消或拒单后就看不到了。',
+  privacy: '身高、体重、年龄段和性别，只有接单的搭配师在服务结束前看得到。服务结束满 30 天会删除客户资料、卡片和投诉文字。',
   bookingNote: '演示不扣款。约好后会给你一条私密链接，换手机也能打开这一单。',
   pendingNote: '搭配师接单后，这里会自动更新。演示不扣款。',
   waiting: '等搭配师接单。接了、拒了或到时间没人接，这里都会自动更新。',
@@ -128,7 +128,7 @@ export const server = {
 
   // 预约
   phoneField: '<label class="full">联系手机 *<input name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="11" required placeholder="例如 13000000000">'
-    + '<small class="field-hint">请填虚构号码。只有接单的搭配师看得到，结束后隐藏。</small></label>',
+    + '<small class="field-hint">请填虚构号码。只有接单的搭配师看得到，服务结束后最多保留 30 天。</small></label>',
   openBooked(ctx) {
     const { id, body } = remote.booked;
     ctx.go('confirmation/' + id);
@@ -157,6 +157,7 @@ export const server = {
     const open = orders.filter(order => ['已接单', '服务中', '待确认', '投诉处理中'].includes(order.status));
     return '<section class="panel desk-summary"><div class="order-top"><h2>' + esc(person.name) + '</h2><span class="status">' + statusText[person.status] + '</span></div>'
       + (person.status === 'pending' ? '<p class="warning">资料已交，等管理员审核。通过后这里会自动更新，客户也能约你了。</p>' : '')
+      + (person.status === 'suspended' ? '<p class="warning">账号已暂停：做完手上的单，不再接新单。理由：' + esc(person.suspensionReason) + '</p>' : '')
       + '<div class="money"><span>已结算 ' + settled.length + ' 单<b>' + total(settled) + '</b></span><span>还没结算 ' + open.length + ' 单<b>' + total(open) + '</b></span></div>'
       + '<details><summary>改可约时间（现在 ' + person.available.map(hour => hour + ':00').join('–') + '）</summary>'
       + '<form id="hours" class="form-grid"><label>每天从<select name="from">' + options(hours.slice(0, -1)) + '</select></label>'

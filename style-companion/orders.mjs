@@ -19,6 +19,8 @@ const stylistActions = {
   '已接单': [['checkin', '到场签到']],
   '服务中': [['end', '保存并结束']],
 };
+const cardRetentionDate = order => new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric' })
+  .format(new Date(order.endedAt + 30 * 24 * 60 * 60 * 1000));
 
 export function orderCard(ctx, order) {
   const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
@@ -36,9 +38,10 @@ export function orderCard(ctx, order) {
     '<div class="order-top"><h3>' + esc(person.name) + ' · ' + esc(order.date) + '</h3>',
     '<span class="status">' + esc(order.status) + '</span></div>',
     '<small>订单 ' + esc(orderCode(order)) + ' · ' + order.start + ':00–' + (order.start + order.hours) + ':00 · ' + esc(meetingPlace(order)) + (order.sample ? ' · 示例' : order.test ? ' · 测试' : '') + '</small>',
+    ctx.role === 'customer' && order.endedAt && !order.cleaned ? '<p class="warning">卡片保留到 ' + cardRetentionDate(order) + '，请先存图。</p>' : '',
     meeting.length ? '<section class="meeting-plan"><h4>' + (meeting.length > 1 ? '怎么碰头' : '联系客户') + '</h4>' + meetingRows(meeting) + '</section>' : '',
     order.brief ? '<p class="order-plan">' + esc(planTitle(order.hours, order.brief.services)) + ' · ' + order.hours + ' 小时 · ' + yuan(order.money.paid) + '</p>' : '',
-    renderSheet(order, ctx.role),
+    order.cleaned ? '<p class="warning">已按约定删除</p>' : renderSheet(order, ctx.role),
     order.brief && order.endedAt !== null && ctx.role === 'customer'
       ? '<details><summary>查看预约资料</summary>' + renderBrief(order, ctx.role) + '</details>'
       : order.brief ? renderBrief(order, ctx.role) : '<p>' + esc(order.note) + '</p>',
@@ -50,8 +53,9 @@ export function orderCard(ctx, order) {
     ctx.role === 'admin' ? '<span>平台' + (recognized(order) ? '收入' : '预计结算') + '<b>' + yuan(order.settlement.platform) + '</b></span>' : '',
     '</div>',
     order.refund ? '<p class="warning">已模拟退款 ' + yuan(order.refund) + (order.refund === order.money.paid ? '（全额）' : '（部分）') + '</p>' : '',
+    order.cancelReason ? '<p class="warning">' + esc(order.cancelReason) + '</p>' : '',
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
-    order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
+    order.adjudication?.reason ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
     '<p class="subtle">' + orderRule(order.status, ctx.role, Boolean(order.sheet)) + '</p>',
     order.status === '待接单' && ctx.role === 'customer' ? '<p>' + (ctx.server?.waiting ?? '等搭配师接单。想试接单，把顶部角色从“客户”切到“搭配师”，再点“接单”。') + '</p>' : '',
     delivers ? '<p class="deliver-note">暂存仅自己可见，点“保存并结束”后发给客户。</p>' : '',
@@ -76,7 +80,7 @@ export function orderCard(ctx, order) {
       } else if (!readOnly) {
         html.push(
           '<form id="review-' + esc(order.id) + '" class="review form-grid">',
-          '<p class="full subtle">仅已完成订单可评价，双方各一次。</p>',
+          '<p class="full subtle">仅已完成订单可评价，双方各一次。评价会公开显示，请不要写联系方式。</p>',
           '<label>评分<select name="stars">' + options([5, 4, 3, 2, 1]) + '</select></label>',
           '<label class="full">评价内容<textarea name="text" required maxlength="500" aria-describedby="review-' + esc(order.id) + '-text-error"></textarea>',
           '<span id="review-' + esc(order.id) + '-text-error" class="field-error" role="alert"></span></label>',

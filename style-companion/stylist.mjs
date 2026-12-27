@@ -22,7 +22,6 @@ export function desk(ctx) {
       + '</select></label>',
     '<p>每小时到手 ' + yuan(ctx.state.config.stylistCents) + '（演示，不保证单量），按客户下单时价格结算。</p>',
     verification,
-    person.suspensionReason ? '<p class="warning">暂停理由：' + esc(person.suspensionReason) + '</p>' : '',
     orders.length ? orders.map(order => orderCard(ctx, order)).join('') : '<p class="empty">暂时没有订单。</p>',
   ].join('');
   if (ctx.server) ctx.server.bindDesk(ctx, person);
@@ -35,12 +34,6 @@ export function desk(ctx) {
     });
   }
   bindOrders(ctx);
-  if (person.status !== 'approved') {
-    document.querySelectorAll('[data-action]').forEach(button => {
-      button.disabled = true;
-      button.title = '账号待审核或已暂停';
-    });
-  }
 }
 
 // 钱都用下单和裁决的同一套算法来算，规则改了这里跟着变。

@@ -94,7 +94,13 @@ test('no cross-order access, no private fields for admin or pending orders, deli
   const cleaned = (await store.load()).orders.find(o => o.id === id);
   assert.equal(cleaned.phone, undefined);
   assert.deepEqual(Object.keys(cleaned.brief), ['occasion', 'services']);
-  assert.deepEqual(cleaned.sheet, sheet);
+  assert.equal(cleaned.sheet, undefined);
+  assert.equal(cleaned.imagePlan, undefined);
+  assert.equal(cleaned.phone, undefined);
+  assert.equal(cleaned.note, undefined);
+  assert.equal(cleaned.complaints?.length ?? 0, 0);
+  assert.equal(cleaned.adjudication?.reason, undefined);
+  assert.equal(cleaned.reviews.customer.text, '很耐心');
 });
 
 test('one-time onboarding, pending and suspended sessions blocked, hours enforced', async () => {
@@ -114,7 +120,32 @@ test('one-time onboarding, pending and suspended sessions blocked, hours enforce
   const own = await run('book', { ...order, start: 12 });
   await admin('suspend', { id: b.id, reason: '暂不接单' });
   await assert.rejects(applicant('accept', own), { status: 403 });
-  assert.equal((await applicant('state')).orders.length, 0);
+  assert.equal((await applicant('state')).orders.filter(order => order.id === own.id).length, 1);
+});
+
+test('suspending a stylist refunds pending orders and preserves active order work', async () => {
+  const run = setup(), stylist = await account(run, 's1'), admin = await account(run, 'admin');
+  const pending = booking({ key: token(), date: '2099-02-01', start: 10 });
+  const active = booking({ key: token(), date: '2099-02-02', start: 10 });
+  const { id: pendingId } = await run('book', pending);
+  const { id: activeId } = await run('book', active);
+  await stylist('accept', { id: activeId });
+  await admin('suspend', { id: 's1', reason: '暂时不能接单' });
+  const state = await run('state', { keys: [pending.key, active.key] });
+  const cancelled = state.orders.find(order => order.id === pendingId);
+  const kept = state.orders.find(order => order.id === activeId);
+  assert.equal(cancelled.status, '已取消');
+  assert.equal(cancelled.refund, cancelled.money.paid);
+  assert.match(cancelled.cancelReason, /暂时不能接单/);
+  assert.equal(kept.status, '已接单');
+  const stylistState = await stylist('state');
+  assert.equal(stylistState.orders.filter(order => [pendingId, activeId].includes(order.id)).length, 2);
+  assert.equal(stylistState.orders.find(order => order.id === activeId).phone, active.phone);
+  await stylist('checkin', { id: activeId });
+  const sheet = exampleSheet(brief);
+  await stylist('card', { id: activeId, sheet });
+  await stylist('end', { id: activeId, sheet });
+  assert.equal((await stylist('state')).orders.find(order => order.id === activeId).status, '待确认');
 });
 
 test('lost acknowledgement then outage then secret rotation, same key still returns one order', async () => {
@@ -162,15 +193,30 @@ test('SIGKILL after HTTP success, same data and key after restart', async () => 
     }
   }
   try {
-    const data = booking(), first = await request(await start(), 'book', data);
+    const data = booking(), firstUrl = await start(), first = await request(firstUrl, 'book', data);
     const { id } = await first.json();
     assert.ok(id);
+    const loginResponse = await request(firstUrl, 'login', { id: 's1', pass: 'local-style-476' });
+    const cookie = loginResponse.headers.get('set-cookie')?.split(';', 1)[0];
+    assert.ok(cookie);
     await stop();
     const second = await start();
     const { orders } = await (await request(second, 'state', { keys: [data.key] })).json();
     assert.equal(orders[0].id, id);
     assert.equal((await (await request(second, 'book', data)).json()).id, id);
+    const oldLogin = await fetch(second + '/api/state', { method: 'POST', headers: { Origin: second, 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ role: 'stylist', account: 's1' }) });
+    assert.equal(oldLogin.status, 200);
   } finally { await stop(); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('a fixed SESSION_SECRET keeps a staff session valid across service restarts', async () => {
+  const store = localStore(), secret = 'fixed-session-secret-for-test'.padEnd(64, 'x');
+  const first = setup({ store, secret, secure: true });
+  const { cookie } = await first('login', { id: 's1', pass });
+  const second = setup({ store, secret, secure: true });
+  const state = await second('state', { role: 'stylist', account: 's1' }, cookie);
+  assert.equal(state.stylists.find(person => person.id === 's1').id, 's1');
 });
 
 // Document-ordered, paginated test double. Deliberately fail a non-first page.

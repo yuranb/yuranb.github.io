@@ -28,7 +28,7 @@ export function admin(ctx) {
       '<p>状态：' + ({ approved: '已审核', pending: '待审核', suspended: '已暂停' })[person.status] + '</p>',
       person.suspensionReason ? '<p class="warning">暂停理由：' + esc(person.suspensionReason) + '</p>' : '',
       person.status !== 'approved' ? '<button data-approve="' + esc(person.id) + '">' + (person.status !== 'pending' ? '恢复账号' : ctx.server ? '通过入驻审核' : '通过演示入驻审核') + '</button>' : '',
-      person.status !== 'suspended' ? '<details><summary>暂停账号</summary><form id="suspend-' + esc(person.id) + '" class="suspend" data-person="' + esc(person.id) + '"><label>暂停理由<textarea name="reason" required maxlength="500"></textarea></label><button>写明理由并暂停</button></form></details>' : '',
+      person.status !== 'suspended' ? '<details><summary>暂停账号</summary><form id="suspend-' + esc(person.id) + '" class="suspend" data-person="' + esc(person.id) + '"><p class="subtle">现在暂停会取消 ' + ctx.state.orders.filter(order => order.stylistId === person.id && order.status === '待接单').length + ' 张待接单并全额退款，保留 ' + ctx.state.orders.filter(order => order.stylistId === person.id && ['已接单', '服务中'].includes(order.status)).length + ' 张已接单或服务中的单。</p><label>暂停理由<textarea name="reason" required maxlength="500"></textarea></label><button>写明理由并暂停</button></form></details>' : '',
       '</article>',
     ].join('')).join(''),
     '</div><h2>全部订单与投诉裁决</h2>',

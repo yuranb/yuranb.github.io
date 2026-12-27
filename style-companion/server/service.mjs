@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { CONFIG } from '../config.mjs';
 import { book, expireOrders, HOUR, review, complain, adjudicate, transition, slotReleased,
   apply, moderate, price, recognized } from '../rules.mjs';
-import { validateImagePlan, validateSheet, visibleBrief, briefNeeds } from '../brief.mjs';
+import { validateImagePlan, validateSheet, visibleBrief } from '../brief.mjs';
 import { samplePeople, sampleOrders, keepFresh } from './samples.mjs';
 import { sessions, hashPasscode, checkPasscode } from './auth.mjs';
 import { Refusal, requireThat as check } from './storage.mjs';
@@ -19,6 +19,18 @@ const validAccount = id => typeof id === 'string' && /^[a-z][a-z0-9_-]{1,31}$/.t
 const day = 24 * HOUR;
 const active = o => ['已接单', '服务中'].includes(o.status);
 const closed = o => o.endedAt ?? (recognized(o) || slotReleased(o) ? o.adjudication?.at ?? o.closedAt : null);
+const cleanDue = (order, now) => {
+  const end = closed(order);
+  return end != null && now >= end + 30 * day;
+};
+const cleanOrder = order => {
+  const brief = { occasion: order.brief?.occasion, services: order.brief?.services };
+  const adjudication = order.adjudication && { kind: order.adjudication.kind, at: order.adjudication.at };
+  const next = { ...order, cleaned: true, brief, complaints: [], adjudication };
+  for (const key of ['phone', 'sheet', 'imagePlan', 'filled', 'note', 'city', 'mall', 'meet']) delete next[key];
+  if (!adjudication) delete next.adjudication;
+  return next;
+};
 
 export function initialState(now, hashes) {
   const { hourlyCents, stylistCents } = CONFIG;
@@ -30,22 +42,16 @@ export function initialState(now, hashes) {
   return state;
 }
 
-// Keep the non-sensitive plan so the delivered card can still be viewed.
 function maintain(order, now) {
   let [next] = expireOrders([order], now);
   if (next !== order) next.rev = (order.rev ?? 0) + 1;
   if (next !== order && next.status === '已取消') next.closedAt = order.createdAt + 2 * HOUR;
-  const end = closed(next);
-  if (end != null && !next.cleaned && now >= end + 30 * day) {
-    const { occasion, services } = next.brief;
-    next = { ...next, cleaned: true, brief: { occasion, services }, note: briefNeeds(next.brief).join(' · ') };
-    delete next.phone;
-    if (!next.endedAt) { delete next.sheet; delete next.imagePlan; }
-  }
+  if (!next.cleaned && cleanDue(next, now)) next = cleanOrder(next);
   return next;
 }
 
-function project(order, role) {
+function project(order, role, now) {
+  if (!order.cleaned && cleanDue(order, now)) order = cleanOrder(order);
   const { keyHash, phone, closedAt, filled, ...out } = order;
   // 搭配师只在接单后、结束前看得到身材和电话。
   out.brief = visibleBrief(role === 'stylist' && !active(order) ? { ...order, status: '待接单' } : order, role);
@@ -67,18 +73,18 @@ function project(order, role) {
 const urgent = ['投诉处理中', '待接单', '服务中', '已接单', '待确认'];
 const rank = o => (urgent.indexOf(o.status) + 1) || 9;
 
-function view(state, role, me, keys, payment) {
+function view(state, role, me, keys, payment, now) {
   const customer = role === 'customer', admin = role === 'admin';
   const held = customer ? new Map(keys.map((key, i) => [digest(key), i])) : null;
   const selected = state.orders.filter(o => admin || (customer ? held.has(o.keyHash)
-    : me.status === 'approved' && o.stylistId === me.id));
+    : me && o.stylistId === me.id));
   const ids = new Set(selected.map(o => o.stylistId));
   const stylists = state.people.filter(p => admin || (customer ? p.status === 'approved' || ids.has(p.id) : p === me))
     .map(({ hash, suspensionReason, ...p }) => ({ ...p, suspensionReason: customer ? '' : suspensionReason }));
   const out = { version: state.version, stylists, activeStylist: me?.id, config: state.config, payment,
     // key 是第几把私钥能开这一单。每一单只用自己的那把。
     orders: selected.sort((a, b) => (customer ? 0 : rank(a) - rank(b)) || b.createdAt - a.createdAt)
-      .map(o => ({ ...project(o, role), ...(customer && { key: held.get(o.keyHash) }) })) };
+      .map(o => ({ ...project(o, role, now), ...(customer && { key: held.get(o.keyHash) }) })) };
   if (customer) {
     out.busy = state.orders.filter(o => !slotReleased(o)).map(({ stylistId, date, start, hours }) => ({ stylistId, date, start, hours }));
     out.reviews = state.orders.filter(o => o.reviews.customer && !o.test).slice(0, 60)
@@ -128,6 +134,7 @@ function changeOrder(action, b, role, o, now) {
 }
 
 const STALE = '对方刚改过，已经换成最新的，请看一眼再操作。';
+const SUSPENSION_REFUND = '搭配师暂时不能接单，已全额退款，可以换一位。';
 const stale = (message = STALE, field) => new Refusal(message, 409, field, true);
 
 export function service({ store, secret, adminHash, sampleHash, secure, payment = true, now = Date.now }) {
@@ -208,13 +215,16 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
       const auth = admin ? session('admin', adminHash) : me && session(me.id, me.hash);
       check(auth?.valid(cookie), '请先登录。', 401);
       if (action === 'logout') return { cookie: auth.close() };
-      if (stylist && action !== 'state') check(me.status === 'approved', '账号待审核或已停用。');
+      const existing = stylist && action !== 'state' ? orders.find(order => order.id === b.id) : undefined;
+      const allowedWhileSuspended = stylist && me.status === 'suspended' && existing?.stylistId === me.id
+        && ['checkin', 'card', 'end'].includes(action) && ['已接单', '服务中'].includes(existing.status);
+      if (stylist && action !== 'state') check(me.status === 'approved' || allowedWhileSuspended, '账号待审核或已暂停。');
     }
     if (action === 'state') {
       const keys = b.keys ?? [];
       valid(Array.isArray(keys) && keys.length <= 100, '请分批查询。');
       if (b.since === state.version) return { same: true };
-      return view(state, role, me, keys, payment);
+      return view(state, role, me, keys, payment, time);
     }
     if (action === 'invite') {
       check(admin);
@@ -245,7 +255,12 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
         update.suspensionReason = action === 'approve' ? '' : moderate(b.reason);
         valid(action === 'approve' || update.suspensionReason, '请填写暂停理由。', 'reason');
       }
-      await persist({ people: people.map(p => p === person ? update : p) });
+      const updatedOrders = action === 'suspend' ? orders.map(order => {
+        if (order.stylistId !== person.id || order.status !== '待接单') return order;
+        return { ...transition(order, 'cancel', 'customer', time), cancelReason: SUSPENSION_REFUND };
+      }) : orders;
+      await persist({ people: people.map(p => p === person ? update : p),
+        ...(action === 'suspend' && { orders: updatedOrders }) });
     } else {
       const o = orders.find(item => item.id === b.id);
       check(o && (admin ? action === 'adjudicate' : stylist ? o.stylistId === me.id : digest(b.key) === o.keyHash));

@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, chmod } from 'node:fs/promises';
 import { hashPasscode, goodHash } from './auth.mjs';
 import { service, token } from './service.mjs';
 import { firestore, localStore } from './storage.mjs';
@@ -12,6 +12,20 @@ const secure = Boolean(env.FIRESTORE_DB);
 let store, adminHash, sampleHash, secret;
 // 不填就认访客当前打开的网址。只有要限定唯一网址时才填。
 const origin = env.PUBLIC_ORIGIN && new URL(env.PUBLIC_ORIGIN).origin;
+async function localHash(path, pass) {
+  try {
+    const value = (await readFile(path, 'utf8')).trim();
+    if (!goodHash(value)) throw new Error('本地口令摘要文件格式无效。');
+    return value;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    const value = await hashPasscode(pass);
+    try { await writeFile(path, value + '\n', { mode: 0o600, flag: 'wx' }); }
+    catch (race) { if (race.code !== 'EEXIST') throw race; return (await readFile(path, 'utf8')).trim(); }
+    await chmod(path, 0o600);
+    return value;
+  }
+}
 if (secure) {
   secret = env.SESSION_SECRET;
   adminHash = env.ADMIN_HASH;
@@ -29,9 +43,21 @@ if (secure) {
   const dir = env.DABIAN_DIR || join(homedir(), '.dabian-local');
   await mkdir(dir, { recursive: true, mode: 0o700 });
   store = localStore(join(dir, 'orders.json'));
-  secret = token();
-  adminHash = await hashPasscode('local-owner-476');
-  sampleHash = await hashPasscode('local-style-476');
+  const secretFile = join(dir, 'session.secret');
+  try {
+    secret = (await readFile(secretFile, 'utf8')).trim();
+    if (!/^[a-f0-9]{64}$/.test(secret)) throw new Error('本机会话密钥文件格式无效。');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    secret = token();
+    await writeFile(secretFile, secret + '\n', { mode: 0o600, flag: 'wx' }).catch(async race => {
+      if (race.code !== 'EEXIST') throw race;
+      secret = (await readFile(secretFile, 'utf8')).trim();
+    });
+  }
+  await chmod(secretFile, 0o600);
+  adminHash = await localHash(join(dir, 'admin.hash'), 'local-owner-476');
+  sampleHash = await localHash(join(dir, 'sample.hash'), 'local-style-476');
 }
 
 const run = service({ store, secure, adminHash, secret, sampleHash, payment: env.DEMO_PAYMENT !== '0' });
