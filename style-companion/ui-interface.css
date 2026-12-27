@@ -170,8 +170,11 @@
   .show .fabric-tabs, .show .gender { gap: var(--s2); }
   .show #fields { grid-template-columns: minmax(0, 1fr); }
   :is(.fabric-tabs, .gender) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr)); gap: var(--s2); }
+  body[data-ui-home=window3d] .studio .fabric-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #filters { display: flex; flex-wrap: wrap; gap: var(--s2); }
   #filters button { flex: 1 1 3rem; }
+  body[data-ui-home=window3d] #filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; }
+  body[data-ui-home=window3d] #filters button { min-width: 0; padding-inline: var(--s1); }
   :is(.ticket, .ticket strong) { white-space: normal; overflow-wrap: anywhere; }
   #options article { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hang' 'ticket' 'title' 'text'; }
   #options .hang { height: 12rem; margin: 0; }
@@ -220,6 +223,10 @@
   body[data-ui-home=window3d] #options h3 { position: relative; z-index: 1; background: #e4e6e5; color: #17191c; padding: var(--s2); }
   html[data-skin=window3d] #total { padding-left: var(--s7); }
   html[data-skin=window3d] .image-sheet:has(> .outfit-card) { margin-top: var(--s7); }
+  html[data-skin=window3d] .image-sheet .outfit-card-image { --card-text-edge: var(--s4); }
+  html[data-skin=window3d] .image-sheet .outfit-card-image > :is(.outfit-card-head, .outfit-card-verdict, .outfit-card-shared, .outfit-card-more),
+  html[data-skin=window3d] .image-sheet .outfit-card-image .outfit-look .outfit-card-text { padding-inline: var(--card-text-edge); }
+  html[data-skin=window3d] .booking-disclaimer { text-wrap: wrap; word-break: keep-all; overflow-wrap: normal; }
   /* Restore the original hierarchy: supporting copy is compact; totals remain landmarks. */
   html[data-skin] :is(.booking-hours, .profile-form > p, .booking-disclaimer, .total span,
     .plan-card span, .detail-facts, .detail-gallery figcaption, .invitation-sub, .invitation-foot,
@@ -293,6 +300,10 @@
   .show .stage { inset-inline: 7%; }
   .show nav { gap: var(--s4); }
   @media (min-width: 600px) {
+    body[data-ui-home=window3d] .studio .fabric-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .show .fabric-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    body[data-ui-home=window3d] #filters { display: flex; }
+    body[data-ui-home=window3d] #filters button { min-width: var(--target); padding-inline: var(--s2); }
     #sticky-pay { flex: 0 1 auto; width: auto; }
     :is(.invitation-actions .button:not(.quiet), .actions > [data-action=accept], .actions > [data-action=checkin], .actions > [data-action=end], .actions > [data-action=confirm], .application button[type=submit]) { width: auto; flex-basis: auto; }
     #fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -363,6 +374,7 @@
     html[data-skin=window3d] .image-sheet:has(> .outfit-card) { padding-inline: 0; }
     html[data-skin=window3d] .image-sheet :is(.outfit-card-head, .outfit-card-text) { padding-inline: var(--s2); }
     html[data-skin=window3d] .image-sheet .outfit-card-head h3 { font-size: var(--type-body); line-height: var(--leading-body); }
+    html[data-skin=window3d] .image-sheet .outfit-card-image { --card-text-edge: var(--s2); }
     html[data-skin=window3d] .outfit-look-note { display: block; }
     html[data-skin=window3d] .outfit-card-lead { font-size: var(--type-label); line-height: var(--leading-label); }
     html[data-skin=window3d] :is(.outfit-look-note, .outfit-card-lead) { word-break: keep-all; overflow-wrap: anywhere; }
@@ -374,4 +386,13 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   }
+}
+
+/* Keep the refund parenthetical with the sentence before the forced paragraph break. */
+html[data-skin=window3d] .booking-disclaimer {
+  text-wrap: wrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  margin-inline: calc(-1 * var(--s2));
+  width: calc(100% + var(--s4));
 }
