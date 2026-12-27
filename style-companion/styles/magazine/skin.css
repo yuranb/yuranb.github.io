@@ -224,7 +224,7 @@ html[data-skin="magazine"] #booking button#pay[type="button"]:hover { background
 [data-skin="magazine"] .invitation-grid dt { font-size: var(--type-label); line-height:var(--leading-label); letter-spacing: 0; color: var(--ink-secondary); }
 [data-skin="magazine"] .invitation-grid dd { font: 900 var(--type-body)/var(--leading-body) var(--font-serif); }
 [data-skin="magazine"] .invitation-grid dd span { margin-top: var(--s2); font-size: var(--type-body); line-height:var(--leading-body); line-height: var(--leading-body); }
-[data-skin="magazine"] .invitation-grid .invitation-money { font: 400 var(--type-body)/var(--leading-body) var(--font-num) !important; letter-spacing: -.02em; }
+[data-skin="magazine"] .invitation-grid .invitation-money { font: 400 var(--type-section)/var(--leading-section) var(--font-num); letter-spacing: -.02em; }
 [data-skin="magazine"] :is(.invitation-refund, .invitation-note) { margin: 0; padding: var(--s2) 0; border: 0; border-bottom: 1px solid var(--line-hairline); border-radius: 0; font-size: var(--type-label); line-height:var(--leading-label); }
 [data-skin="magazine"] :is(.invitation-refund, .invitation-note) strong { font-size: var(--type-label); line-height:var(--leading-label); font-weight: 400; letter-spacing: 0; color: var(--ink-secondary); }
 [data-skin="magazine"] .invitation-refund .invitation-detail-line { font-size: var(--type-body); line-height:var(--leading-body); }
