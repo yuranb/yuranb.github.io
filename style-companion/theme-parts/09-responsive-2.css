@@ -1,0 +1,169 @@
+@layer responsive-2 {
+  .service-spread {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+  /* 图放在清单后面：手机首屏先露出标题，也不会提前下载图片 */
+  .service-figure-plate {
+    order: 1;
+    position: static;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+  .service-showcase .plan-options {
+    gap: var(--s2);
+  }
+  .service-showcase .plan-card {
+    padding: var(--s3);
+  }
+  /* 示例卡横滑，右边总露出下一张的边 */
+  .sample-cards-grid {
+    display: flex;
+    gap: var(--s5);
+    margin: 0 calc(-1 * var(--s5));
+    padding: var(--s1) var(--s2) var(--s2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 24px;
+  }
+  .sample-card {
+    flex: 0 0 min(72%, 280px);
+    scroll-snap-align: start;
+  }
+  .sample-card.is-full {
+    flex-basis: min(88%, 340px);
+  }
+  .sample-card > .sample-card-photo img {
+    aspect-ratio: 1;
+  }
+  .look-spread {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+  }
+  .look-visual {
+    max-width: 460px;
+  }
+  .trust {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+  .trust-item {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--line-hairline);
+    padding-top: var(--s2);
+  }
+  .trust-item:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .recruit {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+  .detail-split {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+  .detail-showcase,
+  .booking-panel {
+    position: static;
+  }
+  /* 底部是价格栏，提示占自己的位置，往下翻时停在顶上 */
+  body[data-view="detail"] .notice-dock {
+    position: sticky;
+    inset: 8px auto auto;
+    max-width: none;
+    margin: var(--s2) var(--s2);
+  }
+  .sticky-booking-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    padding: var(--s2) var(--s2) calc(var(--s2) + env(safe-area-inset-bottom, 0));
+    background: var(--bg-surface);
+    border-top: 1px solid var(--brand-deep);
+    box-shadow: 0 -4px 18px rgba(7, 14, 12, 0.08);
+    transition: transform var(--dur-med) var(--ease-editorial), opacity var(--dur-med) var(--ease-editorial), visibility var(--dur-med);
+  }
+  /* 用 Tab 走表单时，焦点控件停在底栏上面 */
+  html:has(.sticky-booking-bar:not(.is-hidden)) {
+    scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+  .sticky-booking-bar.is-hidden {
+    opacity: 0;
+    transform: translateY(100%);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .sticky-booking-info {
+    min-width: 0;
+  }
+  .sticky-booking-info strong {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: var(--type-body); line-height:var(--leading-body);
+    font-weight: 600;
+    line-height: var(--leading-body);
+    color: var(--ink-primary);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .sticky-booking-info small {
+    display: block;
+    font-size: var(--type-label); line-height:var(--leading-label);
+    color: var(--ink-secondary);
+    white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sticky-booking-btn {
+    flex: 0 0 auto;
+    padding: var(--s2) var(--s2);
+    font-size: var(--type-body); line-height:var(--leading-body);
+    white-space: nowrap;
+  }
+  body[data-view="detail"] footer {
+    padding-bottom: var(--s4);
+  }
+@media (min-width: 840px) {
+
+  .service-spread {grid-template-columns:revert-layer;gap:revert-layer;}
+  /* 图放在清单后面：手机首屏先露出标题，也不会提前下载图片 */
+  .service-figure-plate {order:revert-layer;position:revert-layer;max-width:revert-layer;margin:revert-layer;}
+  .service-showcase .plan-options {gap:revert-layer;}
+  .service-showcase .plan-card {padding:revert-layer;}
+  /* 示例卡横滑，右边总露出下一张的边 */
+  .sample-cards-grid {display:revert-layer;gap:revert-layer;margin:revert-layer;padding:revert-layer;overflow-x:revert-layer;overscroll-behavior-x:revert-layer;scroll-snap-type:revert-layer;scroll-padding:revert-layer;}
+  .sample-card {flex:revert-layer;scroll-snap-align:revert-layer;}
+  .sample-card.is-full {flex-basis:revert-layer;}
+  .sample-card > .sample-card-photo img {aspect-ratio:revert-layer;}
+  .look-spread {grid-template-columns:revert-layer;gap:revert-layer;}
+  .look-visual {max-width:revert-layer;}
+  .trust {grid-template-columns:revert-layer;gap:revert-layer;}
+  .trust-item {border-left:revert-layer;padding-left:revert-layer;border-top:revert-layer;padding-top:revert-layer;}
+  .trust-item:first-child {border-top:revert-layer;padding-top:revert-layer;}
+  .recruit {grid-template-columns:revert-layer;gap:revert-layer;}
+  .detail-split {grid-template-columns:revert-layer;gap:revert-layer;}
+  .detail-showcase,
+  .booking-panel {position:revert-layer;}
+  /* 底部是价格栏，提示占自己的位置，往下翻时停在顶上 */
+  body[data-view="detail"] .notice-dock {position:revert-layer;inset:revert-layer;max-width:revert-layer;margin:revert-layer;}
+  .sticky-booking-bar {position:revert-layer;left:revert-layer;right:revert-layer;bottom:revert-layer;z-index:revert-layer;display:revert-layer;align-items:revert-layer;justify-content:revert-layer;gap:revert-layer;padding:revert-layer;background:revert-layer;border-top:revert-layer;box-shadow:revert-layer;transition:revert-layer;}
+  /* 用 Tab 走表单时，焦点控件停在底栏上面 */
+  html:has(.sticky-booking-bar:not(.is-hidden)) {scroll-padding-bottom:revert-layer;}
+  .sticky-booking-bar.is-hidden {opacity:revert-layer;transform:revert-layer;visibility:revert-layer;pointer-events:revert-layer;}
+  .sticky-booking-info {min-width:revert-layer;}
+  .sticky-booking-info strong {display:revert-layer;font-family:revert-layer;font-size:revert-layer;line-height:revert-layer;font-weight:revert-layer;color:revert-layer;letter-spacing:revert-layer;font-variant-numeric:revert-layer;}
+  .sticky-booking-info small {display:revert-layer;font-size:revert-layer;line-height:revert-layer;color:revert-layer;white-space:revert-layer;overflow:revert-layer;text-overflow:revert-layer;}
+  .sticky-booking-btn {flex:revert-layer;padding:revert-layer;font-size:revert-layer;line-height:revert-layer;white-space:revert-layer;}
+  body[data-view="detail"] footer {padding-bottom:revert-layer;}
+}
+}

@@ -1,0 +1,485 @@
+@layer base {
+/* 搭伴 · 夜晚的精品店橱窗 → 明亮室内陈列 高端视觉主题 */
+/* 克制三色系统：近黑墨绿、冷白、暖香槟古铜；锐利建筑感细线与统一节奏 */
+
+:root {
+  /* 深色橱窗 */
+  --bg-window: #070e0c;
+  --bg-window-elevated: #0e1916;
+  --ink-on-dark: #f3f5f4;
+  --ink-on-dark-muted: #b6c1bc;
+  --line-on-dark: rgba(243, 245, 244, 0.16);
+
+  /* 明亮室内 */
+  --bg-paper: #f6f7f5;
+  --bg-surface: #ffffff;
+  --bg-stone: #ecefeb;
+  --bg-cotton: #faf8f4;
+  --ink-primary: #101a17;
+  --ink-secondary: #485450;
+  --ink-tertiary: #5b6662;
+  --brand-deep: #132c24;
+  --brand-hover: #1d4035;
+  --line-hairline: #d5dbd7;
+  --line-strong: #6e7874;
+
+  /* 单一强调色（暖香槟古铜） */
+  --accent-dark-ui: #c9a96e;
+  --accent-light-ui: #8b6934;
+  --accent-ink: #6e5020;
+  --accent-wash: #f3ece0;
+
+  /* 语义警示仅用于表单校验与紧急提示 */
+  --danger: #a6261c;
+  --danger-wash: #faecea;
+
+  /* 标题统一用系统宋体。子集字库缺字会让同一行半粗半细，已停用。 */
+  --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+
+  /* 动效节奏 */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-med: 260ms;
+  --dur-slow: 260ms;
+
+  /* 覆盖 app.css 变量 */
+  --ink: var(--ink-primary);
+  --muted: var(--ink-secondary);
+  --paper: var(--bg-paper);
+  --line: var(--line-hairline);
+  --accent: var(--accent-wash);
+}
+
+html[data-skin] {
+  --status-line: var(--line-hairline);
+  --price-flash: var(--bg-stone);
+  --reject-ink: var(--ink-secondary);
+  --reject-line: var(--line-strong);
+}
+
+html[data-skin] :is(select, textarea, input, .skip) {
+  background-color: var(--bg-surface);
+}
+
+html[data-skin] :is(select, textarea, input):not([aria-invalid="true"]) {
+  border-color: var(--line-strong);
+}
+
+html[data-skin] .empty a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+html[data-skin] nav a {
+  min-width: 44px;
+}
+
+.handoff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s2);
+  font-size: var(--type-body); line-height:var(--leading-body);
+  color: var(--ink-secondary);
+}
+
+.handoff button {
+  padding: var(--s2) var(--s3);
+  font-size: inherit;
+}
+
+/* 基础重置与排版 */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: var(--type-body); line-height:var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+.brand,
+.invitation-title,
+.hero-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.hero-title,
+.section-title,
+.section-head h2,
+.service-title,
+.service-subtitle,
+.sample-card-title,
+.plan-title,
+.look-title,
+.recruit h2,
+.stylist-card-top h3,
+.detail-profile h2,
+.profile-form h3,
+.sheet-form h3,
+.booking-panel h2,
+.application h1,
+body[data-view="orders"] main h1,
+body[data-view="desk"] main h1,
+body[data-view="admin"] main h1,
+.image-sheet h2,
+.image-sheet h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+button,
+.button {
+  background: var(--brand-deep);
+  color: var(--ink-on-dark);
+  border: 1px solid var(--brand-deep);
+  border-radius: 2px;
+  padding: var(--s3) var(--s3);
+  font-size: var(--type-body); line-height:var(--leading-body);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  transition: background-color var(--dur-fast) var(--ease-editorial), border-color var(--dur-fast) var(--ease-editorial), color var(--dur-fast) var(--ease-editorial), transform var(--dur-fast) var(--ease-editorial);
+}
+
+button:hover,
+.button:hover {
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+
+button:active,
+.button:active {
+  transform: translateY(1px);
+}
+
+.quiet {
+  background: transparent;
+  color: var(--brand-deep);
+  border-color: var(--line-strong);
+}
+
+.quiet:hover {
+  background: var(--bg-stone);
+  border-color: var(--brand-deep);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 2px solid var(--accent-light-ui);
+  outline-offset: 3px;
+}
+
+main:focus:not(:focus-visible),
+main h1[tabindex="-1"]:focus:not(:focus-visible),
+.section-head h2[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+body[data-view="home"] header :focus-visible,
+body[data-view="home"] nav :focus-visible,
+.hero-window :focus-visible {
+  outline: 2px solid var(--accent-dark-ui);
+  outline-offset: 3px;
+}
+
+/* 顶部演示横幅 */
+.demo {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg-window);
+  color: var(--ink-on-dark-muted);
+  border-bottom: 1px solid rgba(243, 245, 244, 0.10);
+  padding: var(--s1) var(--s2);
+  font-size: var(--type-label); line-height:var(--leading-label);
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+/* 跳转链接要盖过吸顶的演示说明，键盘第一下就看得全 */
+.skip {
+  z-index: 50;
+}
+
+/* 浅色页：演示说明用浅底，跟着页面走，不吸顶 */
+body:not([data-view="home"]) .demo {
+  position: static;
+  background: transparent;
+  color: var(--ink-secondary);
+  border-bottom-color: var(--line-hairline);
+}
+
+/* 通用容器 */
+header,
+main,
+footer {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+/* 首页：页头与导航融合深色橱窗 */
+body[data-view="home"] header {
+  max-width: none;
+  background: var(--bg-window);
+  color: var(--ink-on-dark);
+  padding-left: max(var(--s4), calc((var(--s4) - var(--s4)) / 2 + var(--s4)));
+  padding-right: max(var(--s4), calc((var(--s4) - var(--s4)) / 2 + var(--s4)));
+}
+
+body[data-view="home"] header {
+  border-bottom-color: var(--line-on-dark);
+}
+
+body[data-view="home"] .city {
+  color: var(--ink-on-dark-muted);
+  border-left: 1px solid var(--line-on-dark);
+  padding-left: var(--s2);
+}
+
+body[data-view="home"] .role {
+  color: var(--ink-on-dark-muted);
+}
+
+body[data-view="home"] .role select {
+  background: var(--bg-window-elevated);
+  color: var(--ink-on-dark);
+  border: 1px solid rgba(243, 245, 244, 0.28);
+  border-radius: 2px;
+  padding: var(--s2) var(--s3);
+  margin-top: 0;
+}
+
+body[data-view="home"] nav a {
+  color: var(--ink-on-dark-muted);
+  border-bottom: 1px solid transparent;
+  transition: color var(--dur-fast) var(--ease-editorial), border-color var(--dur-fast) var(--ease-editorial);
+}
+
+body[data-view="home"] nav a:hover {
+  color: var(--ink-on-dark);
+}
+
+body[data-view="home"] nav a[aria-current="page"] {
+  color: var(--ink-on-dark);
+  border-bottom: 2px solid var(--accent-dark-ui);
+  font-weight: 500;
+}
+
+/* 内页：明亮室内页头 */
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  padding: var(--s4) var(--s4);
+  border-bottom: 1px solid var(--line-hairline);
+}
+
+.brand {
+  font-size: var(--type-title); line-height:var(--leading-title);
+  letter-spacing: 0.08em;
+  line-height: var(--leading-title);
+  text-decoration: none;
+}
+
+.city {
+  font-size: var(--type-label); line-height:var(--leading-label);
+  letter-spacing: 0.14em;
+  color: var(--ink-tertiary);
+  border-left: 1px solid var(--line-hairline);
+  padding-left: var(--s2);
+}
+
+.role {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--type-label); line-height:var(--leading-label);
+  color: var(--ink-secondary);
+  letter-spacing: 0.04em;
+}
+
+.role select {
+  width: auto;
+  min-width: 112px;
+  margin-top: 0;
+  padding: var(--s2) var(--s3);
+  border-radius: 2px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: var(--type-label); line-height:var(--leading-label);
+}
+
+nav {
+  display: flex;
+  gap: var(--s2);
+  margin: 0 0 0 var(--s2);
+  padding: 0;
+  border: 0;
+  font-size: var(--type-body); line-height:var(--leading-body);
+  letter-spacing: 0.04em;
+}
+
+nav a {
+  text-decoration: none;
+  color: var(--ink-secondary);
+  padding: 0;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color var(--dur-fast) var(--ease-editorial), border-color var(--dur-fast) var(--ease-editorial);
+}
+
+nav a:hover {
+  color: var(--ink-primary);
+}
+
+nav a[aria-current="page"] {
+  color: var(--ink-primary);
+  border-bottom: 2px solid var(--brand-deep);
+  font-weight: 600;
+}
+
+/* 提示条：固定在右下角浮层，绝不遮挡页头品牌名与角色切换，且支持手动关闭 */
+.notice-dock {
+  position: fixed;
+  right: 20px;
+  bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 16px));
+  z-index: 60;
+  max-width: min(440px, calc(100vw - 32px));
+  display: none;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s2) var(--s2) var(--s2);
+  background: var(--bg-cotton);
+  color: var(--ink-primary);
+  border: 1px solid var(--accent-ink);
+  border-left: 3px solid var(--accent-ink);
+  border-radius: 2px;
+  box-shadow: 0 10px 28px rgba(7, 14, 12, 0.18);
+}
+
+.notice-dock[data-open="true"] {
+  display: flex;
+}
+
+/* 详情页右边是价格和付款，提示放左下 */
+body[data-view="detail"] .notice-dock {
+  right: auto;
+  left: 20px;
+}
+
+#notice {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0;
+  text-align: left;
+  font-size: var(--type-body); line-height:var(--leading-body);
+  letter-spacing: 0.01em;
+}
+
+#notice:empty {
+  display: none;
+}
+
+.notice-close {
+  flex: 0 0 auto;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 var(--s2);
+  background: transparent;
+  color: var(--ink-primary);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  font-size: var(--type-body); line-height:var(--leading-body);
+  cursor: pointer;
+}
+
+.notice-close:hover {
+  background: var(--accent-wash);
+  border-color: var(--accent-light-ui);
+}
+
+main {
+  padding: var(--s4) var(--s4) var(--s4);
+  min-height: 60vh;
+}
+
+body[data-view="home"] main {
+  max-width: none;
+  padding: 0;
+}
+
+/* ===================================================
+   首屏：夜晚的精品店橱窗（WebGL 丝绸实时渲染）
+   =================================================== */
+.hero-window {
+  position: relative;
+  width: 100%;
+  min-height: clamp(560px, calc(100svh - 86px), 760px);
+  background: var(--bg-window);
+  color: var(--ink-on-dark);
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+}
+
+.hero-silk-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(circle at 72% 38%, #163329 0%, #091310 52%, #050a08 100%);
+}
+
+.silk-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 1;
+  transition: opacity var(--dur-slow) var(--ease-editorial);
+}
+
+.hero-silk-fallback-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-editorial);
+}
+
+.hero-window.is-silk-fallback .silk-canvas {
+  opacity: 0;
+  pointer-events: none;
+}
+}

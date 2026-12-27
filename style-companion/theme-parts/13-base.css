@@ -1,0 +1,12 @@
+@layer base {
+/* 拒单和接单分开，也不抢眼。 */
+.actions .reject {
+  margin-inline-start: var(--s5);
+  color: var(--reject-ink, #59615d);
+  border-color: var(--reject-line, #8b928e);
+}
+.deliver-note {
+  margin: var(--s2) 0 0;
+  font-size: var(--type-label); line-height:var(--leading-label);
+}
+}

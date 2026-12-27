@@ -20,7 +20,7 @@ const root = new URL('../', import.meta.url);
 // 只发网页用得到的文件。服务器自己的代码、测试和说明都不发。
 const browserFiles = ['client.mjs', 'entry.mjs', 'home.mjs', 'pages.mjs', 'server.css'].map(name => 'server/' + name);
 export const allowed = name => /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(name)
-  && (name.startsWith('server/') ? browserFiles.includes(name) : /^(?:[^/]+$|assets\/|styles\/window3d\/|styles\/config\.mjs$)/.test(name))
+  && (name.startsWith('server/') ? browserFiles.includes(name) : /^(?:[^/]+$|assets\/|theme-parts\/|styles\/window3d\/|styles\/config\.mjs$)/.test(name))
   && (name.endsWith('.html') ? PAGES.includes(name) : typeof types[name.split('.').at(-1)] === 'string');
 
 function files(cached) {

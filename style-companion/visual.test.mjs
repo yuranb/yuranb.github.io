@@ -651,7 +651,9 @@ test('closing the notice returns focus to where it was, or to main', () => {
 });
 
 test('theme keeps image card text full width and resets fieldset and dl defaults', () => {
-  const css = fs.readFileSync(path.join(HERE, 'theme.css'), 'utf8');
+  const css = fs.readFileSync(path.join(HERE, 'theme.css'), 'utf8')
+    + fs.readdirSync(path.join(HERE, 'theme-parts')).sort()
+      .map(name => fs.readFileSync(path.join(HERE, 'theme-parts', name), 'utf8')).join('\n');
   assert.doesNotMatch(css, /(^|\n)\.image-sheet-row \{[^}]*grid-template-columns: 92px/);
   assert.match(css, /label\.image-sheet-row,\s*div\.image-sheet-row \{[^}]*grid-template-columns/);
   assert.match(css, /\.sheet-form fieldset \{[^}]*border: 0/);
