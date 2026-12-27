@@ -16,12 +16,12 @@ async function assets(url) {
   if (name.endsWith('/') || !name) name += 'index.html';
   const type = types[name.split('.').at(-1)];
   check(url.pathname.startsWith('/style-companion/') && typeof type === 'string'
-    && /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(name) && !name.startsWith('server/'), '找不到页面。', 404);
+    && /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(name) && name != 'server/shared.mjs', '找不到页面。', 404);
   let data = await readFile(new URL('../' + name, import.meta.url));
   if (name === 'styles/window3d/index.html' || (name === 'index.html' && url.searchParams.get('style') === 'window3d')) {
     data = data.toString().replace('<head>', '<head><meta name="dabian" content="shared">')
       .replace("else bootApp.src = './app.mjs?v=6'", "else bootApp.src = './shared.mjs'")
-      .replace('./app.mjs?v=6', '/style-companion/shared.mjs').replace(/<div class="demo">.*?<\/div>/, '<div class="demo">广州 · 共享预约 · 演示，不会扣款</div>')
+      .replace('./app.mjs?v=6', '/style-companion/server/shared.mjs').replace(/<div class="demo">.*?<\/div>/, '<div class="demo">广州 · 共享预约 · 演示，不会扣款</div>')
       .replace('演示版只把内容存在你的浏览器里，请填虚构信息。', '选好搭配师再提交。请用虚构信息试用。');
   }
   return { type, data };
