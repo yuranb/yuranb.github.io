@@ -85,7 +85,7 @@
   .outfit-card-head h3 { font-size: var(--type-section); line-height: var(--leading-section); }
   .outfit-card :is(p, small, li, dl > div) { font-size: var(--type-label); line-height: var(--leading-label); }
   .outfit-card dl > div { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); }
-  .outfit-card dt { flex: 0 0 7em; max-width: 100%; }
+  .outfit-card dt { flex: 0 0 7.25em; max-width: 100%; }
   .outfit-card dd { flex: 1 1 8em; text-wrap: balance; word-break: keep-all; }
   .outfit-card :is(.outfit-card-head, .outfit-card-text, .outfit-card-more) { padding: var(--s4); }
   .outfit-card .outfit-card-more { padding-block: 0; }
@@ -157,6 +157,7 @@
   #list { grid-template-columns: minmax(0, 1fr); gap: var(--s6); }
   a.book, .choose-plan { background: transparent; border: 1px solid currentColor; }
   .more { background: transparent; border: 1px solid currentColor; color: inherit; }
+  .studio fieldset > legend, .slot-options > legend { grid-column: 1 / -1; }
   .studio fieldset span { height: auto; min-height: 8rem; padding-bottom: var(--s2); }
   .show fieldset span { background-color: #25272b; color: #fff; }
   .show fieldset input:checked + span { color: #17191c; }
