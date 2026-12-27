@@ -117,12 +117,15 @@ export function web(run, { origin, proxy = false, now = Date.now } = {}) {
       const action = url.pathname.slice(5);
       guard(any(ip));
       const { cookie: _, ...input } = await body(req);
+      const visitor = ip + ' ' + String(input.id).slice(0, 40);
       if (['login', 'join'].includes(action)) {
-        check(login(ip + ' ' + String(input.id).slice(0, 40)) && logins(ip) && loginAll('all'), '试得太多了，请 10 分钟后再试。', 429);
+        check(login(visitor) && logins(ip) && loginAll('all'), '试得太多了，请 10 分钟后再试。', 429);
       }
       if (action === 'book') guard(orders(ip));
       if (!['state', 'login', 'logout'].includes(action)) guard(writes(ip) && all('all'));
       const { cookie, ...result } = await within(15000, run(action, input, req.headers.cookie));
+      // 口令对了就不算试错，来回登录不会把自己拦住。
+      if (action === 'login') login.clear(visitor);
       json(200, result, cookie ? { 'Set-Cookie': cookie } : {});
     } catch (error) {
       if (error instanceof Refusal) json(error.status, { message: error.message, field: error.field, changed: error.changed });

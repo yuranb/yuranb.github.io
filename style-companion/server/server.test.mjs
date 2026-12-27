@@ -330,7 +330,8 @@ test('passcode guessing is limited per account and visitor, the forged address h
     headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Forwarded-For': hops }, body: JSON.stringify({ id, pass: word }) }).then(r => r.status);
   for (let i = 0; i < 8; i++) assert.equal(await attempt('admin', 'wrong', `10.0.0.${i}, 203.0.113.5`), 401);
   assert.equal(await attempt('admin', pass, '10.9.9.9, 203.0.113.5'), 429);
-  assert.equal(await attempt('s1', pass, '203.0.113.5'), 200);
+  // 口令对的登录不计数。
+  for (let i = 0; i < 10; i++) assert.equal(await attempt('s1', pass, '203.0.113.5'), 200);
   assert.equal(await attempt('admin', pass, '203.0.113.6'), 200);
 });
 

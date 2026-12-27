@@ -37,7 +37,7 @@ export function sessions({ secret, hash, shopId, secure, now }) {
 }
 export function limiter(max, ms, now) {
 	const seen = new Map();
-	return (key) => {
+	const use = (key) => {
 		const t = now();
 		let e = seen.get(key);
 		if (!e || t >= e.until || t < e.until - ms) {
@@ -46,4 +46,6 @@ export function limiter(max, ms, now) {
 		}
 		return ++e.n <= max;
 	};
+	use.clear = (key) => seen.delete(key);
+	return use;
 }
