@@ -1,6 +1,7 @@
 // 存储接口的服务器版，方法和 browser-store.mjs 一一对应。
 // 页面照旧改 ctx.state 再 save；这里把改动翻成一个服务器动作，做完取回最新的。
 import { captureDrafts, restoreDrafts } from '../drafts.mjs';
+import { readTab, writeTab } from '../tab-draft.mjs';
 import { CONFIG } from '../config.mjs';
 import { stamp } from '../sheet-fill.mjs';
 import { $, notify } from '../ui.mjs';
@@ -60,7 +61,8 @@ const steps = { 已接单: 'accept', 已拒单: 'reject', 已取消: 'cancel', �
 
 // 一次保存只会改一处。找出改了哪里，翻成一个动作；没有要告诉服务器的就返回空。
 export function translate(before, after) {
-  const person = after.stylists.find(p => !before.stylists.some(old => old.id === p.id));
+  // 上次申请可能已通过审核，列表里已有同名账号，仍要让服务器核实这次重试。
+  const person = after.stylists.find(p => p.invite || !before.stylists.some(old => old.id === p.id));
   if (person) return ['join', person];
   const booking = after.orders.find(o => !before.orders.some(old => old.id === o.id));
   if (booking) {
@@ -170,12 +172,24 @@ export function returnDrafts() {
   if (stash?.need === remote.need) restoreDrafts($('#main'), stash.drafts);
 }
 
+// 和表单草稿一样只留在当前标签页。口令不保存，重试时重新核对。
+async function join(body) {
+  const saved = remote.joining ?? readTab('joining');
+  const key = saved.invite === body.invite && /^[a-f0-9]{64}$/.test(saved.key) ? saved.key : newKey();
+  remote.joining = { invite: body.invite, key };
+  writeTab('joining', remote.joining);
+  const result = await api('join', { ...body, key });
+  remote.joining = null;
+  writeTab('joining', null);
+  account.set(result.id);
+  return result.message;
+}
+
 async function send(action, body) {
   const auth = remote.need === 'customer' ? {} : { role: remote.need, account: account.get() };
   if (action !== 'book') {
     const key = remote.need === 'customer' && keyring.of(body.id);
     await api(action, { ...auth, ...body, ...(key && { key }) });
-    if (action === 'join') account.set(body.id);
     return;
   }
   // 先存钥匙再下单。断网时不知道成没成，下次还用这一把，服务器认得，不会约成两单。
@@ -228,6 +242,12 @@ export function remoteStore(server) {
       if (!change) return;
       remote.saving = true;
       try {
+        if (change[0] === 'join') {
+          server.joinNotice = await join(change[1]);
+          // 进接单台时会用新登录取资料，不把含口令的申请表放到页面数据里。
+          adopt(remote.state);
+          return;
+        }
         await send(...change);
         // 已经办成了。万一这一下没取到最新的，先用本地算出来的，下一轮再对。
         await pull().catch(() => { remote.state = structuredClone(local); });

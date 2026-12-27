@@ -24,12 +24,16 @@ function booking(extra) {
   return { id: 's1', stylistId: 's1', date: soon(30), start: 10, hours: 1, quote: 20000, mall: '正佳广场',
     meet: '一楼服务台', city: '广州', adult: true, phone: '13000000000', brief, key: token(), ...extra };
 }
+function application(invite) {
+  return { invite, key: token(), id: 'tester', name: '小春', pass, styles: '简约', languages: '粤语', bio: '陪你试穿',
+    city: '广州', area: '天河路商圈', adult: true, code: true, available: [10, 20] };
+}
 async function account(run, id) {
   const { cookie } = await run('login', { id, pass });
   return (action, payload) => run(action, { role: id === 'admin' ? 'admin' : 'stylist', account: id, ...payload }, cookie);
 }
-function request(url, action, json, origin = url) {
-  return fetch(url + '/api/' + action, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+function request(url, action, json, origin = url, cookie = '') {
+  return fetch(url + '/api/' + action, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: cookie },
     body: JSON.stringify(json) });
 }
 async function serve(t, run) {
@@ -108,9 +112,10 @@ test('no cross-order access, no private fields for admin or pending orders, deli
 test('one-time onboarding, pending and suspended sessions blocked, hours enforced', async () => {
   const run = setup(), admin = await account(run, 'admin');
   const { invite } = await admin('invite');
-  const b = { invite, id: 'tester', name: '小春', pass, styles: '简约', languages: '粤语', bio: '陪你试穿',
-    city: '广州', area: '天河路商圈', adult: true, code: true, available: [10, 20] };
+  const { key, ...b } = application(invite); // 旧客户端和旧账号没有重试钥匙。
   await run('join', b);
+  await assert.rejects(run('join', b), /邀请已过期或已使用/);
+  await assert.rejects(run('join', { ...b, key }), /邀请已过期或已使用/);
   await assert.rejects(run('join', { ...b, id: 'tester2' }), { status: 403 });
   const applicant = await account(run, b.id);
   const foreign = await run('book', booking());
@@ -123,6 +128,65 @@ test('one-time onboarding, pending and suspended sessions blocked, hours enforce
   await admin('suspend', { id: b.id, reason: '暂不接单' });
   await assert.rejects(applicant('accept', own), { status: 403 });
   assert.equal((await applicant('state')).orders.filter(order => order.id === own.id).length, 1);
+});
+
+test('a lost join reply can only restore the same account with its invitation, key and passcode', async () => {
+  const store = localStore(), run = setup({ store }), admin = await account(run, 'admin');
+  const b = application((await admin('invite')).invite);
+  await run('join', b); // 丢掉第一次的登录。
+  const original = await store.load();
+  const saved = original.people.find(p => p.id === b.id);
+  assert.match(saved.joinReceipt.keyHash, /^[a-f0-9]{64}$/);
+  for (const value of [b.key, b.invite, b.pass]) assert.ok(!JSON.stringify(original).includes(value));
+  for (const change of [{ key: token() }, { key: undefined }, { key: '' }, { pass: 'wrong-passcode' },
+    { pass: undefined }, { id: 'tester2' }, { invite: token() }]) {
+    await assert.rejects(run('join', { ...b, ...change }), { status: 403, message: '邀请已过期或已使用。' });
+  }
+  const retry = await run('join', { ...b, name: '改了昵称', available: [13, 15] });
+  assert.equal(retry.id, b.id);
+  assert.equal(retry.message, '申请已收到，等待审核。');
+  const me = await run('state', { role: 'stylist', account: b.id }, retry.cookie);
+  assert.deepEqual(me.stylists.map(p => [p.id, p.name, p.available, p.status]), [[b.id, b.name, b.available, 'pending']]);
+  assert.equal(await store.load(), original);
+  for (const view of [me, await admin('state')]) assert.doesNotMatch(JSON.stringify(view), /joinReceipt|inviteHash|keyHash/);
+});
+
+test('two concurrent HTTP joins with one key both log in and write one application', async t => {
+  const run = setup(), url = await serve(t, run), admin = await account(run, 'admin');
+  const b = application((await admin('invite')).invite);
+  const responses = await Promise.all([request(url, 'join', b), request(url, 'join', b)]);
+  const replies = [];
+  for (const res of responses) {
+    assert.equal(res.status, 200);
+    replies.push(await res.json());
+    const cookie = res.headers.get('set-cookie').split(';')[0];
+    const state = await run('state', { role: 'stylist', account: b.id }, cookie);
+    assert.equal(state.activeStylist, b.id);
+  }
+  assert.equal(replies.filter(reply => reply.message === '申请已收到，等待审核。').length, 1);
+  assert.equal((await admin('state')).stylists.filter(p => p.id === b.id).length, 1);
+});
+
+test('Firestore reload keeps the join receipt private and preserves approval or suspension on retry', async () => {
+  const db = database(), first = setup({ store: cloudStore(db) }), admin = await account(first, 'admin');
+  const b = application((await admin('invite')).invite);
+  await first('join', b);
+  assert.ok(db.rows.get('apps/dabian/people/' + b.id).joinReceipt);
+  for (const status of ['pending', 'approved', 'suspended']) {
+    if (status !== 'pending') await admin(status === 'approved' ? 'approve' : 'suspend', { id: b.id, reason: '资料待补' });
+    const cold = setup({ store: cloudStore(db) });
+    const { cookie, message } = await cold('join', b);
+    assert.equal(message.includes('等待审核'), status === 'pending');
+    const auth = { role: 'stylist', account: b.id };
+    const me = await cold('state', auth, cookie);
+    assert.deepEqual(me.stylists.map(p => [p.id, p.status]), [[b.id, status]]);
+    if (status === 'approved') {
+      const publicPerson = (await cold('state')).stylists.find(p => p.id === b.id);
+      assert.ok(publicPerson && !('joinReceipt' in publicPerson));
+    } else {
+      await assert.rejects(cold('hours', { ...auth, id: b.id, available: [12, 18] }, cookie), { status: 403 });
+    }
+  }
 });
 
 test('suspending a stylist refunds pending orders and preserves active order work', async () => {
@@ -250,7 +314,7 @@ test('payment off, photo uploads, stale quotes and past Guangzhou slots fail, 2h
   assert.equal((await run('state', { keys: [data.key] })).orders[0].refund, 20000);
 });
 
-test('SIGKILL after HTTP success, same data and key after restart', async () => {
+test('SIGKILL after HTTP success, booking and join retries survive a server restart', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'dabian-test-'));
   let child;
   async function start() {
@@ -273,13 +337,21 @@ test('SIGKILL after HTTP success, same data and key after restart', async () => 
     const loginResponse = await request(firstUrl, 'login', { id: 's1', pass: 'local-style-476' });
     const cookie = loginResponse.headers.get('set-cookie')?.split(';', 1)[0];
     assert.ok(cookie);
+    const owner = await request(firstUrl, 'login', { id: 'admin', pass: 'local-owner-476' });
+    const invited = await request(firstUrl, 'invite', { role: 'admin' }, firstUrl, owner.headers.get('set-cookie').split(';')[0]);
+    const b = application((await invited.json()).invite);
+    assert.equal((await request(firstUrl, 'join', b)).status, 200);
     await stop();
     const second = await start();
+    const retry = await request(second, 'join', b);
+    assert.equal((await retry.json()).message, '申请已收到，等待审核。');
+    const fresh = retry.headers.get('set-cookie').split(';')[0];
+    const me = await request(second, 'state', { role: 'stylist', account: b.id }, second, fresh);
+    assert.equal((await me.json()).activeStylist, b.id);
     const { orders } = await (await request(second, 'state', { keys: [data.key] })).json();
     assert.equal(orders[0].id, id);
     assert.equal((await (await request(second, 'book', data)).json()).id, id);
-    const oldLogin = await fetch(second + '/api/state', { method: 'POST', headers: { Origin: second, 'Content-Type': 'application/json', Cookie: cookie },
-      body: JSON.stringify({ role: 'stylist', account: 's1' }) });
+    const oldLogin = await request(second, 'state', { role: 'stylist', account: 's1' }, second, cookie);
     assert.equal(oldLogin.status, 200);
   } finally { await stop(); await rm(dir, { recursive: true, force: true }); }
 });
@@ -434,6 +506,9 @@ test('each saved change becomes exactly one server action', () => {
   const state = { config: { hourlyCents: 2 }, stylists: [{ id: 's1', status: 'pending', available: [10, 20] }], orders: [order] };
   const next = change => { const copy = structuredClone(state); change(copy); return translate(state, copy); };
   assert.equal(next(() => {}), null);
+  const retry = application(token());
+  retry.id = 's1';
+  assert.deepEqual(next(s => s.stylists.push(retry)), ['join', retry]);
   assert.deepEqual(next(s => { s.orders[0].status = '已接单'; }), ['accept', { id: 'o1', rev: 3 }]);
   assert.deepEqual(next(s => { s.orders[0].reviews.customer = { stars: 4, text: '好' }; }), ['review', { id: 'o1', rev: 3, stars: 4, text: '好' }]);
   assert.deepEqual(next(s => { s.orders[0].demoStart = 9; }), ['arrive', { id: 'o1', rev: 3 }]);
@@ -488,11 +563,12 @@ test('offline changes are never reported as done: join, cancel, accept and price
   try {
     for (const [action, [need, change]] of Object.entries(cases)) {
       Object.assign(remote, { need, problem: '', loaded: need, version: 1, state: structuredClone(before) });
-      const store = remoteStore({}), sent = [];
+      const store = remoteStore({}), sent = [], joinKeys = [];
       let online = false;
       globalThis.fetch = async (url, { body }) => {
         const name = url.split('/').at(-1);
         if (name !== 'state') sent.push(name);
+        if (name === 'join') joinKeys.push(JSON.parse(body).key);
         if (!online) throw new TypeError('offline');
         return { ok: true, json: async () => (name === 'state' ? { same: true } : JSON.parse(body)) };
       };
@@ -509,6 +585,11 @@ test('offline changes are never reported as done: join, cancel, accept and price
       change(page);
       await store.commit(base, structuredClone(page), false, adopt);
       assert.deepEqual(sent, [action, action, action]);
+      if (action === 'join') {
+        assert.match(joinKeys[0], /^[a-f0-9]{64}$/);
+        assert.equal(new Set(joinKeys).size, 1);
+        assert.equal(remote.joining, null);
+      }
     }
   } finally {
     globalThis.fetch = realFetch;
@@ -535,6 +616,25 @@ test('a suspended stylist can still complain, answer and check in, but not accep
   assert.deepEqual([second.complaints[0].by, second.statements[0].by], ['customer', 'stylist']);
   const other = await account(run, 's2');
   await assert.rejects(other('explain', { id: ids[1], text: '不是我的单' }), { status: 403 });
+});
+
+test('after a missed check-in statement only the other party’s complaint allows one further response', async () => {
+  let time = Date.parse('2026-12-28T12:00:00+08:00');
+  const run = setup({ now: () => time }), stylist = await account(run, 's1');
+  const data = booking({ date: '2026-12-28', start: 15 });
+  const { id } = await run('book', data);
+  await stylist('accept', { id });
+  time += 4 * HOUR;
+  const explain = text => run('explain', { id, key: data.key, text });
+  await explain('没有等到人');
+  await assert.rejects(explain('再说明一次'), { status: 409 });
+  time += 60000;
+  await stylist('complain', { id, category: '其他服务问题', reason: '客人没有来' });
+  await assert.rejects(stylist('explain', { id, text: '回应自己的投诉' }), { status: 409 });
+  await explain('我在约好的正门');
+  await assert.rejects(explain('第三次'), { status: 409 });
+  const [order] = (await run('state', { keys: [data.key] })).orders;
+  assert.deepEqual(order.statements.map(s => s.text), ['没有等到人', '我在约好的正门']);
 });
 
 test('check-in only near the appointed time, and an order nobody checks in goes to the admin and is erased 30 days after its end', async () => {

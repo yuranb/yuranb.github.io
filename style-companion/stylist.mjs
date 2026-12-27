@@ -103,7 +103,7 @@ export function application(ctx) {
       await ctx.save();
       writeTab('application', null);
       ctx.go('desk');
-      ctx.notify(ctx.server ? '申请已提交，等管理员审核。' : '申请已保存为待审核，身份资料未核验。');
+      ctx.notify(ctx.server ? ctx.server.joinNotice || '申请已提交，等管理员审核。' : '申请已保存为待审核，身份资料未核验。');
     }, 'bio');
   };
 }

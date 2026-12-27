@@ -8,8 +8,9 @@ import { sessions, hashPasscode, checkPasscode } from './auth.mjs';
 import { Refusal, requireThat as check } from './storage.mjs';
 
 export const token = () => randomBytes(32).toString('hex');
+const validKey = key => typeof key === 'string' && /^[a-f0-9]{64}$/.test(key);
 const digest = key => {
-  check(typeof key === 'string' && /^[a-f0-9]{64}$/.test(key), '链接无效。');
+  check(validKey(key), '链接无效。');
   return createHash('sha256').update(key).digest('hex');
 };
 const valid = (ok, message, field) => check(ok, message, 400, field);
@@ -79,7 +80,7 @@ function view(state, role, me, keys, { payment, demo }, now) {
     : me && o.stylistId === me.id));
   const ids = new Set(selected.map(o => o.stylistId));
   const stylists = state.people.filter(p => admin || (customer ? p.status === 'approved' || ids.has(p.id) : p === me))
-    .map(({ hash, suspensionReason, ...p }) => ({ ...p, suspensionReason: customer ? '' : suspensionReason }));
+    .map(({ hash, joinReceipt, suspensionReason, ...p }) => ({ ...p, suspensionReason: customer ? '' : suspensionReason }));
   const out = { version: state.version, stylists, activeStylist: me?.id, config: state.config, payment, demo,
     // key 是第几把私钥能开这一单。每一单只用自己的那把。
     orders: selected.sort((a, b) => (customer ? 0 : rank(a) - rank(b)) || b.createdAt - a.createdAt)
@@ -181,9 +182,18 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
     const person = people.find(p => p.id === b.id);
     if (action === 'join') {
       const id = digest(b.invite);
-      check(invites.some(i => i.id === id), '邀请已过期或已使用。');
+      const used = '邀请已过期或已使用。';
+      // 回音丢失时只恢复原账号的登录，资料和审核结果都以已保存的为准。
+      if (!invites.some(i => i.id === id)) {
+        check(person?.joinReceipt?.inviteHash === id && validKey(b.key) && person.joinReceipt.keyHash === digest(b.key)
+          && typeof b.pass === 'string' && b.pass.length <= 128 && await checkPasscode(b.pass, person.hash), used);
+        return { cookie: session(person.id, person.hash).open(), id: person.id,
+          message: person.status === 'pending' ? '申请已收到，等待审核。' : '申请已收到。' };
+      }
       const applicant = profile(b);
       valid(!person, '这个账号已有人用，请换一个。', 'id');
+      // 旧客户端首次提交没有钥匙，仍可入驻，但不能凭用过的邀请重试。
+      if (b.key !== undefined) applicant.joinReceipt = { inviteHash: id, keyHash: digest(b.key) };
       const hash = await hashPasscode(b.pass);
       await persist({ people: [...people, { ...applicant, hash }], invites: invites.filter(i => i.id !== id) });
       return { cookie: session(b.id, hash).open(), id: b.id };
