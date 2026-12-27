@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { CONFIG } from '../config.mjs';
 import { book, expireOrders, HOUR, review, complain, adjudicate, transition, slotReleased,
-  apply, moderate, price, recognized } from '../rules.mjs';
+  apply, moderate, price, recognized, retentionEndsAt, suspendStylist } from '../rules.mjs';
 import { validateImagePlan, validateSheet, visibleBrief } from '../brief.mjs';
 import { samplePeople, sampleOrders, keepFresh } from './samples.mjs';
 import { sessions, hashPasscode, checkPasscode } from './auth.mjs';
@@ -18,10 +18,9 @@ const hoursOK = a => Array.isArray(a) && a.length === 2 && a.every(Number.isInte
 const validAccount = id => typeof id === 'string' && /^[a-z][a-z0-9_-]{1,31}$/.test(id) && id !== 'admin';
 const day = 24 * HOUR;
 const active = o => ['已接单', '服务中'].includes(o.status);
-const closed = o => o.endedAt ?? (recognized(o) || slotReleased(o) ? o.adjudication?.at ?? o.closedAt : null);
 const cleanDue = (order, now) => {
-  const end = closed(order);
-  return end != null && now >= end + 30 * day;
+  const due = retentionEndsAt(order);
+  return due != null && now >= due;
 };
 const cleanOrder = order => {
   const brief = { occasion: order.brief?.occasion, services: order.brief?.services };
@@ -134,7 +133,6 @@ function changeOrder(action, b, role, o, now) {
 }
 
 const STALE = '对方刚改过，已经换成最新的，请看一眼再操作。';
-const SUSPENSION_REFUND = '搭配师暂时不能接单，已全额退款，可以换一位。';
 const stale = (message = STALE, field) => new Refusal(message, 409, field, true);
 
 export function service({ store, secret, adminHash, sampleHash, secure, payment = true, now = Date.now }) {
@@ -255,12 +253,12 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
         update.suspensionReason = action === 'approve' ? '' : moderate(b.reason);
         valid(action === 'approve' || update.suspensionReason, '请填写暂停理由。', 'reason');
       }
-      const updatedOrders = action === 'suspend' ? orders.map(order => {
-        if (order.stylistId !== person.id || order.status !== '待接单') return order;
-        return { ...transition(order, 'cancel', 'customer', time), cancelReason: SUSPENSION_REFUND };
-      }) : orders;
-      await persist({ people: people.map(p => p === person ? update : p),
-        ...(action === 'suspend' && { orders: updatedOrders }) });
+      if (action === 'suspend') {
+        const suspended = suspendStylist(person, orders, b.reason, time);
+        await persist({ people: people.map(p => p === person ? suspended.person : p), orders: suspended.orders });
+      } else {
+        await persist({ people: people.map(p => p === person ? update : p) });
+      }
     } else {
       const o = orders.find(item => item.id === b.id);
       check(o && (admin ? action === 'adjudicate' : stylist ? o.stylistId === me.id : digest(b.key) === o.keyHash));

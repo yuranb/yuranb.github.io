@@ -1,4 +1,4 @@
-import { price, parseYuan, recognized, HOUR } from './rules.mjs';
+import { price, parseYuan, recognized, HOUR, suspendStylist } from './rules.mjs';
 import { $, esc, yuan, decimal, checkedText, handleForm, liveModeration, liveValidation, clearErrors } from './ui.mjs';
 import { orderCard, bindOrders } from './orders.mjs';
 
@@ -104,8 +104,9 @@ export function admin(ctx) {
         const reason = checkedText(form, 'reason');
         if (!reason) throw new Error('暂停账号必须填写理由。');
         const person = ctx.state.stylists.find(entry => entry.id === form.dataset.person);
-        person.status = 'suspended';
-        person.suspensionReason = reason;
+        const suspended = suspendStylist(person, ctx.state.orders, reason, ctx.now());
+        ctx.state.stylists = ctx.state.stylists.map(entry => entry === person ? suspended.person : entry);
+        ctx.state.orders = suspended.orders;
         await ctx.save();
         ctx.render();
         ctx.notify('账号已暂停。');

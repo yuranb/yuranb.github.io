@@ -974,3 +974,39 @@ test('order guidance and paid labels follow the stage and the viewing role', () 
     }
   }
 });
+
+test('cleaned order hides customer-only details, complaint and review entry, and formats a missing place cleanly', () => {
+  const state = freshState();
+  const order = { ...filled({ hours: 1 }), status: '已完成', endedAt: 3, completedAt: 4, cleaned: true, mall: undefined,
+    meet: undefined, note: undefined, sheet: undefined, imagePlan: undefined, reviews: {} };
+  const html = orderCard({ state, role: 'customer' }, order);
+  assert.match(html, /已按约定删除/);
+  assert.doesNotMatch(html, /查看预约资料|举报 \/ 投诉|有疑问点下方投诉|评价会公开显示/);
+  assert.doesNotMatch(html, /10:00–11:00 ·\s*<\/small>/);
+});
+
+test('complaint in progress shows the post-adjudication retention wording', () => {
+  const state = freshState();
+  const order = { ...filled({ hours: 1 }), status: '投诉处理中', endedAt: 3, complaints: [{ category: '其他服务问题', reason: '待处理', by: 'customer', at: 4 }] };
+  const html = orderCard({ state, role: 'customer' }, order);
+  assert.match(html, /投诉处理完后再保留 30 天/);
+});
+
+test('stylist review form does not claim public display', () => {
+  const state = freshState();
+  const html = orderCard({ state, role: 'stylist' }, { ...filled({ hours: 1 }), status: '已完成', endedAt: 3, completedAt: 4 });
+  assert.doesNotMatch(html, /评价会公开显示/);
+});
+
+test('pending or suspended stylists cannot accept new orders, while suspended hands can continue', () => {
+  const state = freshState();
+  state.stylists[0].status = 'pending';
+  const pending = orderCard({ state, role: 'stylist' }, { ...booking({ hours: 1 }), status: '待接单' });
+  assert.match(pending, /disabled data-action="accept"/);
+  state.stylists[0].status = 'suspended';
+  const accepted = orderCard({ state, role: 'stylist' }, { ...filled({ hours: 1 }), status: '已接单' });
+  assert.match(accepted, /data-action="checkin"/);
+  assert.doesNotMatch(accepted, /data-action="checkin" disabled/);
+  const serving = orderCard({ state, role: 'stylist' }, { ...filled({ hours: 1 }), status: '服务中' });
+  assert.doesNotMatch(serving, /<fieldset disabled/);
+});

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   book, price, conflicts, transition, review, moderate, apply, slotAvailable,
   parseYuan, allocation, complain, adjudicate, expireOrders, recognized, HOUR,
+  suspendStylist, retentionEndsAt, REPORT_REASONS,
 } from './rules.mjs';
 import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { freshState, loadState, validState } from './store.mjs';
@@ -91,6 +92,32 @@ test('reject and cancellation before check-in refund all and release slot', () =
     conserved(order);
     assert.doesNotThrow(() => make({}, [order]));
   }
+});
+
+test('suspension cancels pending orders through the normal closed revision path', () => {
+  const pending = make();
+  const result = suspendStylist({ ...seedStylists[0] }, [pending, accepted()], '暂时不能接单', 10);
+  const cancelled = result.orders.find(order => order.id === pending.id);
+  assert.equal(result.person.status, 'suspended');
+  assert.equal(result.person.suspensionReason, '暂时不能接单');
+  assert.equal(cancelled.status, '已取消');
+  assert.equal(cancelled.closedAt, 10);
+  assert.equal(cancelled.rev, 1);
+  assert.equal(result.orders.find(order => order.status === '已接单').status, '已接单');
+  assert.equal(retentionEndsAt(cancelled), 10 + 30 * 24 * HOUR);
+});
+
+test('cleaned orders reject complaints and reviews', () => {
+  const cleaned = { ...completed(), cleaned: true };
+  assert.throws(() => complain(cleaned, 'customer', REPORT_REASONS[0], '晚到了', 5), /清理/);
+  assert.throws(() => review(cleaned, 'customer', '很好', 5), /清理/);
+});
+
+test('complaint retention starts after adjudication, while pending complaints have no due date', () => {
+  const pending = disputed();
+  assert.equal(retentionEndsAt(pending), null);
+  const resolved = adjudicate(pending, 'none', 0, '已核实', 'admin', 40);
+  assert.equal(retentionEndsAt(resolved), 40 + 30 * 24 * HOUR);
 });
 
 test('customer cannot cancel at or after stylist check-in, even if state forged back', () => {

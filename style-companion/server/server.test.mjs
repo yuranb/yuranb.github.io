@@ -148,6 +148,75 @@ test('suspending a stylist refunds pending orders and preserves active order wor
   assert.equal((await stylist('state')).orders.find(order => order.id === activeId).status, '待确认');
 });
 
+test('suspension cancellation gets closedAt and is cleaned after 30 days', async () => {
+  let time = Date.parse('2026-12-27T03:00:00Z');
+  const store = localStore(), run = setup({ now: () => time, store });
+  const admin = await account(run, 'admin');
+  const bookingData = booking({ key: token(), date: '2099-03-01', start: 10 });
+  const { id } = await run('book', bookingData);
+  await admin('suspend', { id: 's1', reason: '暂时不能接单' });
+  const before = (await store.load()).orders.find(order => order.id === id);
+  assert.equal(before.status, '已取消');
+  assert.equal(before.closedAt, time);
+  assert.equal(before.rev, 1);
+  time += 30 * 24 * HOUR;
+  await run('tick');
+  const after = (await store.load()).orders.find(order => order.id === id);
+  assert.equal(after.cleaned, true);
+  assert.deepEqual(Object.keys(after.brief), ['occasion', 'services']);
+  assert.equal(after.phone, undefined);
+  const customer = (await run('state', { keys: [bookingData.key] })).orders[0];
+  assert.equal(customer.phone, undefined);
+  assert.deepEqual(Object.keys(customer.brief), ['occasion', 'services']);
+});
+
+test('cleaned orders reject complaints and no longer offer complaint or review entry', async () => {
+  let time = Date.parse('2026-12-27T03:00:00Z');
+  const run = setup({ now: () => time }), stylist = await account(run, 's1'), admin = await account(run, 'admin');
+  const data = booking({ key: token(), date: '2099-04-01', start: 10 });
+  const { id } = await run('book', data);
+  await stylist('accept', { id });
+  await stylist('checkin', { id });
+  const sheet = exampleSheet(brief);
+  await stylist('end', { id, sheet });
+  await run('confirm', { id, key: data.key });
+  await run('review', { id, key: data.key, stars: 5, text: '很好' });
+  await run('complain', { id, key: data.key, category: '其他服务问题', reason: '仍需核实' });
+  await admin('adjudicate', { id, kind: 'none', reason: '已核实', refund: 0 });
+  time += 30 * 24 * HOUR;
+  await run('tick');
+  await assert.rejects(run('complain', { id, key: data.key, category: '其他服务问题', reason: '又来一次' }), /清理/);
+  const html = JSON.stringify(await run('state', { keys: [data.key] }));
+  assert.doesNotMatch(html, /又来一次/);
+});
+
+test('pending complaints survive 30 days and adjudication starts a new 30 day clock', async () => {
+  let time = Date.parse('2026-12-27T03:00:00Z');
+  const store = localStore(), run = setup({ now: () => time, store });
+  const stylist = await account(run, 's1');
+  let admin = await account(run, 'admin');
+  const data = booking({ key: token(), date: '2099-05-01', start: 10 });
+  const { id } = await run('book', data);
+  await stylist('accept', { id });
+  await stylist('checkin', { id });
+  await run('complain', { id, key: data.key, category: '其他服务问题', reason: '请保留这段说明' });
+  time += 30 * 24 * HOUR;
+  await run('tick');
+  let pending = (await store.load()).orders.find(order => order.id === id);
+  assert.equal(pending.cleaned, undefined);
+  assert.equal(pending.complaints[0].reason, '请保留这段说明');
+  admin = await account(run, 'admin');
+  await admin('adjudicate', { id, kind: 'none', reason: '裁决理由', refund: 0 });
+  const adjudicatedAt = time;
+  time += 30 * 24 * HOUR - 1;
+  await run('tick');
+  pending = (await store.load()).orders.find(order => order.id === id);
+  assert.equal(pending.cleaned, undefined);
+  time = adjudicatedAt + 30 * 24 * HOUR;
+  await run('tick');
+  assert.equal((await store.load()).orders.find(order => order.id === id).cleaned, true);
+});
+
 test('lost acknowledgement then outage then secret rotation, same key still returns one order', async () => {
   const store = localStore(), run = setup({ store }), b = booking();
   await run('tick');

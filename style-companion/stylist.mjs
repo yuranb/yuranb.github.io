@@ -19,7 +19,7 @@ export function desk(ctx) {
     '<p class="eyebrow">搭配师工作室</p><h1>接单台</h1>',
     ctx.server ? ctx.server.deskTop(ctx, person, orders) : '<label>正在体验的搭配师<select id="active-stylist">'
       + ctx.state.stylists.map(entry => option(entry.id, entry.name + ' · ' + ({ approved: '已审核', pending: '待审核', suspended: '已暂停' })[entry.status])).join('')
-      + '</select></label>',
+      + '</select></label>' + (person.status === 'suspended' ? '<p class="warning">账号已暂停：做完手上的单，不再接新单。理由：' + esc(person.suspensionReason) + '</p>' : person.status === 'pending' ? '<p class="warning">账号待审核，暂不能接新单。</p>' : ''),
     '<p>每小时到手 ' + yuan(ctx.state.config.stylistCents) + '（演示，不保证单量），按客户下单时价格结算。</p>',
     verification,
     orders.length ? orders.map(order => orderCard(ctx, order)).join('') : '<p class="empty">暂时没有订单。</p>',

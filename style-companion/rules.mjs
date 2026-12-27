@@ -15,7 +15,8 @@ const TIMEOUT_COPY = {
 };
 // 预约单（不传 role）和订单页写同样的规则，跟着订单状态走。只有客户自己看的句子才用“你”指客户。
 // 早期订单没有形象卡片，hasCard 为假时不提卡片。
-export function orderRule(status, role, hasCard = false) {
+export function orderRule(status, role, hasCard = false, cleaned = false) {
+  if (cleaned) return '已按约定删除。';
   const complaint = role === 'admin' ? '' : role ? '有问题在这里投诉。' : '有问题可以在订单里投诉（演示）。';
   const onOrder = role === 'customer' || role === 'stylist';
   if (status === '待接单') {
@@ -38,6 +39,17 @@ export function orderRule(status, role, hasCard = false) {
 }
 export const RESOLVED = ['投诉已裁决·全额退款', '投诉已裁决·部分退款', '投诉已裁决·不退款'];
 export const REPORT_REASONS = ['未按约提供服务', '不当言行', '要求私下交易', '其他服务问题'];
+export const RETENTION_DAYS = 30;
+export const SUSPENSION_REFUND = '搭配师暂时不能接单，已全额退款，可以换一位。';
+
+// 订单到期时间只有这一处计算，服务器清理和静态版提示共用它。
+export function retentionEndsAt(order) {
+  if (order.status === '投诉处理中') return null;
+  const end = RESOLVED.includes(order.status)
+    ? order.adjudication?.at
+    : order.endedAt ?? (recognized(order) || slotReleased(order) ? order.closedAt : null);
+  return end == null ? null : end + RETENTION_DAYS * 24 * HOUR;
+}
 
 function ensure(ok, message, field) {
   if (!ok) {
@@ -177,6 +189,7 @@ export function transition(order, action, role, now = 0) {
 
 export function complain(order, role, category, reason, now) {
   ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
+  ensure(!order.cleaned, '订单资料已按约定清理，不能再投诉。', 'status');
   ensure(['customer', 'stylist'].includes(role)
     && ['已接单', '服务中', '待确认', '已完成'].includes(order.status), '当前订单或角色不能发起投诉。', 'category');
   ensure(REPORT_REASONS.includes(category), '请选择举报或投诉原因。', 'category');
@@ -202,6 +215,17 @@ export function adjudicate(order, kind, refund, reason, role, now) {
   };
 }
 
+export function suspendStylist(person, orders, reason, now) {
+  const suspensionReason = plainText(reason, 'reason', '请填写暂停理由。');
+  const nextPerson = { ...person, status: 'suspended', suspensionReason };
+  const nextOrders = orders.map(order => {
+    if (order.stylistId !== person.id || order.status !== '待接单') return order;
+    const cancelled = transition(order, 'cancel', 'customer', now);
+    return { ...cancelled, closedAt: now, rev: (order.rev ?? 0) + 1, cancelReason: SUSPENSION_REFUND };
+  });
+  return { person: nextPerson, orders: nextOrders };
+}
+
 export function validatePartialRefund(paid, amount) {
   ensure(Number.isSafeInteger(amount) && amount > 0 && amount < paid, '部分退款须大于 0 且小于实付。', 'amount');
 }
@@ -224,6 +248,7 @@ export function recognized(order) {
 }
 
 export function review(order, role, text, stars) {
+  ensure(!order.cleaned, '订单资料已按约定清理，不能再评价。', 'status');
   ensure(order.status === '已完成', '只有已完成订单可以评价。', 'text');
   ensure(['customer', 'stylist'].includes(role) && !order.reviews[role], '双方各只能评价一次。', 'text');
   ensure(Number.isInteger(stars) && stars >= 1 && stars <= 5, '评分须为 1 至 5。', 'stars');
