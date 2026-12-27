@@ -19,7 +19,7 @@ const pack = promisify(gzip);
 const root = new URL('../', import.meta.url);
 // 只发网页用得到的文件。服务器自己的代码、测试和说明都不发。
 const browserFiles = ['client.mjs', 'entry.mjs', 'home.mjs', 'pages.mjs', 'server.css'].map(name => 'server/' + name);
-const allowed = name => /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(name)
+export const allowed = name => /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(name)
   && (name.startsWith('server/') ? browserFiles.includes(name) : /^(?:[^/]+$|assets\/|styles\/window3d\/|styles\/config\.mjs$)/.test(name))
   && (name.endsWith('.html') ? PAGES.includes(name) : typeof types[name.split('.').at(-1)] === 'string');
 
@@ -50,6 +50,13 @@ async function body(req) {
   try { parsed = JSON.parse(Buffer.concat(chunks).toString()); } catch {}
   check(parsed && typeof parsed === 'object' && !Array.isArray(parsed), '请求格式错误。', 400);
   return parsed;
+}
+
+// 数据库没有回音时别让访客干等。动作可能其实成了，客人重试用的还是同一把钥匙，不会重复下单。
+async function within(ms, promise) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); });
+  try { return await Promise.race([promise, late]); } finally { clearTimeout(timer); }
 }
 
 // origin 留空就认当前网址自己：Cloud Run 按网址转发，Host 就是本站。绑了别的网址也不用重新部署。
@@ -86,7 +93,7 @@ export function web(run, { origin, proxy = false, now = Date.now } = {}) {
         let content = data;
         if (data.includes('{{state}}')) {
           // 首页带着最新的搭配师和价格一起到，不会先闪一下旧的。
-          const { version, config, stylists, payment } = await run('state', {}).catch(() => ({}));
+          const { version, config, stylists, payment } = await within(5000, run('state', {})).catch(() => ({}));
           content = data.toString().replace('{{state}}', () => embed(version ? { version, config, stylists, payment } : null));
           delete headers.ETag;
           headers['Cache-Control'] = 'no-store';
@@ -115,7 +122,7 @@ export function web(run, { origin, proxy = false, now = Date.now } = {}) {
       }
       if (action === 'book') guard(orders(ip));
       if (!['state', 'login', 'logout'].includes(action)) guard(writes(ip) && all('all'));
-      const { cookie, ...result } = await run(action, input, req.headers.cookie);
+      const { cookie, ...result } = await within(15000, run(action, input, req.headers.cookie));
       json(200, result, cookie ? { 'Set-Cookie': cookie } : {});
     } catch (error) {
       if (error instanceof Refusal) json(error.status, { message: error.message, field: error.field, changed: error.changed });

@@ -9,6 +9,6 @@
 .blank-front { display: grid; place-content: center; gap: 8px; text-align: center; aspect-ratio: 640 / 716; background: #2a2d30; }
 .blank-front b { font-size: 32px; }
 /* 换页后由程序把焦点放到标题上，读屏要用，眼睛看不必画框。 */
-h1[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible { outline: none; }
+h1[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }
 footer.wrap { flex-wrap: wrap; }
 footer.wrap a { white-space: nowrap; }
