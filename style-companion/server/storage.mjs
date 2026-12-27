@@ -73,7 +73,7 @@ export function cloudStore(db, usage = meter()) {
     async save(previous, next) {
       const changes = [];
       for (const group of groups) {
-        const old = new Map(previous?.[group].map(row => [row.id, row]));
+        const old = new Map((previous?.[group] ?? []).map(row => [row.id, row]));
         for (const row of next[group]) {
           if (row !== old.get(row.id)) changes.push([root.collection(group).doc(row.id), row]);
           old.delete(row.id);
