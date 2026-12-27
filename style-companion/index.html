@@ -12,9 +12,10 @@
       location.replace('./styles/window3d/');
     }
   </script>
-  <link rel="stylesheet" href="./app.css">
-  <link rel="stylesheet" href="./theme.css?v=5">
-  <link rel="stylesheet" href="./card.css?v=5">
+  <link rel="stylesheet" href="./ui-tokens.css?v=6">
+  <link rel="stylesheet" href="./app.css?v=6">
+  <link rel="stylesheet" href="./theme.css?v=6">
+  <link rel="stylesheet" href="./card.css?v=6">
   <script id="skin-start">
     // 先隐藏正文等皮肤，最多等 3 秒。让浏览器能在样式仍未到达时绘制页面。
     var bootSkin = typeof URLSearchParams === 'function' && new URLSearchParams(location.search).get('style');
@@ -24,7 +25,7 @@
       root.hidden = true;
       var skinSheet = document.createElement('link');
       skinSheet.rel = 'stylesheet';
-      skinSheet.href = 'styles/' + bootSkin + '/skin.css?v=5';
+      skinSheet.href = 'styles/' + bootSkin + '/skin.css?v=6';
       skinSheet.onload = skinSheet.onerror = function () {
         clearTimeout(skinTimer);
         root.hidden = false;
@@ -36,6 +37,7 @@
     }
   </script>
   <style>html[data-skin] body[data-view="home"] { visibility: hidden; }</style>
+  <link rel="stylesheet" href="./ui-interface.css?v=6">
 </head>
 <body data-view="home">
   <a class="skip" href="#main">跳到主要内容</a>
@@ -166,8 +168,8 @@
       bootApp.type = 'module';
       // 网页文件会缓存 10 分钟。改了 app.mjs 就换这个版本号，免得新页面配上旧脚本。
       bootApp.silkEntry = typeof bootSkin !== 'string';
-      if (bootApp.silkEntry) bootApp.src = './silk-entry.mjs?v=5';
-      else bootApp.src = './app.mjs?v=5';
+      if (bootApp.silkEntry) bootApp.src = './silk-entry.mjs?v=6';
+      else bootApp.src = './app.mjs?v=6';
       bootApp.onload = bootReady;
       bootApp.onerror = bootLost;
       document.body.appendChild(bootApp);

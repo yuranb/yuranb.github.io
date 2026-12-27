@@ -1,6 +1,6 @@
 // 本页的答案和预约页之间怎么对换。字段校验在共用的 handoff.mjs 里，这里只管改名。
 import { OCCASIONS } from '../../service-content.mjs';
-import { clearHandoff, readHandoff, rememberEdit, saveHandoff } from '../../handoff.mjs?v=5';
+import { clearHandoff, readHandoff, rememberEdit, saveHandoff } from '../../handoff.mjs?v=6';
 
 // 预约表单没有“冷还是热”这一格，写进补充说明，搭配师也看得到。
 // “热天旅行。”这句 brief.mjs 认得，订单里的示例会换成夏装，别改字。

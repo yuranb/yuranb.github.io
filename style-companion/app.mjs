@@ -5,9 +5,9 @@ import { freshState, loadStateInfo, serializeState, STORAGE_KEY } from './store.
 import { mergeStates, writeSingleTab } from './sync.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
-import { getSkin } from './skins.mjs?v=5';
-import { detail, clearBookingDraft, bookingChanged } from './detail.mjs?v=5';
-import { clearHandoff, readHandoff } from './handoff.mjs?v=5';
+import { getSkin } from './skins.mjs?v=6';
+import { detail, clearBookingDraft, bookingChanged } from './detail.mjs?v=6';
+import { clearHandoff, readHandoff } from './handoff.mjs?v=6';
 import { orders } from './orders.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';

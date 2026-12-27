@@ -1,7 +1,7 @@
 // 相对预约入口 index.html。与首屏脚本的白名单及样式路径一起由测试核对。
 function skin(slug, name, anchor, themeColor) {
   const dir = 'styles/' + slug + '/';
-  return { slug, name, anchor, themeColor, home: dir + 'index.html', css: dir + 'skin.css?v=5' };
+  return { slug, name, anchor, themeColor, home: dir + 'index.html', css: dir + 'skin.css?v=6' };
 }
 
 // 橱窗沿用各搭配师在首页的陈列。其他皮肤和新入驻的搭配师仍使用共用图库。

@@ -1,0 +1,41 @@
+/* Shared interface contract. Artwork/canvas export uses its own fixed coordinates. */
+@layer app, theme, card, window-home, magazine-home, minimal-home, window-skin, magazine-skin, minimal-skin, interface;
+:root {
+  --s1: .25rem;
+  --s2: .5rem;
+  --s3: .75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4rem;
+  --s9: 5rem;
+  --type-label: .875rem;
+  --type-body: 1.0625rem;
+  --type-heading: 1.25rem;
+  --type-section: 1.5rem;
+  --type-title: 2rem;
+  --leading-label: 1.25rem;
+  --leading-body: 1.5rem;
+  --leading-prose: 1.75rem;
+  --leading-heading: 1.75rem;
+  --leading-section: 2rem;
+  --leading-title: 2.5rem;
+  --page-edge: var(--s4);
+  --grid-gap: var(--s4);
+  --grid-columns: 4;
+  --content-max: 75rem;
+  --target: 2.75rem;
+  --button-height: 3rem;
+  --radius-ui: .125rem;
+  --motion: 160ms;
+}
+@media (min-width: 600px) {
+  :root { --page-edge: var(--s5); --grid-gap: var(--s5); --grid-columns: 8; }
+}
+@media (min-width: 840px) {
+  :root { --page-edge: var(--s6); --grid-columns: 12; }
+}
+@media (min-width: 1200px) {
+  :root { --page-edge: var(--s6); }
+}
