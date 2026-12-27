@@ -3502,7 +3502,7 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
     min-height: 470px;
   }
   .hero-window-inner {
-    grid-template-columns: minmax(0, 1fr) 42vw;
+    grid-template-columns: minmax(min(70%, 12rem), 1fr) minmax(0, 42vw);
     column-gap: var(--s2);
     padding: var(--s2) var(--s2) var(--s2);
   }
@@ -3512,14 +3512,15 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
   .hero-copy {
     grid-area: 3 / 1 / 4 / 3;
   }
-  /* 左栏宽 58vw − 44px，字号跟着走，“找人陪你挑。”正好占一行 */
+  /* 标题优先留出六个字的宽度，放大后允许换行。 */
   .hero-title {
     grid-area: 2 / 1;
     align-self: center;
     margin: 0 0 var(--s2);
     font-size: var(--type-title); line-height:var(--leading-title);
     line-height: var(--leading-title);
-    white-space: nowrap;
+    white-space: normal;
+    text-wrap: balance;
   }
   /* 照片在标题右边，手机只有这一张 */
   .hero-looks {
@@ -3927,7 +3928,7 @@ input[type="checkbox"]:not(.choice-chip input):not(.slot-option input) {
   .hero-window-inner {grid-template-columns:revert-layer;column-gap:revert-layer;padding:revert-layer;}
   .hero-eyebrow {grid-area:revert-layer;}
   .hero-copy {grid-area:revert-layer;}
-  /* 左栏宽 58vw − 44px，字号跟着走，“找人陪你挑。”正好占一行 */
+  /* 标题优先留出六个字的宽度，放大后允许换行。 */
   .hero-title {grid-area:revert-layer;align-self:revert-layer;margin:revert-layer;font-size:revert-layer;line-height:revert-layer;white-space:revert-layer;}
   /* 照片在标题右边，手机只有这一张 */
   .hero-looks {grid-area:revert-layer;align-self:revert-layer;aspect-ratio:revert-layer;margin-bottom:revert-layer;}
