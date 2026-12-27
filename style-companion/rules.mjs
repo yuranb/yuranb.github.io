@@ -139,6 +139,13 @@ export function slotReleased(order) {
     || (RESOLVED.includes(order.status) && order.checkedInAt === null);
 }
 
+// 只开放最近 60 天。下单入口和日期框都用这一条；已经约好的单不受影响。
+export const OPEN_DAYS = 60;
+export const TOO_FAR = '只能约最近 ' + OPEN_DAYS + ' 天，请选近一点的日期。';
+export function lastBookableDate(now) {
+  return shanghaiDate(now + OPEN_DAYS * 24 * HOUR);
+}
+
 // 这位搭配师一天里最多能连着约几个小时。
 export function longestHours({ available: [from, to] }) {
   return Math.min(21, to) - Math.max(10, from);

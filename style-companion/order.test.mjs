@@ -314,7 +314,7 @@ test('a skin imports only empty fields, ignores silk filters and clears only unt
   const next = mountDetail('s2', page);
   assert.match(next.nodes['#main'].innerHTML, /已带入你刚才填的，可以改/);
   // 日期先选好最早能约的一天，开始时间仍由客人自己选。
-  const [, min, value] = next.nodes['#main'].innerHTML.match(/name="date" min="([^"]+)" value="([^"]*)"/);
+  const [, min, value] = next.nodes['#main'].innerHTML.match(/name="date" min="([^"]+)" max="1970-03-02" value="([^"]*)"/);
   assert.equal(value, min);
   assert.deepEqual([next.chosen(), next.elements.mall.value], [undefined, '']);
   const values = () => ['occasion', 'gender', 'height', 'note'].map(key => next.elements[key].value);

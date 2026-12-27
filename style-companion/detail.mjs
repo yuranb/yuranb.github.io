@@ -4,7 +4,7 @@ import { CONFIG } from './config.mjs';
 import { isBlank } from './moderation.mjs';
 import { MEETING_POINTS, MEETING_NOTE, meetingPlace } from './meeting.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
-import { book, newId, price, slotAvailable, firstBookableDate, longestHours, REFUND_COPY } from './rules.mjs';
+import { book, newId, price, slotAvailable, firstBookableDate, lastBookableDate, longestHours, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, notify, handleForm, liveModeration } from './ui.mjs';
 import { getStylistGallery, coverMarkup } from './looks.mjs';
 import { STYLIST_COPY } from './stylist-copy.mjs';
@@ -173,7 +173,7 @@ export function detail(ctx, id) {
     ].join('')).join(''),
     '<label class="plan-card" id="plan-custom" hidden><input type="radio" name="plan" value="custom"><strong>自选服务</strong><span id="plan-custom-text"></span></label>',
     '</fieldset><p class="full">' + esc(ctx.skin?.planNote ?? PLAN_NOTE) + '</p>',
-    '<label>日期<input type="date" name="date" min="' + date + '" value="' + date + '" required></label>',
+    '<label>日期<input type="date" name="date" min="' + date + '" max="' + lastBookableDate(ctx.now()) + '" value="' + date + '" required></label>',
     '<label>时长<select name="hours">' + [1, 2, 3, 4, 5, 6, 7, 8].map(hours => option(hours, hours + ' 小时')).join('') + '</select></label>',
     '<fieldset class="full slot-options" id="slots"><legend class="slot-label">选开始时间（划掉的时间约不了）</legend>',
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),

@@ -19,8 +19,9 @@ const pass = 'sample-passcode', hash = await hashPasscode(pass);
 const setup = (opts = {}) => service({ adminHash: hash, sampleHash: hash, secret: token(), store: localStore(), ...opts });
 const brief = { occasion: 'travel', services: ['outfit'], gender: '女', age: '', height: 165, weight: 51,
   size: 'M', styles: [], goals: [], avoid: '', budget: '', note: '' };
+const soon = days => new Date(Date.now() + 8 * HOUR + days * 24 * HOUR).toISOString().slice(0, 10);
 function booking(extra) {
-  return { id: 's1', stylistId: 's1', date: '2099-01-01', start: 10, hours: 1, quote: 20000, mall: '正佳广场',
+  return { id: 's1', stylistId: 's1', date: soon(30), start: 10, hours: 1, quote: 20000, mall: '正佳广场',
     meet: '一楼服务台', city: '广州', adult: true, phone: '13000000000', brief, key: token(), ...extra };
 }
 async function account(run, id) {
@@ -126,8 +127,8 @@ test('one-time onboarding, pending and suspended sessions blocked, hours enforce
 
 test('suspending a stylist refunds pending orders and preserves active order work', async () => {
   const run = setup(), stylist = await account(run, 's1'), admin = await account(run, 'admin');
-  const pending = booking({ key: token(), date: '2099-02-01', start: 10 });
-  const active = booking({ key: token(), date: '2099-02-02', start: 10 });
+  const pending = booking({ key: token(), date: soon(31), start: 10 });
+  const active = booking({ key: token(), date: soon(32), start: 10 });
   const { id: pendingId } = await run('book', pending);
   const { id: activeId } = await run('book', active);
   await stylist('accept', { id: activeId });
@@ -154,7 +155,7 @@ test('suspension cancellation gets closedAt and is cleaned after 30 days', async
   let time = Date.parse('2026-12-27T03:00:00Z');
   const store = localStore(), run = setup({ now: () => time, store });
   const admin = await account(run, 'admin');
-  const bookingData = booking({ key: token(), date: '2099-03-01', start: 10 });
+  const bookingData = booking({ key: token(), date: soon(34), start: 10 });
   const { id } = await run('book', bookingData);
   await admin('suspend', { id: 's1', reason: '暂时不能接单' });
   const before = (await store.load()).orders.find(order => order.id === id);
@@ -175,7 +176,7 @@ test('suspension cancellation gets closedAt and is cleaned after 30 days', async
 test('cleaned orders reject complaints and no longer offer complaint or review entry', async () => {
   let time = Date.parse('2026-12-27T03:00:00Z');
   const run = setup({ now: () => time }), stylist = await account(run, 's1'), admin = await account(run, 'admin');
-  const data = booking({ key: token(), date: '2099-04-01', start: 10 });
+  const data = booking({ key: token(), date: soon(35), start: 10 });
   const { id } = await run('book', data);
   await stylist('accept', { id });
   await stylist('arrive', { id });
@@ -198,7 +199,7 @@ test('pending complaints survive 30 days and adjudication starts a new 30 day cl
   const store = localStore(), run = setup({ now: () => time, store });
   const stylist = await account(run, 's1');
   let admin = await account(run, 'admin');
-  const data = booking({ key: token(), date: '2099-05-01', start: 10 });
+  const data = booking({ key: token(), date: soon(36), start: 10 });
   const { id } = await run('book', data);
   await stylist('accept', { id });
   await stylist('arrive', { id });
@@ -338,7 +339,7 @@ test('single client refreshes and writes are capped before shared database limit
   assert.deepEqual(store.count, start);
   let created = 0, limited = 0;
   for (let i = 0; i < 250; i++) {
-    const response = await request(url, 'book', booking({ date: new Date(Date.UTC(2099, 0, i + 1)).toISOString().slice(0, 10) }));
+    const response = await request(url, 'book', booking({ date: soon(i + 1) }));
     await response.text();
     if (response.ok) created++;
     if (response.status === 429) limited++;
@@ -518,7 +519,7 @@ test('offline changes are never reported as done: join, cancel, accept and price
 test('a suspended stylist can still complain, answer and check in, but not accept', async () => {
   const run = setup(), stylist = await account(run, 's1'), admin = await account(run, 'admin');
   const ids = [];
-  const orders = [10, 12, 14].map(start => booking({ date: '2099-02-03', start }));
+  const orders = [10, 12, 14].map(start => booking({ date: soon(33), start }));
   for (const order of orders) ids.push((await run('book', order)).id);
   for (const id of ids.slice(0, 2)) await stylist('accept', { id });
   await admin('suspend', { id: 's1', reason: '资料要补' });
@@ -597,4 +598,11 @@ test('orders nobody accepts are refunded at the start time, and the demo jump to
   await staff('accept', placed);
   assert.equal((await staff('state')).demo, false);
   await assert.rejects(staff('arrive', placed), { status: 403 });
+});
+
+test('只开放最近 60 天，网页和接口同一条', async () => {
+  const run = setup();
+  await assert.rejects(run('book', booking({ date: soon(61) })), { message: '只能约最近 60 天，请选近一点的日期。', field: 'date' });
+  await assert.rejects(run('book', booking({ date: '2099-01-01' })), /最近 60 天/);
+  assert.ok((await run('book', booking({ date: soon(60) }))).id);
 });

@@ -47,11 +47,11 @@ try {
   ok(!base.startsWith('https') || /^__Host-.*HttpOnly.*Secure/.test(admin.raw), '登录凭证只走加密连接，网页脚本读不到');
   const s1 = await login('s1'), s2 = await login('s2');
 
-  // 找两个没人约的时段，放在两三个月后，不占近期的。
+  // 找两个没人约的时段，放在快到 60 天上限的地方，不占近期的。
   const { data: open } = await call('state', {});
   const person = open.stylists.find(p => p.id === 's1');
   const slots = [];
-  for (let i = 60 + Math.floor(Math.random() * 30); slots.length < 2; i++) {
+  for (let i = 58 - Math.floor(Math.random() * 10); slots.length < 2 && i > 0; i--) {
     const date = new Date(Date.now() + i * 864e5).toISOString().slice(0, 10), start = person.available[0];
     if (!open.busy.some(b => b.stylistId === 's1' && b.date === date)) slots.push({ date, start });
   }

@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { CONFIG } from '../config.mjs';
-import { acceptDeadline, arrive, book, expireOrders, explain, HOUR, NO_CHECKIN, review, complain, adjudicate, transition, slotReleased,
+import { acceptDeadline, arrive, book, lastBookableDate, TOO_FAR, expireOrders, explain, HOUR, NO_CHECKIN, review, complain, adjudicate, transition, slotReleased,
   apply, moderate, price, recognized, retentionEndsAt, suspendStylist } from '../rules.mjs';
 import { validateImagePlan, validateSheet, visibleBrief } from '../brief.mjs';
 import { samplePeople, sampleOrders, keepFresh } from './samples.mjs';
@@ -202,6 +202,7 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
       valid(person && b.id === b.stylistId && typeof b.date === 'string' && typeof b.meet === 'string', '请重新选择搭配师和汇合点。');
       valid(typeof b.phone === 'string' && /^1[3-9]\d{9}$/.test(b.phone), '请填写 11 位手机号。', 'phone');
       valid(!('photo' in b || 'photos' in b || 'imagePlan' in b), '不接收照片。');
+      valid(b.date <= lastBookableDate(time), TOO_FAR, 'date');
       let order;
       try { order = book(b, person, orders, config, null, time); }
       catch (e) { throw ['start', 'stylistId'].includes(e.field) ? stale(e.message, e.field) : e; }
