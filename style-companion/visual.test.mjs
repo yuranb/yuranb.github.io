@@ -157,7 +157,7 @@ test('invitation card reflects every order status, actual refund, and never leak
     assert.equal(info.title, tc.expectTitle, tc.name);
     assert.equal(info.showRefund, tc.expectRefund, tc.name);
 
-    const html = renderInvitationCard(tc.order, samplePerson, CONFIG.malls);
+    const html = renderInvitationCard(tc.order, samplePerson, CONFIG.malls, undefined, 0);
     assert.ok(html.includes(tc.order.status), `${tc.name}: should display exact status`);
     assert.ok(html.includes(tc.expectTitle), `${tc.name}: should display status title`);
     assert.ok(!html.includes('待搭配师接单'), `${tc.name}: should not hardcode 待搭配师接单`);

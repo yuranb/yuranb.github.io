@@ -44,7 +44,7 @@ export function writeLook(form, key, look) {
 
 // 记录跟着草稿存在订单最外层的 filled，暂存时才写。旧页面不认识它但会原样留着，
 // 所以连同当时的草稿一起记：草稿被别处改过就对不上，全部当手写。
-const stamp = ({ sheet, imagePlan }) => JSON.stringify([sheet ?? null, imagePlan ?? null]);
+export const stamp = ({ sheet, imagePlan }) => JSON.stringify([sheet ?? null, imagePlan ?? null]);
 
 export function savedMarks(order) {
   const { filled } = order;

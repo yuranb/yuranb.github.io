@@ -4,25 +4,52 @@ import { CONFIG } from './config.mjs';
 import { isBlank } from './moderation.mjs';
 import { MEETING_POINTS, MEETING_NOTE, meetingPlace } from './meeting.mjs';
 import { bindBookingValidation } from './booking-validation.mjs';
-import { book, newId, price, slotAvailable, firstBookableDate, REFUND_COPY } from './rules.mjs';
+import { book, newId, price, slotAvailable, firstBookableDate, lastBookableDate, longestHours, REFUND_COPY } from './rules.mjs';
 import { $, esc, yuan, option, options, times, verification, boundary, mallDisclaimer, dateString, badges, notify, handleForm, liveModeration } from './ui.mjs';
 import { getStylistGallery, coverMarkup } from './looks.mjs';
 import { STYLIST_COPY } from './stylist-copy.mjs';
 import { planChoice } from './plan-choice.mjs';
+import { readTab, writeTab } from './tab-draft.mjs';
 import { readHandoff, rememberEdit, clearHandoff, importedFields, clearImported } from './handoff.mjs?v=6';
 import { isRestoring } from './drafts.mjs';
 
 const PAY = '模拟支付并预约';
+const ACCEPT_COPY = '搭配师 2 小时内接单，没人接就全额退款。';
 
 // 换一位搭配师时优先保留本页草稿。风格版另由 handoff 保存可跨页的资料。
 // 方案、时长和服务不在这里，和首页共用 plan-choice.mjs 那一份。
 // 场合和时间还可能来自首页，各自记住填的时候首页选的是什么；首页换了哪一项，只有那一项改用新的。
 const SOURCES = { occasion: 'scene', start: 'time' };
-const CARRIED = ['date', 'mall', 'meet', 'occasion', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note'];
-let carried = null;
+const CARRIED = ['date', 'mall', 'meet', 'occasion', 'gender', 'age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'budget', 'note', 'phone', 'adult'];
+// 刷新后还要在的几项。只存在这个标签页里，约好或重置就删；其余资料由 handoff 保存。
+const TAB_KEY = 'booking';
+const TAB_KEPT = ['date', 'start', 'mall', 'meet', 'size', 'avoid', 'phone', 'adult'];
+let carried;
+// 填单中途改了价，要说一声。记的是这一页第一次给客人看的单价。
+let quoted = null;
+
+function loadCarried(now) {
+  if (carried !== undefined) return;
+  const saved = readTab(TAB_KEY);
+  carried = null;
+  for (const name of TAB_KEPT) {
+    const value = saved[name];
+    if (name === 'adult' ? !Array.isArray(value) : typeof value !== 'string') continue;
+    if (name === 'date' && value < dateString(now)) continue;
+    carried = { ...carried, [name]: value };
+  }
+  if (carried?.start && typeof saved.time === 'string') carried.from = { time: saved.time };
+}
+
+function keepCarried() {
+  const kept = Object.fromEntries(TAB_KEPT.filter(name => carried?.[name] !== undefined).map(name => [name, carried[name]]));
+  writeTab(TAB_KEY, { ...kept, time: carried?.from?.time });
+}
 
 export function clearBookingDraft() {
   carried = null;
+  quoted = null;
+  writeTab(TAB_KEY, null);
 }
 
 // 从往返缓存回来时，内存里的方案和草稿还停在离开前。只让变过的资料重新带入。
@@ -75,8 +102,14 @@ export function detail(ctx, id) {
     $('#main').innerHTML = '<p class="empty">这位搭配师现在约不了。<a href="#home">看看其他人</a></p>';
     return;
   }
-  const date = firstBookableDate(person, ctx.state.orders, ctx.now());
-  const reviews = ctx.state.orders.filter(order => order.stylistId === id && order.reviews.customer);
+  // 服务器版看不到别人的订单，只知道哪些时段被占了，评价也是单独给的。
+  const taken = () => ctx.state.busy || ctx.state.orders;
+  loadCarried(ctx.now());
+  const { hourlyCents } = ctx.state.config;
+  quoted ??= hourlyCents;
+  const date = firstBookableDate(person, taken(), ctx.now());
+  const reviews = (ctx.state.reviews || ctx.state.orders.map(order => ({ stylistId: order.stylistId, ...order.reviews.customer })))
+    .filter(entry => entry.stylistId === id && entry.stars);
   const gallery = ctx.skin?.photos?.[person.id] || getStylistGallery(person, index);
   const mainImg = gallery[0];
   const secondaryImgs = gallery.slice(1);
@@ -122,12 +155,12 @@ export function detail(ctx, id) {
     '<p class="detail-flow">' + SERVICE_FLOW + '</p>',
     verification,
     '<p class="warning">' + boundary + '。</p>',
-    reviews.length ? '<div class="detail-reviews"><h3>客户评价（本地演示）</h3>'
-      + reviews.map(order => '<p class="detail-review-row">★ ' + order.reviews.customer.stars + ' · ' + esc(order.reviews.customer.text) + '</p>').join('') + '</div>' : '',
+    reviews.length ? '<div class="detail-reviews"><h3>客户评价' + (ctx.server ? '（虚构示例）' : '（本地演示）') + '</h3>'
+      + reviews.map(entry => '<p class="detail-review-row">★ ' + entry.stars + ' · ' + esc(entry.text) + '</p>').join('') + '</div>' : '',
     '</div>',
     '</section>',
     '<section class="panel booking-panel" aria-label="预约陪逛">',
-    '<p class="section-eyebrow">预约陪逛 · 本地演示</p>',
+    '<p class="section-eyebrow">预约陪逛 · ' + (ctx.server ? '演示' : '本地演示') + '</p>',
     '<h2>约' + esc(person.name) + '陪逛</h2>',
     '<p class="muted booking-hours">每天 ' + person.available[0] + ':00–' + person.available[1] + ':00 可约 · ' + yuan(ctx.state.config.hourlyCents) + ' / 小时</p>',
     '<form id="booking" class="form-grid">',
@@ -140,7 +173,7 @@ export function detail(ctx, id) {
     ].join('')).join(''),
     '<label class="plan-card" id="plan-custom" hidden><input type="radio" name="plan" value="custom"><strong>自选服务</strong><span id="plan-custom-text"></span></label>',
     '</fieldset><p class="full">' + esc(ctx.skin?.planNote ?? PLAN_NOTE) + '</p>',
-    '<label>日期<input type="date" name="date" min="' + date + '" value="' + (ctx.skin ? '' : date) + '" required></label>',
+    '<label>日期<input type="date" name="date" min="' + date + '" max="' + lastBookableDate(ctx.now()) + '" value="' + date + '" required></label>',
     '<label>时长<select name="hours">' + [1, 2, 3, 4, 5, 6, 7, 8].map(hours => option(hours, hours + ' 小时')).join('') + '</select></label>',
     '<fieldset class="full slot-options" id="slots"><legend class="slot-label">选开始时间（划掉的时间约不了）</legend>',
     times.map(t => '<label class="slot-option"><input type="radio" name="start" value="' + t + '" required>' + t + ':00</label>').join(''),
@@ -148,12 +181,14 @@ export function detail(ctx, id) {
     '<label>公共商场 *<select name="mall" required>' + option('', '请选择商场') + options(malls) + '</select>'
       + (lostMall ? '<small class="field-hint" id="mall-lost"></small>' : '') + '</label>',
     '<label>汇合点<select name="meet">' + options(MEETING_POINTS) + '</select><small class="field-hint">' + MEETING_NOTE + '</small></label>',
-    profileMarkup(),
+    profileMarkup(ctx.server?.privacy),
+    ctx.server?.phoneField ?? '',
     '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已满 18 岁，同意只在公共商场见面</label>',
     '<div class="total full" id="total" aria-live="polite" aria-atomic="true"></div>',
     '<p class="full subtle booking-disclaimer">' + REFUND_COPY + '。不含衣服和交通费。<br>' + mallDisclaimer + '</p>',
+    '<p class="full booking-wait">' + ACCEPT_COPY + '</p>',
     '<button type="submit" class="full booking-submit" id="pay">' + PAY + '</button>',
-    '<small class="full muted">' + esc(ctx.skin?.bookingNote ?? '演示版不扣款，订单只留在你的浏览器里。') + '</small></form></section></div>',
+    '<small class="full muted">' + esc(ctx.server?.bookingNote ?? ctx.skin?.bookingNote ?? '演示版不扣款，订单只留在你的浏览器里。') + '</small></form></section></div>',
     '<div id="sticky-booking-bar" class="sticky-booking-bar" aria-label="快捷预约栏">',
     '<div class="sticky-booking-info"><strong id="sticky-total"></strong><small id="sticky-summary"></small></div>',
     '<button type="button" form="booking" id="sticky-pay" class="sticky-booking-btn">选方案和时间</button>',
@@ -185,8 +220,9 @@ export function detail(ctx, id) {
   if (lostMall) mall.value = '';
   showChoice(form, planChoice.get());
   const wanted = Number(hours.value);
-  if (!ctx.skin && !carried?.date && wanted > 1 && person.available[1] - person.available[0] >= wanted) {
-    dateInput.value = firstBookableDate(person, ctx.state.orders, ctx.now(), wanted);
+  const longest = longestHours(person);
+  if (!carried?.date && wanted > 1 && longest >= wanted) {
+    dateInput.value = firstBookableDate(person, taken(), ctx.now(), wanted);
   }
   occasion.onchange = hint;
   hint();
@@ -230,9 +266,11 @@ export function detail(ctx, id) {
     const duration = Number(hours.value);
     const selectedDate = dateInput.value;
     const now = ctx.now();
-    const { selected, reason } = updateSlots(slots, form.dataset, person, ctx.state.orders, selectedDate, duration, now, !ctx.skin);
+    const { selected, reason } = updateSlots(slots, form.dataset, person, taken(), selectedDate, duration, now, !ctx.skin);
     const problem = $('#slot-problem');
-    if (problem.textContent !== reason) problem.textContent = reason;
+    const tooLong = duration > longest ? '这位搭配师每天最多约 ' + longest + ' 小时，请把时长改短' : '';
+    const trouble = tooLong ? tooLong + '。' : reason;
+    if (problem.textContent !== trouble) problem.textContent = trouble;
     if (ctx.skin) $('#slots .slot-label').textContent = selectedDate ? '选开始时间（划掉的时间约不了）' : '先选日期，再选开始时间';
     hasValidSlot = Boolean(selected);
     syncButtons();
@@ -246,11 +284,14 @@ export function detail(ctx, id) {
     rememberChoice(form);
     if (lostMall) $('#mall-lost').textContent = mall.value ? '' : person.name + '不去' + lostMall + '，请重选商场。';
     let schedule = '这天没有连续 ' + duration + ' 小时的空档，换一天看看';
-    if (ctx.skin && !selectedDate) schedule = '请选择日期';
+    if (!selectedDate) schedule = '请选择日期';
+    else if (tooLong) schedule = tooLong;
     else if (reason) schedule = reason;
     else if (selected) schedule = selectedDate + ' · ' + range;
     else if (ctx.skin && slots.some(slot => !slot.disabled)) schedule = '请选择开始时间';
+    const repriced = quoted === hourlyCents ? '' : '价格刚调整过，原来 ' + yuan(quoted) + ' / 小时';
     const summary = [
+      repriced,
       durationLabel,
       schedule,
       mall.value ? meetingPlace({ mall: mall.value, meet: meet.value }) : '还没选商场',
@@ -360,13 +401,15 @@ export function detail(ctx, id) {
         const order = book({
           date: data.date, mall: data.mall, meet: data.meet, brief, city: CONFIG.city, stylistId: id,
           start: Number(data.start), hours: Number(data.hours), adult: data.adult === 'on',
-        }, person, ctx.state.orders, ctx.state.config, dateString(ctx.now()), ctx.now());
+        }, person, taken(), ctx.state.config, dateString(ctx.now()), ctx.now());
         order.id = newId();
+        if (ctx.server) order.phone = data.phone;
         ctx.state.orders.unshift(order);
         await ctx.save();
         clearBookingDraft();
         clearHandoff(Boolean(ctx.skin));
-        ctx.go('confirmation/' + order.id);
+        if (ctx.server) ctx.server.openBooked(ctx);
+        else ctx.go('confirmation/' + order.id);
       } catch (error) {
         if (error.field === 'start') {
           refresh();
@@ -383,15 +426,16 @@ export function detail(ctx, id) {
 
 // 付款前可能缺的几项，按表单从上往下排。
 const GAPS = {
-  date: '选日期', start: '选开始时间', mall: '选商场', occasion: '选场合', services: '选服务', note: '写补充说明', adult: '确认年满 18 岁',
+  date: '选日期', start: '选开始时间', mall: '选商场', occasion: '选场合', services: '选服务', note: '写补充说明', phone: '填手机号', adult: '确认年满 18 岁',
 };
 
 // 付款前还差哪几项。都齐了返回空数组。
 export function bookingGaps(form, slotReady) {
-  const { date, occasion, note, mall, adult } = form.elements;
+  const { date, occasion, note, mall, adult, phone } = form.elements;
   const done = {
     // 没有日期就谈不上时段，只说缺日期。
-    date: date.value, start: slotReady || !date.value, mall: mall.value, occasion: occasion.value, services: checkedServices(form).length,
+    date: date.value, start: slotReady || !date.value, mall: mall.value,
+    phone: !phone || /^1[3-9]\d{9}$/.test(phone.value), occasion: occasion.value, services: checkedServices(form).length,
     note: !note.required || !isBlank(note.value), adult: adult.checked,
   };
   return Object.keys(GAPS).filter(name => !done[name]);
@@ -500,6 +544,7 @@ function carry(form, name, choices) {
   } else return;
   const source = SOURCES[name];
   if (source) carried.from = { ...carried.from, [source]: choices[source] };
+  if (TAB_KEPT.includes(name)) keepCarried();
 }
 
 function restoreCarried(form, choices) {
@@ -611,7 +656,7 @@ export function bindStickyBar(ctx, form, stickyPay, mainPay, gap) {
 
 const MORE_FIELDS = ['age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'note'];
 
-function profileMarkup() {
+function profileMarkup(privacy = PROFILE_COPY.privacy) {
   const select = (name, label, values, required = false) => '<label class="profile-group">' + label
     + '<select name="' + name + '"' + (required ? ' required' : '') + '><option value="">请选择</option>'
     + values.map(x => option(x.id || x, x.label || x)).join('') + '</select></label>';
@@ -621,7 +666,7 @@ function profileMarkup() {
     + '</fieldset>';
   return [
     '<section class="profile-form full"><h3>' + esc(PROFILE_COPY.title) + '</h3>',
-    '<p>' + esc(PROFILE_COPY.lead) + '</p><p>' + esc(PROFILE_COPY.privacy) + '</p>',
+    '<p>' + esc(PROFILE_COPY.lead) + '</p><p>' + esc(privacy) + '</p>',
     select('occasion', '场合 *', OCCASIONS, true), choices('services', '想做什么 *', SERVICES),
     '<p class="field-hint" id="analysis-note" hidden style="display:none">颜色和版型建议、第二套搭配，要约满 3 小时并选上服装搭配。</p>',
     '<div class="profile-pair">' + select('gender', '性别', GENDERS) + select('budget', '买衣服的预算', GOODS_BUDGETS) + '</div>',

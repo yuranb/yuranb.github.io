@@ -5,7 +5,7 @@ import { MEETING_POINTS, meetingPlan } from './meeting.mjs';
 import { CONFIG } from './config.mjs';
 import { freshState, loadStateInfo, serializeState } from './store.mjs';
 import { mergeStates } from './sync.mjs';
-import { adjudicate, book, complain, expireOrders, orderRule, transition, REFUND_COPY, REPORT_REASONS } from './rules.mjs';
+import { arrive, adjudicate, book, complain, expireOrders, orderRule, transition, REFUND_COPY, REPORT_REASONS } from './rules.mjs';
 import { renderInvitationCard } from './looks.mjs';
 import { orderCard } from './orders.mjs';
 
@@ -59,7 +59,7 @@ test('each side is only told to use buttons it has', () => {
   assert.match(meetingPlan(order, 'stylist')[2].join(), /先接单.*拒单并退款/);
   assert.match(renderInvitationCard(accepted, person, CONFIG.malls), /投诉（演示）/);
   assert.doesNotMatch(renderInvitationCard(order, person, CONFIG.malls), /投诉/);
-  const serving = transition(transition(order, 'accept', 'stylist', 1), 'checkin', 'stylist', 2);
+  const serving = transition(arrive(transition(order, 'accept', 'stylist', 1), 'stylist', 1), 'checkin', 'stylist', 2);
   assert.deepEqual(meetingPlan(serving, 'customer'), []);
   assert.doesNotMatch(orderCard({ role: 'admin', state }, order), /怎么碰头/);
 });
@@ -125,7 +125,7 @@ test('the rule line says “你” only to the customer and mentions a card only
   for (const role of ['stylist', 'admin']) for (const status of ['待接单', '待确认', '已完成']) {
     assert.doesNotMatch(orderRule(status, role, true), /你/, role + status);
   }
-  for (const role of [undefined, 'customer']) assert.match(orderRule('待接单', role), /你也可以取消。两种都全额退款（演示）。/);
+  for (const role of [undefined, 'customer']) assert.match(orderRule('待接单', role), /接单前，你也可以取消。都全额退款（演示）。/);
   for (const role of ['customer', 'stylist']) {
     assert.match(orderRule('待确认', role, true), /卡片/);
     assert.doesNotMatch(orderRule('待确认', role), /卡片/);

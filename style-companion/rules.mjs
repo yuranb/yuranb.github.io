@@ -2,24 +2,43 @@ import { invitationNote, validateBrief, validateDelivery } from './brief.mjs';
 import { CONFIG } from './config.mjs';
 import { MEETING_POINTS } from './meeting.mjs';
 import { isBlank, moderate } from './moderation.mjs';
-import { shanghaiDate, startInstant, nextDate } from './time.mjs';
+import { shanghaiDate, startInstant, nextDate, clockText } from './time.mjs';
 export { moderate };
 
 export const HOUR = 3600000;
-export const REFUND_COPY = '搭配师签到前可取消，全额退款（演示）';
+export const REFUND_COPY = '约定开始前、搭配师签到前可取消，全额退款（演示）';
 const ACCEPT_HOURS = 2;
 const CONFIRM_HOURS = 24;
+const EXPLAIN_HOURS = 24;
+const CHECKIN_EARLY = HOUR / 2;
+export const NO_CHECKIN = '待管理员裁决';
+
 const TIMEOUT_COPY = {
   '待接单': ACCEPT_HOURS + ' 小时内没人接单会自动取消；',
   '待确认': '结束满 ' + CONFIRM_HOURS + ' 小时没确认，自动完成（演示）。',
 };
+// 约定的开始和结束时刻。演示里跳过时间的单，从跳的那一刻算起。
+export const appointmentStart = order => order.demoStart ?? startInstant(order.date, order.start);
+export const appointmentEnd = order => appointmentStart(order) + order.hours * HOUR;
+export const checkinOpens = order => appointmentStart(order) - CHECKIN_EARLY;
+export const explainEnds = order => appointmentEnd(order) + EXPLAIN_HOURS * HOUR;
+// 没人接单时，满 2 小时或到约定开始时间就取消，哪个先到按哪个。
+export const acceptDeadline = order => Math.min(order.createdAt + ACCEPT_HOURS * HOUR, appointmentStart(order));
+
+// 已接单、还没签到的单走到哪一步：early 不能签到，open 可以签到也可以取消，begun 到点了，missed 过了约定时间仍没签到。
+export function appointmentPhase(order, now) {
+  if (order.status !== '已接单') return '';
+  return now < checkinOpens(order) ? 'early' : now < appointmentStart(order) ? 'open' : now < appointmentEnd(order) ? 'begun' : 'missed';
+}
+
 // 预约单（不传 role）和订单页写同样的规则，跟着订单状态走。只有客户自己看的句子才用“你”指客户。
 // 早期订单没有形象卡片，hasCard 为假时不提卡片。
-export function orderRule(status, role, hasCard = false) {
+export function orderRule(status, role, hasCard = false, cleaned = false, phase = '') {
+  if (cleaned) return [NO_CHECKIN, '投诉处理中'].includes(status) ? '还在等管理员裁决（演示）。' : '';
   const complaint = role === 'admin' ? '' : role ? '有问题在这里投诉。' : '有问题可以在订单里投诉（演示）。';
   const onOrder = role === 'customer' || role === 'stylist';
   if (status === '待接单') {
-    return TIMEOUT_COPY[status] + '搭配师签到前，' + (role && role !== 'customer' ? '客户' : '你') + '也可以取消。两种都全额退款（演示）。';
+    return TIMEOUT_COPY[status] + '到约定时间还没人接，也会取消。接单前，' + (role && role !== 'customer' ? '客户' : '你') + '也可以取消。都全额退款（演示）。';
   }
   if (status === '已完成') return onOrder ? '有疑问点下方投诉（演示）。' : '有疑问可在订单里投诉（演示）。';
   if (status === '待确认') {
@@ -31,6 +50,11 @@ export function orderRule(status, role, hasCard = false) {
   if (status === '服务中') {
     return '已经签到，不能取消了。' + complaint;
   }
+  if (phase === 'missed') {
+    return '这单没有签到记录，' + (role === 'admin' ? '双方可以在 ' : '请在 ') + EXPLAIN_HOURS + ' 小时内说明情况。满 ' + EXPLAIN_HOURS + ' 小时转给管理员裁决，不会自动判给任何一方（演示）。';
+  }
+  if (status === NO_CHECKIN) return '这单没有签到记录，' + (role === 'admin' ? '请看双方的说明再裁决（演示）。' : '正在等管理员裁决（演示）。');
+  if (phase === 'begun' && role !== 'stylist') return '已到约定时间，不能直接取消了。' + complaint;
   if (status === '已接单') return role === 'stylist' ? '你已接单，不能取消了。' + complaint : REFUND_COPY + '。';
   if (status === '投诉处理中') return '投诉处理中，等管理员处理，暂时不能取消或确认（演示）。';
   // 剩下的都结束了：已取消、已拒单、已裁决。预约单和订单页上方都有退款金额。
@@ -38,6 +62,22 @@ export function orderRule(status, role, hasCard = false) {
 }
 export const RESOLVED = ['投诉已裁决·全额退款', '投诉已裁决·部分退款', '投诉已裁决·不退款'];
 export const REPORT_REASONS = ['未按约提供服务', '不当言行', '要求私下交易', '其他服务问题'];
+export const RETENTION_DAYS = 30;
+export const SUSPENSION_REFUND = '搭配师暂时不能接单，已全额退款，可以换一位。';
+
+// 订单到期时间只有这一处计算，服务器清理和静态版提示共用它。
+export function retentionEndsAt(order) {
+  const keep = RETENTION_DAYS * 24 * HOUR;
+  // 接了单却没签到的，从约定结束时间算，没裁决也到点删。提前裁决完的，从裁决那天算。
+  if (order.checkedInAt === null && ['已接单', NO_CHECKIN, '投诉处理中', ...RESOLVED].includes(order.status)) {
+    return Math.min(appointmentEnd(order), order.adjudication?.at ?? Infinity) + keep;
+  }
+  if (order.status === '投诉处理中') return null;
+  const end = RESOLVED.includes(order.status)
+    ? order.adjudication?.at
+    : order.endedAt ?? (recognized(order) || slotReleased(order) ? order.closedAt : null);
+  return end == null ? null : end + keep;
+}
 
 function ensure(ok, message, field) {
   if (!ok) {
@@ -96,7 +136,19 @@ export function conflicts(orders, candidate) {
 
 export function slotReleased(order) {
   return ['已拒单', '已取消'].includes(order.status)
-    || (RESOLVED.includes(order.status) && order.checkedInAt === null && order.refund === order.money.paid);
+    || (RESOLVED.includes(order.status) && order.checkedInAt === null);
+}
+
+// 只开放最近 60 天。下单入口和日期框都用这一条；已经约好的单不受影响。
+export const OPEN_DAYS = 60;
+export const TOO_FAR = '只能约最近 ' + OPEN_DAYS + ' 天，请选近一点的日期。';
+export function lastBookableDate(now) {
+  return shanghaiDate(now + OPEN_DAYS * 24 * HOUR);
+}
+
+// 这位搭配师一天里最多能连着约几个小时。
+export function longestHours({ available: [from, to] }) {
+  return Math.min(21, to) - Math.max(10, from);
 }
 
 export function firstBookableDate(stylist, orders, now, hours = 1) {
@@ -156,27 +208,57 @@ const transitions = {
   '待确认': { confirm: ['customer', '已完成'] },
 };
 
+const refundAll = (order, status) => ({ ...order, status, refund: order.money.paid, settlement: allocation(order.money, order.money.paid) });
+
 export function transition(order, action, role, now = 0) {
   ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
   const next = transitions[order.status]?.[action];
-  ensure(next && next[0] === role, '现在不能这样操作，请看看订单状态和体验角色。', 'status');
+  ensure(next && next[0] === role, '这一步现在做不了，请看看订单最新的状态。', 'status');
   ensure(!(order.status === '待接单' && ['accept', 'reject'].includes(action)
-    && now - order.createdAt >= ACCEPT_HOURS * HOUR), '订单已超时，请刷新查看自动取消结果。', 'status');
+    && now >= acceptDeadline(order)), '订单已超时，请刷新查看自动取消结果。', 'status');
   ensure(action !== 'cancel' || order.checkedInAt === null, '搭配师已签到，请通过投诉处理。', 'status');
-  if (action === 'end' && order.brief) validateDelivery(order);
-  const updated = { ...order, status: next[1] };
-  if (['已拒单', '已取消'].includes(updated.status)) {
-    updated.refund = order.money.paid;
-    updated.settlement = allocation(order.money, updated.refund);
+  ensure(action !== 'cancel' || now < appointmentStart(order), '已到约定时间，不能直接取消了，请在订单里投诉。', 'status');
+  if (action === 'checkin') {
+    ensure(now >= checkinOpens(order), '还没到签到时间，' + clockText(checkinOpens(order)) + ' 起可以签到。', 'status');
+    ensure(now < appointmentEnd(order), '约定时间已过，不能签到了，请在订单里说明情况。', 'status');
   }
+  if (action === 'end' && order.brief) validateDelivery(order);
+  if (['已拒单', '已取消'].includes(next[1])) return refundAll(order, next[1]);
+  const updated = { ...order, status: next[1] };
   if (action === 'checkin') updated.checkedInAt = now;
   if (action === 'end') updated.endedAt = now;
   if (action === 'confirm') updated.completedAt = now;
   return updated;
 }
 
+// 演示专用：只把这一单当作到了约定时间，后面的签到、结束照常走。
+export function arrive(order, role, now) {
+  ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
+  ensure(role === 'stylist' && appointmentPhase(order, now) === 'early', '这一单现在不用跳时间，请看看最新的状态。', 'status');
+  return { ...order, demoStart: now };
+}
+
+// 被投诉的一方可以补一次说明；没有签到记录的单，双方各能说明一次，裁决前都收。
+export function canExplain(order, role, now) {
+  if (order.cleaned || !['customer', 'stylist'].includes(role)) return false;
+  const mine = (order.statements ?? []).filter(entry => entry.by === role);
+  if (order.status === '投诉处理中') {
+    const last = order.complaints.at(-1);
+    return Boolean(last) && last.by !== role && !mine.some(entry => entry.at >= last.at);
+  }
+  return (order.status === NO_CHECKIN || appointmentPhase(order, now) === 'missed') && !mine.length;
+}
+
+export function explain(order, role, value, now) {
+  ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
+  ensure(canExplain(order, role, now), '这一单现在不能补充说明，请看看最新的状态。', 'status');
+  const text = plainText(value, 'text', '请写明情况。');
+  return { ...order, statements: [...(order.statements ?? []), { by: role, text, at: now }] };
+}
+
 export function complain(order, role, category, reason, now) {
   ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
+  ensure(!order.cleaned, '订单资料已按约定清理，不能再投诉。', 'status');
   ensure(['customer', 'stylist'].includes(role)
     && ['已接单', '服务中', '待确认', '已完成'].includes(order.status), '当前订单或角色不能发起投诉。', 'category');
   ensure(REPORT_REASONS.includes(category), '请选择举报或投诉原因。', 'category');
@@ -189,7 +271,7 @@ export function complain(order, role, category, reason, now) {
 
 export function adjudicate(order, kind, refund, reason, role, now) {
   ensure(role === 'admin', '只有管理员可以裁决。', 'kind');
-  ensure(order.status === '投诉处理中' && !order.adjudication, '只能裁决投诉中的订单，不能重复裁决。', 'kind');
+  ensure(['投诉处理中', NO_CHECKIN].includes(order.status) && !order.adjudication, '只能裁决投诉中或没有签到记录的订单，不能重复裁决。', 'kind');
   ensure(Number.isSafeInteger(now) && now >= order.createdAt, '演示时间无效。', 'now');
   const text = plainText(reason, 'reason', '裁决必须填写理由。');
   ensure(['full', 'partial', 'none'].includes(kind), '请选择有效裁决。', 'kind');
@@ -202,6 +284,16 @@ export function adjudicate(order, kind, refund, reason, role, now) {
   };
 }
 
+export function suspendStylist(person, orders, reason, now) {
+  const suspensionReason = plainText(reason, 'reason', '请填写暂停理由。');
+  const nextPerson = { ...person, status: 'suspended', suspensionReason };
+  const nextOrders = orders.map(order => {
+    if (order.stylistId !== person.id || order.status !== '待接单') return order;
+    return { ...refundAll(order, '已取消'), closedAt: now, rev: (order.rev ?? 0) + 1, cancelReason: SUSPENSION_REFUND };
+  });
+  return { person: nextPerson, orders: nextOrders };
+}
+
 export function validatePartialRefund(paid, amount) {
   ensure(Number.isSafeInteger(amount) && amount > 0 && amount < paid, '部分退款须大于 0 且小于实付。', 'amount');
 }
@@ -209,9 +301,11 @@ export function validatePartialRefund(paid, amount) {
 export function expireOrders(orders, now) {
   ensure(Number.isSafeInteger(now) && now >= 0, '演示时间无效。', 'now');
   return orders.map(order => {
-    if (order.status === '待接单' && now - order.createdAt >= ACCEPT_HOURS * HOUR) {
-      return { ...transition(order, 'cancel', 'customer', now), timeout: '待接单满 ' + ACCEPT_HOURS + ' 小时自动取消' };
+    if (order.status === '待接单' && now >= acceptDeadline(order)) {
+      return { ...refundAll(order, '已取消'), timeout: acceptDeadline(order) < appointmentStart(order)
+        ? '待接单满 ' + ACCEPT_HOURS + ' 小时自动取消' : '到约定时间还没人接单，自动取消' };
     }
+    if (order.status === '已接单' && now >= explainEnds(order)) return { ...order, status: NO_CHECKIN, missedAt: explainEnds(order) };
     if (order.status === '待确认' && Number.isSafeInteger(order.endedAt) && now - order.endedAt >= CONFIRM_HOURS * HOUR) {
       return { ...transition(order, 'confirm', 'customer', now), timeout: '待确认满 ' + CONFIRM_HOURS + ' 小时自动完成' };
     }
@@ -224,6 +318,7 @@ export function recognized(order) {
 }
 
 export function review(order, role, text, stars) {
+  ensure(!order.cleaned, '订单资料已按约定清理，不能再评价。', 'status');
   ensure(order.status === '已完成', '只有已完成订单可以评价。', 'text');
   ensure(['customer', 'stylist'].includes(role) && !order.reviews[role], '双方各只能评价一次。', 'text');
   ensure(Number.isInteger(stars) && stars >= 1 && stars <= 5, '评分须为 1 至 5。', 'stars');

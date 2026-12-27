@@ -114,7 +114,7 @@ export function buildCard(profile) {
 
 export const GUARANTEES = [
   { title: '只在公共商场', text: '见面和逛街都在广州的公共商场里。' },
-  { title: '签到前取消，全额退款', text: '行程有变，签到前取消就行。' },
+  { title: '开始前可取消，全额退款', text: '约定开始前、搭配师签到前都能取消。' },
   { title: '不代付，不推销', text: '只收服务费。东西买不买，你说了算。' },
   { title: '双方满 18 岁', text: '客户和搭配师都须年满 18 岁。' },
 ];

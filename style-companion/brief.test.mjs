@@ -5,7 +5,7 @@ import { parseMeasurement, validateBrief, validateSheet, visibleBrief, exampleSh
 import { CARD_LINE_MAX, CARD_DETAIL_MAX, SAMPLE_CARDS, SERVICES, PLANS, OCCASIONS, GENDERS } from './service-content.mjs';
 import { freshState, loadStateInfo, STORAGE_KEY, validState } from './store.mjs';
 import { mergeStates, writeSingleTab } from './sync.mjs';
-import { book, transition, complain, adjudicate, REPORT_REASONS, RESOLVED } from './rules.mjs';
+import { arrive, book, transition, complain, adjudicate, REPORT_REASONS, RESOLVED } from './rules.mjs';
 import { OUTFIT_PHOTOS } from './outfit-photos.mjs';
 import { orderCard } from './orders.mjs';
 import { whyForYou } from './card-example.mjs';
@@ -24,7 +24,7 @@ function booking(patch = {}) {
   }, state.stylists[0], [], state.config) };
 }
 
-const start = order => transition(transition(order, 'accept', 'stylist', 1), 'checkin', 'stylist', 2);
+const start = order => transition(arrive(transition(order, 'accept', 'stylist', 1), 'stylist', 1), 'checkin', 'stylist', 2);
 const load = order => loadStateInfo(JSON.stringify({ ...freshState(), orders: [order] }));
 const finish = order => transition({ ...order, sheet: exampleSheet(order.brief) }, 'end', 'stylist', 3);
 

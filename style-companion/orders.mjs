@@ -6,7 +6,8 @@ import { CARD_DETAIL, CARD_DETAIL_MAX, CARD_LINE_MAX, IMAGE_FIELDS, OCCASIONS, S
 import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
 import { COLORS, GARMENTS, SLOTS, lookProblem } from './outfit-library.mjs';
 import { OUTFITS, selectedLook, setValue, sheetFiller, writeLook } from './sheet-fill.mjs';
-import { transition, review, complain, adjudicate, parseYuan, validatePartialRefund, orderRule, REPORT_REASONS, recognized } from './rules.mjs';
+import { transition, arrive, explain, canExplain, appointmentPhase, checkinOpens, NO_CHECKIN, review, complain, adjudicate, parseYuan, validatePartialRefund, orderRule, REPORT_REASONS, recognized, retentionEndsAt, suspendStylist } from './rules.mjs';
+import { clockText } from './time.mjs';
 import { $, esc, yuan, option, options, meetingRows, checkedText, handleForm, liveModeration, liveValidation, clearErrors, clearNotice, getNoticeVersion, fieldError } from './ui.mjs';
 
 const customerActions = {
@@ -19,24 +20,49 @@ const stylistActions = {
   '已接单': [['checkin', '到场签到']],
   '服务中': [['end', '保存并结束']],
 };
+const cardRetentionDate = order => {
+  const due = retentionEndsAt(order);
+  return due == null ? '' : new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric' })
+    .format(new Date(due));
+};
+
+const PARTY = { customer: '客人', stylist: '搭配师' };
+// 已接单的单，按钮跟着时间变：没到时间不能签到，到了约定时间客户不能直接取消，过了约定时间双方都只能说明情况。
+const actionsFor = (role, status, phase) => {
+  const actions = ({ customer: customerActions, stylist: stylistActions })[role]?.[status] || [];
+  if (phase === 'missed' || (role === 'customer' && phase === 'begun') || (role === 'stylist' && phase === 'early')) return [];
+  return actions;
+};
 
 export function orderCard(ctx, order) {
   const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
-  const actions = ctx.role === 'customer' ? customerActions[order.status] || []
-    : ctx.role === 'stylist' ? stylistActions[order.status] || [] : [];
-  const meeting = ctx.role === 'admin' ? [] : meetingPlan(order, ctx.role);
+  const now = ctx.now?.() ?? Date.now();
+  const phase = appointmentPhase(order, now);
+  const actions = actionsFor(ctx.role, order.status, phase);
+  const canWorkWhileSuspended = ctx.role === 'stylist' && person.status === 'suspended'
+    && ['已接单', '服务中'].includes(order.status);
+  const meeting = ctx.role === 'admin' ? [] : meetingPlan(order, ctx.role, phase);
+  // 电话只有服务器版有，而且只给正在服务这一单的搭配师。
+  if (order.phone) meeting.push(['客户手机', order.phone + '（虚构）']);
+  const local = ctx.server ? '' : '（本地演示）';
   // 有卡片要交的单，结束时会连卡片一起存下。
   const delivers = ctx.role === 'stylist' && order.status === '服务中' && Boolean(order.brief);
-  const canComplain = ['已接单', '服务中', '待确认', '已完成'].includes(order.status);
+  const canComplain = !order.cleaned && phase !== 'missed' && ['已接单', '服务中', '待确认', '已完成'].includes(order.status);
+  const place = meetingPlace(order);
+  const meta = ['订单 ' + orderCode(order), order.start + ':00–' + (order.start + order.hours) + ':00', place,
+    order.sample ? '示例' : order.test ? '测试' : ''].filter(Boolean).join(' · ');
+  const due = cardRetentionDate(order);
   const html = [
     '<article class="panel" data-order="' + esc(order.id) + '">',
     '<div class="order-top"><h3>' + esc(person.name) + ' · ' + esc(order.date) + '</h3>',
     '<span class="status">' + esc(order.status) + '</span></div>',
-    '<small>订单 ' + esc(orderCode(order)) + ' · ' + order.start + ':00–' + (order.start + order.hours) + ':00 · ' + esc(meetingPlace(order)) + '</small>',
-    meeting.length ? '<section class="meeting-plan"><h4>怎么碰头</h4>' + meetingRows(meeting) + '</section>' : '',
+    '<small>' + esc(meta) + '</small>',
+    ctx.role === 'customer' && order.status === '投诉处理中' && due === '' ? '<p class="warning">投诉处理完后再保留 30 天。</p>' :
+      ctx.role === 'customer' && order.endedAt !== null && !order.cleaned && due ? '<p class="warning">卡片保留到 ' + due + '，请先存图。</p>' : '',
+    meeting.length ? '<section class="meeting-plan"><h4>' + (meeting.length > 1 ? '怎么碰头' : '联系客户') + '</h4>' + meetingRows(meeting) + '</section>' : '',
     order.brief ? '<p class="order-plan">' + esc(planTitle(order.hours, order.brief.services)) + ' · ' + order.hours + ' 小时 · ' + yuan(order.money.paid) + '</p>' : '',
-    renderSheet(order, ctx.role),
-    order.brief && order.endedAt !== null && ctx.role === 'customer'
+    order.cleaned ? '<p class="warning">资料和卡片已按约定删除，只留付款记录。</p>' : renderSheet(order, ctx.role),
+    order.cleaned ? '' : order.brief && order.endedAt !== null && ctx.role === 'customer'
       ? '<details><summary>查看预约资料</summary>' + renderBrief(order, ctx.role) + '</details>'
       : order.brief ? renderBrief(order, ctx.role) : '<p>' + esc(order.note) + '</p>',
     delivers ? sheetForm(order, person) : '',
@@ -47,13 +73,16 @@ export function orderCard(ctx, order) {
     ctx.role === 'admin' ? '<span>平台' + (recognized(order) ? '收入' : '预计结算') + '<b>' + yuan(order.settlement.platform) + '</b></span>' : '',
     '</div>',
     order.refund ? '<p class="warning">已模拟退款 ' + yuan(order.refund) + (order.refund === order.money.paid ? '（全额）' : '（部分）') + '</p>' : '',
+    order.cancelReason ? '<p class="warning">' + esc(order.cancelReason) + '</p>' : '',
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
-    order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
-    '<p class="subtle">' + orderRule(order.status, ctx.role, Boolean(order.sheet)) + '</p>',
-    order.status === '待接单' && ctx.role === 'customer' ? '<p>等搭配师接单。想试接单，把顶部角色从“客户”切到“搭配师”，再点“接单”。</p>' : '',
+    order.adjudication?.reason ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
+    '<p class="subtle">' + orderRule(order.status, ctx.role, Boolean(order.sheet), order.cleaned, phase) + '</p>',
+    order.status === '待接单' && ctx.role === 'customer' ? '<p>' + (ctx.server?.waiting ?? '等搭配师接单。想试接单，把顶部角色从“客户”切到“搭配师”，再点“接单”。') + '</p>' : '',
     delivers ? '<p class="deliver-note">暂存仅自己可见，点“保存并结束”后发给客户。</p>' : '',
-    '<div class="actions">' + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '') + ' data-action="' + action + '">'
-      + (action === 'end' && !delivers ? '结束服务' : label) + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">看预约单</a>' : '') + '</div>',
+    ctx.role === 'stylist' && phase === 'early' ? '<p class="checkin-time">' + clockText(checkinOpens(order)) + ' 起可以签到。' + (ctx.state.demo !== false ? '下面的按钮仅演示用，只让这一单跳到约定时间。' : '') + '</p>' : '',
+    '<div class="actions">' + (ctx.role === 'stylist' && phase === 'early' && ctx.state.demo !== false ? '<button class="quiet" data-arrive>演示：跳到约定时间</button>' : '') + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '')
+      + (ctx.role === 'stylist' && person.status !== 'approved' && !canWorkWhileSuspended ? ' disabled' : '') + ' data-action="' + action + '">'
+      + (action === 'end' && !delivers ? '结束服务' : label) + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">看预约单</a>' + (ctx.server?.copyButton(order) ?? '') : '') + '</div>',
   ];
   if (order.status === '服务中' && ctx.role !== 'admin') {
     html.push('<div class="emergency"><button class="quiet" data-emergency>紧急求助（演示）</button><p class="error">演示按钮，无人响应；遇险请拨打 110</p></div>');
@@ -62,18 +91,18 @@ export function orderCard(ctx, order) {
     // 橱窗版只在可评价或已有评价可读时给入口。投诉后保留双方已写的评价。
     const windowView = ctx.skin?.slug === 'window3d';
     const canReview = order.status === '已完成';
-    const showReviews = windowView ? canReview || Object.keys(order.reviews).length > 0
-      : !['待接单', '已取消', '已拒单'].includes(order.status);
+    const hasReviews = Object.keys(order.reviews).length > 0;
+    const showReviews = hasReviews || (!order.cleaned && (windowView ? canReview : !['待接单', '已取消', '已拒单'].includes(order.status)));
     if (showReviews) {
-      const readOnly = windowView && (!canReview || Boolean(order.reviews[ctx.role]));
+      const readOnly = order.cleaned || (windowView && (!canReview || Boolean(order.reviews[ctx.role])));
       const title = readOnly ? '查看评价' : '评价' + (ctx.role === 'customer' ? '搭配师' : '客户') + ' / 查看评价';
-      html.push('<details class="review-details"><summary>' + title + '（本地演示）</summary>');
+      html.push('<details class="review-details"><summary>' + title + local + '</summary>');
       if (order.reviews[ctx.role]) {
-        html.push('<p>已评价（本地演示）：' + order.reviews[ctx.role].stars + ' 星 · ' + esc(order.reviews[ctx.role].text) + '</p>');
+        html.push('<p>已评价' + local + '：' + order.reviews[ctx.role].stars + ' 星 · ' + esc(order.reviews[ctx.role].text) + '</p>');
       } else if (!readOnly) {
         html.push(
           '<form id="review-' + esc(order.id) + '" class="review form-grid">',
-          '<p class="full subtle">仅已完成订单可评价，双方各一次。</p>',
+          '<p class="full subtle">仅已完成订单可评价，双方各一次。' + (ctx.role === 'customer' ? '评价会公开显示，请不要写联系方式。' : '客户会看到评价，请不要写联系方式。') + '</p>',
           '<label>评分<select name="stars">' + options([5, 4, 3, 2, 1]) + '</select></label>',
           '<label class="full">评价内容<textarea name="text" required maxlength="500" aria-describedby="review-' + esc(order.id) + '-text-error"></textarea>',
           '<span id="review-' + esc(order.id) + '-text-error" class="field-error" role="alert"></span></label>',
@@ -81,7 +110,7 @@ export function orderCard(ctx, order) {
         );
       }
       for (const [role, entry] of Object.entries(order.reviews)) {
-        if (role !== ctx.role) html.push('<p>对方评价（本地演示）：' + entry.stars + ' 星 · ' + esc(entry.text) + '</p>');
+        if (role !== ctx.role) html.push('<p>对方评价' + local + '：' + entry.stars + ' 星 · ' + esc(entry.text) + '</p>');
       }
       html.push('</details>');
     }
@@ -92,14 +121,23 @@ export function orderCard(ctx, order) {
         '<label>举报或投诉原因<select name="category" required>' + option('', '请选择原因') + options(REPORT_REASONS) + '</select></label>',
         '<label class="full">问题说明<textarea name="reason" required maxlength="500" aria-describedby="complaint-' + esc(order.id) + '-reason-error"></textarea>',
         '<span id="complaint-' + esc(order.id) + '-reason-error" class="field-error" role="alert"></span></label>',
-        '<button>提交演示举报 / 投诉</button></form></details>',
+        '<button>提交投诉（演示）</button></form></details>',
       );
     }
   }
   for (const complaint of order.complaints) {
-    html.push('<p class="warning">投诉记录：' + esc(complaint.category) + ' · ' + esc(complaint.reason) + '</p>');
+    html.push('<p class="warning">' + PARTY[complaint.by] + '投诉：' + esc(complaint.category) + ' · ' + esc(complaint.reason) + '</p>');
   }
-  if (ctx.role === 'admin' && order.status === '投诉处理中') {
+  for (const entry of order.statements ?? []) html.push('<p class="warning">' + PARTY[entry.by] + '说明：' + esc(entry.text) + '</p>');
+  if (canExplain(order, ctx.role, now)) {
+    html.push(
+      '<form id="explain-' + esc(order.id) + '" class="explain form-grid">',
+      '<label class="full">' + (order.status === '投诉处理中' ? '补充说明（对方投诉了，你可以说明一次）' : '说明情况（只能提交一次）') + '<textarea name="text" required maxlength="500" aria-describedby="explain-' + esc(order.id) + '-text-error"></textarea>',
+      '<span id="explain-' + esc(order.id) + '-text-error" class="field-error" role="alert"></span></label>',
+      '<button>提交说明（演示）</button></form>',
+    );
+  }
+  if (ctx.role === 'admin' && ['投诉处理中', NO_CHECKIN].includes(order.status)) {
     html.push(
       '<form id="decision-' + esc(order.id) + '" class="decision form-grid">',
       '<label>裁决结果<select name="kind">' + option('full', '全额退款') + option('partial', '部分退款') + option('none', '不退款') + '</select></label>',
@@ -165,20 +203,49 @@ export function bindOrders(ctx) {
         const order = ctx.state.orders[position];
         const action = button.dataset.action;
         if (action === 'cancel' && !window.confirm('确认取消订单？将全额模拟退款 ' + yuan(order.money.paid) + '。')) return;
+        if (action === 'reject' && !window.confirm('确认拒单？客户会全额退款 ' + yuan(order.money.paid) + '（模拟），不能撤回。')) return;
+        if (action === 'checkin' && !window.confirm('确认已经和客户碰头？签到后客户不能再取消。')) return;
         const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
-        if (ctx.role === 'stylist' && person.status !== 'approved') throw new Error('账号待审核或已暂停。');
+        if (ctx.role === 'stylist' && person.status !== 'approved'
+          && !(person.status === 'suspended' && ['已接单', '服务中'].includes(order.status)
+            && ['checkin', 'end'].includes(action))) throw new Error('账号待审核或已暂停。');
         const current = action === 'end' && sheet ? { ...order, ...readSheet(sheet, order, true), filled: undefined } : order;
         ctx.state.orders[position] = transition(current, action, ctx.role, ctx.now());
         await ctx.save();
         ctx.render();
         focusOrder(order.id);
         notifyDone(ctx, {
-          accept: '已接单，碰头后点“到场签到”', reject: '已拒单，全额退款（模拟）', cancel: '已取消，全额退款（模拟）',
+          accept: '已接单，约定开始前 30 分钟起可以签到', reject: '已拒单，全额退款（模拟）', cancel: '已取消，全额退款（模拟）',
           checkin: current.brief ? '已签到，逛完填好下方卡片再结束' : '已签到，开始逛',
           end: current.brief ? '卡片已发给客户，等对方确认' : '已结束服务', confirm: '已确认完成，可以写条评价',
         }[action]);
       });
     });
+    const jump = element.querySelector('[data-arrive]');
+    if (jump) jump.onclick = () => ctx.run(async () => {
+      const position = index();
+      ctx.state.orders[position] = arrive(ctx.state.orders[position], ctx.role, ctx.now());
+      await ctx.save();
+      ctx.render();
+      focusOrder(element.dataset.order);
+      notifyDone(ctx, '这一单已当作到了约定时间，可以签到了（仅演示用）。');
+    });
+    const explainForm = element.querySelector('.explain');
+    if (explainForm) {
+      liveModeration(explainForm, ['text']);
+      explainForm.onsubmit = event => {
+        event.preventDefault();
+        handleForm(explainForm, async () => {
+          const text = checkedText(explainForm, 'text');
+          const position = index();
+          ctx.state.orders[position] = explain(ctx.state.orders[position], ctx.role, text, ctx.now());
+          await ctx.save();
+          ctx.render();
+          focusOrder(element.dataset.order);
+          notifyDone(ctx, '说明已提交，管理员裁决时会看到。');
+        }, 'text');
+      };
+    }
     const reviewForm = element.querySelector('.review');
     if (reviewForm) {
       liveModeration(reviewForm, ['text']);
@@ -207,7 +274,7 @@ export function bindOrders(ctx) {
           await ctx.save();
           ctx.render();
           focusOrder(element.dataset.order);
-          notifyDone(ctx, ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
+          notifyDone(ctx, ctx.server ? '投诉已提交，等管理员处理。结果会自动显示在这里。' : ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
         }, 'reason');
       };
     }
@@ -259,8 +326,9 @@ export function bindOrders(ctx) {
           const reason = checkedText(decisionForm, 'reason');
           if (!reason) throw new Error('暂停账号必须填写理由。');
           const person = ctx.state.stylists.find(entry => entry.id === ctx.state.orders[index()].stylistId);
-          person.status = 'suspended';
-          person.suspensionReason = reason;
+          const suspended = suspendStylist(person, ctx.state.orders, reason, ctx.now());
+          ctx.state.stylists = ctx.state.stylists.map(entry => entry === person ? suspended.person : entry);
+          ctx.state.orders = suspended.orders;
           await ctx.save();
           ctx.render();
           focusOrder(element.dataset.order);
@@ -350,7 +418,7 @@ function sheetForm(order, person) {
   const optional = lines.filter(field => !required.includes(field));
   return [
     '<form id="sheet-' + esc(order.id) + '" class="sheet-form"><h3>填写形象卡片</h3>',
-    '<fieldset' + (person.status !== 'approved' ? ' disabled' : '') + '><legend>点一张整套照片，再写几句短话。每行最多 ' + CARD_LINE_MAX + ' 字，带 * 的结束前要填。</legend>',
+    '<fieldset' + (person.status !== 'approved' && !(person.status === 'suspended' && ['已接单', '服务中'].includes(order.status)) ? ' disabled' : '') + '><legend>点一张整套照片，再写几句短话。每行最多 ' + CARD_LINE_MAX + ' 字，带 * 的结束前要填。</legend>',
     '<button type="button" class="quiet" data-example>一键填示例（演示）</button>',
     '<p class="subtle">只填空着的，你写过的不会改。照片都是 AI 示意图。'
       + (genderUnknown(order.brief) ? '客户没指定男女款，示例先配长裤搭配。' : '') + '</p>',
@@ -527,7 +595,7 @@ function bindSheet(form, ctx, index) {
       const position = index();
       const current = ctx.state.orders[position];
       const person = ctx.state.stylists.find(entry => entry.id === current.stylistId);
-      if (current.status !== '服务中' || person.status !== 'approved') throw new Error('当前不能修改形象卡片。');
+      if (current.status !== '服务中' || (person.status !== 'approved' && !(person.status === 'suspended' && ['已接单', '服务中'].includes(current.status)))) throw new Error('当前不能修改形象卡片。');
       const card = readSheet(form, current);
       ctx.state.orders[position] = { ...current, ...card, filled: filler.record({ ...current, ...card }) };
       await ctx.save();

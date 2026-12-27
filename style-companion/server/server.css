@@ -1,0 +1,14 @@
+/* 只给服务器版多出来的几块用，尺寸和颜色都取原有的变量。 */
+.staff-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.staff-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.todo { margin: 0; padding: 0; list-style: none; }
+.todo li { padding: 4px 0; }
+.copy-row { display: block; }
+.copy-row input { width: 100%; }
+.private-link { max-width: 48rem; margin-inline: auto; }
+.blank-front { display: grid; place-content: center; gap: 8px; text-align: center; aspect-ratio: 640 / 716; background: #2a2d30; }
+.blank-front b { font-size: 32px; }
+/* 换页后由程序把焦点放到标题上，读屏要用，眼睛看不必画框。 */
+h1[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }
+footer.wrap { flex-wrap: wrap; }
+footer.wrap a { white-space: nowrap; }

@@ -1,14 +1,15 @@
 import './notice-ui.mjs';
 import { CONFIG } from './config.mjs';
-import { expireOrders } from './rules.mjs';
-import { freshState, loadStateInfo, serializeState, STORAGE_KEY } from './store.mjs';
-import { mergeStates, writeSingleTab } from './sync.mjs';
+import { freshState } from './store.mjs';
+import { browserStore } from './browser-store.mjs';
 import { captureDrafts, restoreDrafts, trackDrafts } from './drafts.mjs';
 import { $, notify, clearNotice, getNoticeVersion } from './ui.mjs';
 import { getSkin } from './skins.mjs?v=6';
 import { detail, clearBookingDraft, bookingChanged } from './detail.mjs?v=6';
 import { clearHandoff, readHandoff } from './handoff.mjs?v=6';
+import { writeTab } from './tab-draft.mjs';
 import { orders } from './orders.mjs';
+import { appointmentPhase } from './rules.mjs';
 import { desk, application } from './stylist.mjs';
 import { admin } from './admin.mjs';
 import { renderInvitationCard } from './looks.mjs';
@@ -22,24 +23,16 @@ if (skin) {
   $('#brand').href = skin.home;
 }
 
-function readLatest() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return { ...loadStateInfo(raw, Date.now()), raw };
-  } catch {
-    return { state: freshState(), recovered: true };
-  }
-}
-
-const initial = readLatest();
+// 服务器版的入口会先放好自己的存储。没有就是静态版，全部存在这个浏览器里。
+const store = globalThis.dabianStore || browserStore();
+const server = store.server;
+const { initial } = store;
 let baseline = structuredClone(initial.state);
 let saving = 0;
-let lastRaw = initial.raw;
 const pendingSaves = new Set();
 const lockedButtons = new Set();
-const singleTab = !navigator.locks?.request;
-if (singleTab) {
-  $('#main').insertAdjacentHTML('beforebegin', '<p class="warning" role="status">此浏览器使用单标签页保存，请只开一个页面。</p>');
+if (store.warning) {
+  $('#main').insertAdjacentHTML('beforebegin', '<p class="warning" role="status">' + store.warning + '</p>');
 }
 let deferredStorage = false;
 let viewCleanup = null;
@@ -99,24 +92,12 @@ function confirmationView(ctx, id) {
     return;
   }
   const person = ctx.state.stylists.find(entry => entry.id === order.stylistId);
-  $('#main').innerHTML = renderInvitationCard(order, person, CONFIG.malls);
-}
-
-async function locked(callback) {
-  if (!singleTab) return navigator.locks.request(STORAGE_KEY, callback);
-  if (localStorage.getItem(STORAGE_KEY) !== lastRaw) throw new Error('数据已变，请刷新后重试，未覆盖其他页面的数据。');
-  return callback();
-}
-
-function writeState(state) {
-  const raw = serializeState(state);
-  if (singleTab) writeSingleTab(localStorage, STORAGE_KEY, lastRaw, raw);
-  else localStorage.setItem(STORAGE_KEY, raw);
-  lastRaw = raw;
+  $('#main').innerHTML = renderInvitationCard(order, person, CONFIG.malls, server?.pendingNote, ctx.now());
+  server?.linkPanel(ctx, order);
 }
 
 function setSavingControls() {
-  $('#role').disabled = Boolean(saving);
+  if (!server) $('#role').disabled = Boolean(saving);
   if (saving) {
     for (const button of document.querySelectorAll('[data-order] button:enabled, #active-stylist:enabled')) {
       button.disabled = true;
@@ -137,6 +118,7 @@ function adopt(state) {
 
 const ctx = {
   skin,
+  server,
   state: initial.state,
   role: 'customer',
   now: () => Date.now() + ctx.state.clockOffset,
@@ -150,15 +132,11 @@ const ctx = {
     pendingSaves.add(pending);
     setSavingControls();
     try {
-      await locked(() => {
-        const latest = readLatest().state;
-        const merged = reset ? freshState() : mergeStates(before, local, latest);
-        merged.orders = expireOrders(merged.orders, Date.now() + merged.clockOffset);
-        writeState(merged);
-        adopt(merged);
-      });
+      await store.commit(before, local, reset, adopt);
     } catch (error) {
-      adopt(readLatest().state);
+      adopt(store.read());
+      // 对方抢先改了：先换上最新的，正在填的留着，再说明为什么没成。
+      if (error.changed) render(true);
       if (!error.field) error.global = true;
       if (error.name !== 'Error' || !/[\u4e00-\u9fff]/.test(error.message)) {
         const message = new Error('本地保存失败，请检查浏览器存储权限或空间后重试；输入内容已保留。');
@@ -231,6 +209,7 @@ function resolveView(path) {
 function updateNav(path, viewName) {
   const links = ctx.role === 'customer' ? [['home', '找搭配师'], ['orders', '我的订单']]
     : ctx.role === 'stylist' ? [['desk', '接单台'], ['apply', '入驻申请']] : [['admin', '管理概览']];
+  if (server) server.links(ctx, links);
   $('#nav').innerHTML = links.map(([target, text]) => {
     const href = skin && target === 'home' ? skin.home + skin.anchor : '#' + target;
     const current = path === target || (target === 'orders' && viewName === 'confirmation');
@@ -243,9 +222,9 @@ function renderView(preserve = false) {
   if (skin) {
     // 刷新、前进和后退时，体验角色跟着地址走。
     ctx.role = path === 'admin' ? 'admin' : ['apply', 'desk'].includes(path) ? 'stylist' : 'customer';
-    $('#role').value = ctx.role;
+    if (!server) $('#role').value = ctx.role;
   }
-  const viewName = resolveView(path);
+  const viewName = server?.view(ctx, path) || resolveView(path);
   if (skin && viewName === 'home') {
     location.replace(skin.home + (isAnchorPath(path) ? skin.anchor : ''));
     $('#main').textContent = '正在返回首页…';
@@ -261,7 +240,8 @@ function renderView(preserve = false) {
 
   clearViewHooks();
   document.body.dataset.view = viewName;
-  if (viewName === 'admin') admin(ctx);
+  if (server?.draw(ctx, viewName, path)) { /* 登录、载入中和断网页由服务器版画。 */ }
+  else if (viewName === 'admin') admin(ctx);
   else if (viewName === 'apply') application(ctx);
   else if (viewName === 'desk') desk(ctx);
   else if (viewName === 'detail') detail(ctx, path.split('/')[1]);
@@ -276,12 +256,20 @@ function renderView(preserve = false) {
   return false;
 }
 
+// 能不能签到、取消，跟着时间变。走到下一步时重画一次，正在填的留着。
+const phases = () => ctx.state.orders.map(order => appointmentPhase(order, ctx.now())).join();
+let shownPhases = '';
+let composing = false;
+document.addEventListener('compositionstart', () => { composing = true; });
+document.addEventListener('compositionend', () => { composing = false; });
+
 function render(preserve = false) {
   const snapshot = preserve ? captureDrafts($('#main')) : null;
   let refreshedInPlace = false;
   try {
     refreshedInPlace = renderView(preserve);
-  } catch {
+  } catch (error) {
+    if (server) throw error;
     clearViewHooks();
     ctx.state = freshState();
     baseline = structuredClone(ctx.state);
@@ -292,6 +280,7 @@ function render(preserve = false) {
     }
     notify('演示数据无法显示，已恢复初始演示数据。');
   }
+  shownPhases = phases();
   if (!refreshedInPlace) {
     if (saving) setSavingControls();
     trackDrafts($('#main'));
@@ -299,32 +288,12 @@ function render(preserve = false) {
   }
 }
 
-async function recoverIfNeeded() {
-  let recovered = false;
-  await locked(() => {
-    const latest = readLatest();
-    recovered = latest.recovered;
-    if (recovered) writeState(latest.state);
-    adopt(latest.state);
-  });
-  return recovered;
-}
-
 async function updateTimeouts() {
   if (saving) return;
-  let changed = false;
-  await locked(() => {
-    const latest = readLatest();
-    const updated = expireOrders(latest.state.orders, Date.now() + latest.state.clockOffset);
-    changed = updated.some((order, index) => order !== latest.state.orders[index]);
-    latest.state.orders = updated;
-    if (changed || latest.recovered) writeState(latest.state);
-    adopt(latest.state);
-    if (latest.recovered) notify('演示数据损坏或版本不兼容，已恢复初始演示数据。');
-  });
-  if (changed) {
+  const message = await store.refresh(adopt, notify);
+  if (message) {
     render(true);
-    notify('超时订单已自动更新，正在填写的内容已保留。');
+    notify(message);
   }
 }
 
@@ -333,15 +302,16 @@ function receiveStorage() {
     deferredStorage = true;
     return;
   }
-  const latest = readLatest();
-  if (singleTab && latest.raw !== lastRaw) {
-    notify('数据已变，请刷新后重试，未覆盖其他页面的数据。');
+  const latest = store.latest(baseline, ctx);
+  if (!latest) return;
+  if (latest.refused) {
+    notify(latest.message);
     return;
   }
-  if (JSON.stringify(latest.state) === JSON.stringify(baseline)) return;
   adopt(latest.state);
-  render(true);
-  notify(latest.recovered ? '演示数据损坏或版本不兼容，已恢复初始演示数据。' : '已同步另一个标签页的演示数据。');
+  if (latest.quiet) latest.quiet();
+  else render(true);
+  if (latest.message) notify(latest.message);
 }
 
 $('#brand').textContent = CONFIG.brand;
@@ -350,21 +320,24 @@ $('.skip').onclick = event => {
   event.preventDefault();
   $('#main').focus();
 };
-$('#role').onchange = async event => {
-  const role = event.target.value;
-  await ctx.setRole(role, role === 'customer' ? 'home' : role === 'stylist' ? 'desk' : 'admin');
-};
-// index.html 里先禁用，接上切换后才放开，免得加载中选了却没反应。
-$('#role').value = ctx.role;
-$('#role').disabled = Boolean(saving);
-$('#reset').onclick = () => ctx.run(async () => {
-  await ctx.save(true);
-  clearBookingDraft();
-  clearHandoff();
-  ctx.setRole('customer', 'home');
-  render();
-  notify('演示数据与快进时间已重置。');
-});
+if (!server) {
+  $('#role').onchange = async event => {
+    const role = event.target.value;
+    await ctx.setRole(role, role === 'customer' ? 'home' : role === 'stylist' ? 'desk' : 'admin');
+  };
+  // index.html 里先禁用，接上切换后才放开，免得加载中选了却没反应。
+  $('#role').value = ctx.role;
+  $('#role').disabled = Boolean(saving);
+  $('#reset').onclick = () => ctx.run(async () => {
+    await ctx.save(true);
+    clearBookingDraft();
+    writeTab('application', null);
+    clearHandoff();
+    ctx.setRole('customer', 'home');
+    render();
+    notify('演示数据与快进时间已重置。');
+  });
+}
 window.addEventListener('scroll', () => {
   rememberScroll();
 }, { passive: true });
@@ -436,11 +409,11 @@ if (skin) {
     if (event.persisted && previous && bookingChanged(previous)) requestAnimationFrame(() => render());
   });
 }
-window.addEventListener('storage', event => {
-  if (event.key === STORAGE_KEY || event.key === null) receiveStorage();
-});
+store.listen(receiveStorage);
 setInterval(() => {
-  updateTimeouts().catch(error => notify(error.message));
+  updateTimeouts().then(() => {
+    if (!saving && !composing && phases() !== shownPhases) render(true);
+  }).catch(error => notify(error.message));
 }, 30000);
 
 export function start(homeView) {
@@ -455,7 +428,7 @@ export function start(homeView) {
 async function syncInitialState() {
   try {
     if (initial.recovered) {
-      await recoverIfNeeded();
+      await store.recover(adopt);
       render();
       notify('演示数据损坏或版本不兼容，已恢复初始演示数据。');
     }

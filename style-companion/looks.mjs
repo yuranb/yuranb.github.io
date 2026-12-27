@@ -1,6 +1,6 @@
 // 按场合看搭配模块、搭配师风格示意映射与预约单组件。
 import { SCENES } from './config.mjs';
-import { orderRule, RESOLVED } from './rules.mjs';
+import { appointmentPhase, NO_CHECKIN, orderRule, RESOLVED } from './rules.mjs';
 import { meetingPlace, meetingPlan, orderCode } from './meeting.mjs';
 import { esc, yuan, mallDisclaimer, meetingRows } from './ui.mjs';
 import { briefNeeds } from './brief.mjs';
@@ -291,7 +291,7 @@ export function mountLookbook(container, { onSelectScene, onSelectGender, initia
   };
 }
 
-export function describeInvitationOrder(order, name = '搭配师') {
+export function describeInvitationOrder(order, name = '搭配师', phase = '') {
   const status = String(order?.status || '待接单');
   const paidCents = Number.isInteger(order?.money?.paid) ? order.money.paid : 0;
   const refundCents = Number.isInteger(order?.settlement?.refund)
@@ -303,9 +303,13 @@ export function describeInvitationOrder(order, name = '搭配师') {
   let title = '当前订单状态：' + status + '。';
   let subtitle = '这是演示，不真扣款，也不会通知对方。';
   let isCancelledOrClosed = false;
+  const subject = order?.missedAt ? '裁决' : '投诉';
 
   if (status === '待接单') {
     title = '预约已提交，等' + name + '接单';
+  } else if (phase === 'missed' || status === NO_CHECKIN) {
+    title = '这单没有签到记录' + (status === NO_CHECKIN ? '，等管理员裁决' : '');
+    subtitle = status === NO_CHECKIN ? '有结果后，这里会更新状态和退款金额（演示）。' : '请在 24 小时内去订单里说明情况（演示）。';
   } else if (status === '已接单') {
     title = name + '已接单，' + order.start + ':00 在' + (order.meet || order.mall) + '见';
     subtitle = '只在约好的商场公共区域见面（演示）。';
@@ -335,15 +339,15 @@ export function describeInvitationOrder(order, name = '搭配师') {
     subtitle = '可以换个时间，或换一位搭配师（演示）。';
   } else if (status === '投诉已裁决·全额退款') {
     isCancelledOrClosed = true;
-    title = '投诉有结果了，全额退款';
+    title = subject + '有结果了，全额退款';
     subtitle = '退款金额和理由在下面（演示）。';
   } else if (status === '投诉已裁决·部分退款') {
     isCancelledOrClosed = true;
-    title = '投诉有结果了，部分退款';
+    title = subject + '有结果了，部分退款';
     subtitle = '退款金额和理由在下面（演示）。';
   } else if (status === '投诉已裁决·不退款') {
     isCancelledOrClosed = true;
-    title = '投诉有结果了，不退款';
+    title = subject + '有结果了，不退款';
     subtitle = '理由在下面（演示）。';
   }
 
@@ -369,13 +373,14 @@ export function describeInvitationOrder(order, name = '搭配师') {
 }
 
 // 棉纸双细线预约单（实时读取 order.status 与实际退款，不显示平台分成）
-export function renderInvitationCard(order, person, malls = []) {
-  const info = describeInvitationOrder(order, person?.name);
+export function renderInvitationCard(order, person, malls = [], pendingNote = '', now = Date.now()) {
+  const phase = appointmentPhase(order, now);
+  const info = describeInvitationOrder(order, person?.name, phase);
   const needs = order.brief ? briefNeeds(order.brief) : null;
   const mall = malls.find(entry => entry.name === order.mall);
   const address = mall?.address || ('广州 · ' + (person?.area || ''));
   const code = orderCode(order);
-  const meeting = meetingPlan(order, 'customer');
+  const meeting = meetingPlan(order, 'customer', phase);
   const slotRange = order.start + ':00–' + (order.start + order.hours) + ':00';
   const refundExtras = [
     info.timeout ? '<p class="invitation-detail-line">' + esc(info.timeout) + '</p>' : '',
@@ -389,7 +394,7 @@ export function renderInvitationCard(order, person, malls = []) {
     '<div class="invitation-top-meta"><span class="status">' + esc(info.status) + '</span><span class="invitation-no">NO. ' + esc(code) + '</span></div>',
     '</div>',
     '<h1 class="invitation-title">' + esc(info.title) + '</h1>',
-    '<p class="invitation-sub">' + esc(info.subtitle) + '</p>',
+    '<p class="invitation-sub">' + esc((order.status === '待接单' && pendingNote) || info.subtitle) + '</p>',
     '<dl class="invitation-grid">',
     '<div><dt>搭配师</dt><dd>' + esc(person?.name || '示例搭配师') + '<span>' + esc(person?.styles || '') + ' · 示例人物，未做实名核验</span></dd></div>',
     '<div><dt>见面时间</dt><dd>' + esc(order.date) + ' ' + esc(slotRange) + '<span>共 ' + esc(order.hours) + ' 小时 · ' + esc(info.status) + '</span></dd></div>',
@@ -403,7 +408,7 @@ export function renderInvitationCard(order, person, malls = []) {
       + (order.brief.avoid?.trim() ? '<p>不想要：' + esc(order.brief.avoid) + '</p>' : '') + (order.brief.note ? '<p>备注：' + esc(order.brief.note) + '</p>' : '')
       : '<p>' + esc(order.note) + '</p>',
     '</div>',
-    '<p class="invitation-foot">' + orderRule(order.status) + mallDisclaimer + '</p>',
+    '<p class="invitation-foot">' + orderRule(order.status, undefined, false, order.cleaned, phase) + mallDisclaimer + '</p>',
     '<div class="invitation-actions">',
     '<a class="button" href="#orders">看我的订单</a>',
     '<a class="button quiet" href="#home">看看其他搭配师</a>',

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  book, price, conflicts, transition, review, moderate, apply, slotAvailable,
+  arrive, explain, canExplain, appointmentPhase, book, price, conflicts, transition, review, moderate, apply, slotAvailable,
   parseYuan, allocation, complain, adjudicate, expireOrders, recognized, HOUR,
+  suspendStylist, retentionEndsAt, REPORT_REASONS,
 } from './rules.mjs';
 import { CONFIG, SCENES, seedStylists } from './config.mjs';
 import { freshState, loadState, validState } from './store.mjs';
@@ -17,7 +18,7 @@ const data = {
 const make = (extra = {}, orders = [], config = CONFIG, now = 0) =>
   book({ ...data, ...extra }, seedStylists[0], orders, config, '2026-01-01', now);
 const accepted = () => transition(make(), 'accept', 'stylist', 1);
-const serving = () => transition(accepted(), 'checkin', 'stylist', 2);
+const serving = () => transition(arrive(accepted(), 'stylist', 1), 'checkin', 'stylist', 2);
 const waiting = () => transition({ ...serving(), sheet: { summary: '通勤' } }, 'end', 'stylist', 3);
 const completed = () => transition(waiting(), 'confirm', 'customer', 4);
 const disputed = (order = serving()) => complain(order, 'customer', '未按约提供服务', '服务未按约完成', 5);
@@ -91,6 +92,32 @@ test('reject and cancellation before check-in refund all and release slot', () =
     conserved(order);
     assert.doesNotThrow(() => make({}, [order]));
   }
+});
+
+test('suspension cancels pending orders through the normal closed revision path', () => {
+  const pending = make();
+  const result = suspendStylist({ ...seedStylists[0] }, [pending, accepted()], '暂时不能接单', 10);
+  const cancelled = result.orders.find(order => order.id === pending.id);
+  assert.equal(result.person.status, 'suspended');
+  assert.equal(result.person.suspensionReason, '暂时不能接单');
+  assert.equal(cancelled.status, '已取消');
+  assert.equal(cancelled.closedAt, 10);
+  assert.equal(cancelled.rev, 1);
+  assert.equal(result.orders.find(order => order.status === '已接单').status, '已接单');
+  assert.equal(retentionEndsAt(cancelled), 10 + 30 * 24 * HOUR);
+});
+
+test('cleaned orders reject complaints and reviews', () => {
+  const cleaned = { ...completed(), cleaned: true };
+  assert.throws(() => complain(cleaned, 'customer', REPORT_REASONS[0], '晚到了', 5), /清理/);
+  assert.throws(() => review(cleaned, 'customer', '很好', 5), /清理/);
+});
+
+test('complaint retention starts after adjudication, while pending complaints have no due date', () => {
+  const pending = disputed();
+  assert.equal(retentionEndsAt(pending), null);
+  const resolved = adjudicate(pending, 'none', 0, '已核实', 'admin', 40);
+  assert.equal(retentionEndsAt(resolved), 40 + 30 * 24 * HOUR);
 });
 
 test('customer cannot cancel at or after stylist check-in, even if state forged back', () => {
@@ -314,4 +341,65 @@ test('the sign-up page states what the rules actually pay', () => {
   const changed = payTerms({ hourlyCents: 21000, stylistCents: 5550 });
   assert.match(changed, /55\.5 元.*111 元.*166\.5 元.*这是当前的演示价/);
   assert.doesNotMatch(changed, /默认/);
+});
+
+test('check-in opens 30 minutes before the start and closes at the end, and customers cancel only before the start', () => {
+  const order = transition(make({ hours: 2 }), 'accept', 'stylist', 1);
+  const begin = Date.parse('2099-01-01T10:00:00+08:00'), over = begin + 2 * HOUR;
+  for (const [now, phase, checkin, cancel] of [
+    [begin - HOUR / 2 - 1, 'early', false, true], [begin - HOUR / 2, 'open', true, true], [begin - 1, 'open', true, true],
+    [begin, 'begun', true, false], [over - 1, 'begun', true, false], [over, 'missed', false, false],
+  ]) {
+    assert.equal(appointmentPhase(order, now), phase);
+    const can = (action, role) => { try { return Boolean(transition(order, action, role, now)); } catch { return false; } };
+    assert.deepEqual([can('checkin', 'stylist'), can('cancel', 'customer')], [checkin, cancel], phase);
+    const page = role => orderCard({ state: freshState(), role, now: () => now }, { ...order, id: 'x' });
+    assert.equal(page('stylist').includes('data-action="checkin"'), checkin, phase);
+    assert.equal(page('stylist').includes('data-arrive'), phase === 'early', phase);
+    assert.equal(page('stylist').includes('1月1日 09:30 起可以签到'), phase === 'early', phase);
+    assert.equal(page('customer').includes('data-action="cancel"'), cancel, phase);
+    assert.equal(page('customer').includes('class="explain'), phase === 'missed', phase);
+    assert.equal(page('customer').includes('class="complaint'), phase !== 'missed', phase);
+  }
+});
+
+test('an unaccepted order ends at two hours or at the start time, whichever comes first', () => {
+  const begin = Date.parse('2099-01-01T10:00:00+08:00');
+  for (const [created, due, reason] of [[0, 2 * HOUR, /满 2 小时/], [begin - HOUR, begin, /到约定时间/], [begin - 2 * HOUR, begin, /到约定时间/]]) {
+    const order = make({}, [], CONFIG, created);
+    assert.equal(expireOrders([order], due - 1)[0].status, '待接单');
+    assert.throws(() => transition(order, 'accept', 'stylist', due), /已超时/);
+    const [gone] = expireOrders([order], due);
+    assert.deepEqual([gone.status, gone.refund], ['已取消', order.money.paid]);
+    assert.match(gone.timeout, reason);
+  }
+});
+
+test('no check-in: both sides explain once, then the admin rules, and nothing is decided automatically', () => {
+  const order = { ...accepted(), id: 'x' }, over = Date.parse('2099-01-01T11:00:00+08:00');
+  assert.equal(canExplain(order, 'customer', over - 1), false);
+  let told = explain(order, 'customer', '等了一小时', over);
+  assert.throws(() => explain(told, 'customer', '再说一次', over + 1));
+  assert.throws(() => explain(order, 'admin', '管理员', over));
+  told = expireOrders([explain(told, 'stylist', '我在另一个门', over + 1)], over + 24 * HOUR)[0];
+  assert.deepEqual([told.status, told.refund, told.missedAt], ['待管理员裁决', 0, over + 24 * HOUR]);
+  assert.equal(retentionEndsAt(told), over + 30 * 24 * HOUR);
+  assert.equal(validState({ ...freshState(), orders: [told] }), true);
+  const page = orderCard({ state: freshState(), role: 'admin', now: () => told.missedAt }, told);
+  assert.match(page, /客人说明：等了一小时[\s\S]*搭配师说明：我在另一个门[\s\S]*class="decision/);
+  const ruled = adjudicate(told, 'none', 0, '客人迟到', 'admin', told.missedAt + 1);
+  assert.equal(validState({ ...freshState(), orders: [ruled] }), true);
+  assert.equal(conflicts([ruled], data), false);
+  conserved(ruled);
+});
+
+test('complaints name their side and the other side may answer once before the ruling', () => {
+  const order = { ...disputed(), id: 'x' };
+  assert.equal(canExplain(order, 'customer', 6), false);
+  const answered = explain(order, 'stylist', '商场提前关门', 6);
+  assert.equal(canExplain(answered, 'stylist', 7), false);
+  const page = orderCard({ state: freshState(), role: 'admin' }, answered);
+  assert.match(page, /客人投诉：未按约提供服务/);
+  assert.match(page, /搭配师说明：商场提前关门/);
+  assert.equal(adjudicate(order, 'full', 0, '退款', 'admin', 6).status, '投诉已裁决·全额退款');
 });
