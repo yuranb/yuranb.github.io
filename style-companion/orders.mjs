@@ -25,6 +25,9 @@ export function orderCard(ctx, order) {
   const actions = ctx.role === 'customer' ? customerActions[order.status] || []
     : ctx.role === 'stylist' ? stylistActions[order.status] || [] : [];
   const meeting = ctx.role === 'admin' ? [] : meetingPlan(order, ctx.role);
+  // 电话只有服务器版有，而且只给正在服务这一单的搭配师。
+  if (order.phone) meeting.push(['客户手机', order.phone + '（虚构）']);
+  const local = ctx.server ? '' : '（本地演示）';
   // 有卡片要交的单，结束时会连卡片一起存下。
   const delivers = ctx.role === 'stylist' && order.status === '服务中' && Boolean(order.brief);
   const canComplain = ['已接单', '服务中', '待确认', '已完成'].includes(order.status);
@@ -32,8 +35,8 @@ export function orderCard(ctx, order) {
     '<article class="panel" data-order="' + esc(order.id) + '">',
     '<div class="order-top"><h3>' + esc(person.name) + ' · ' + esc(order.date) + '</h3>',
     '<span class="status">' + esc(order.status) + '</span></div>',
-    '<small>订单 ' + esc(orderCode(order)) + ' · ' + order.start + ':00–' + (order.start + order.hours) + ':00 · ' + esc(meetingPlace(order)) + '</small>',
-    meeting.length ? '<section class="meeting-plan"><h4>怎么碰头</h4>' + meetingRows(meeting) + '</section>' : '',
+    '<small>订单 ' + esc(orderCode(order)) + ' · ' + order.start + ':00–' + (order.start + order.hours) + ':00 · ' + esc(meetingPlace(order)) + (order.sample ? ' · 示例' : order.test ? ' · 测试' : '') + '</small>',
+    meeting.length ? '<section class="meeting-plan"><h4>' + (meeting.length > 1 ? '怎么碰头' : '联系客户') + '</h4>' + meetingRows(meeting) + '</section>' : '',
     order.brief ? '<p class="order-plan">' + esc(planTitle(order.hours, order.brief.services)) + ' · ' + order.hours + ' 小时 · ' + yuan(order.money.paid) + '</p>' : '',
     renderSheet(order, ctx.role),
     order.brief && order.endedAt !== null && ctx.role === 'customer'
@@ -50,10 +53,10 @@ export function orderCard(ctx, order) {
     order.timeout ? '<p class="warning">' + esc(order.timeout) + '</p>' : '',
     order.adjudication ? '<p class="warning">裁决理由：' + esc(order.adjudication.reason) + '</p>' : '',
     '<p class="subtle">' + orderRule(order.status, ctx.role, Boolean(order.sheet)) + '</p>',
-    order.status === '待接单' && ctx.role === 'customer' ? '<p>等搭配师接单。想试接单，把顶部角色从“客户”切到“搭配师”，再点“接单”。</p>' : '',
+    order.status === '待接单' && ctx.role === 'customer' ? '<p>' + (ctx.server?.waiting ?? '等搭配师接单。想试接单，把顶部角色从“客户”切到“搭配师”，再点“接单”。') + '</p>' : '',
     delivers ? '<p class="deliver-note">暂存仅自己可见，点“保存并结束”后发给客户。</p>' : '',
     '<div class="actions">' + actions.map(([action, label]) => '<button' + (({ cancel: ' class="quiet"', reject: ' class="quiet reject"' })[action] || '') + ' data-action="' + action + '">'
-      + (action === 'end' && !delivers ? '结束服务' : label) + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">看预约单</a>' : '') + '</div>',
+      + (action === 'end' && !delivers ? '结束服务' : label) + '</button>').join('') + (ctx.role === 'customer' ? '<a class="button quiet order-invite-link" href="#confirmation/' + esc(order.id) + '">看预约单</a>' + (ctx.server?.copyButton(order) ?? '') : '') + '</div>',
   ];
   if (order.status === '服务中' && ctx.role !== 'admin') {
     html.push('<div class="emergency"><button class="quiet" data-emergency>紧急求助（演示）</button><p class="error">演示按钮，无人响应；遇险请拨打 110</p></div>');
@@ -67,9 +70,9 @@ export function orderCard(ctx, order) {
     if (showReviews) {
       const readOnly = windowView && (!canReview || Boolean(order.reviews[ctx.role]));
       const title = readOnly ? '查看评价' : '评价' + (ctx.role === 'customer' ? '搭配师' : '客户') + ' / 查看评价';
-      html.push('<details class="review-details"><summary>' + title + '（本地演示）</summary>');
+      html.push('<details class="review-details"><summary>' + title + local + '</summary>');
       if (order.reviews[ctx.role]) {
-        html.push('<p>已评价（本地演示）：' + order.reviews[ctx.role].stars + ' 星 · ' + esc(order.reviews[ctx.role].text) + '</p>');
+        html.push('<p>已评价' + local + '：' + order.reviews[ctx.role].stars + ' 星 · ' + esc(order.reviews[ctx.role].text) + '</p>');
       } else if (!readOnly) {
         html.push(
           '<form id="review-' + esc(order.id) + '" class="review form-grid">',
@@ -81,7 +84,7 @@ export function orderCard(ctx, order) {
         );
       }
       for (const [role, entry] of Object.entries(order.reviews)) {
-        if (role !== ctx.role) html.push('<p>对方评价（本地演示）：' + entry.stars + ' 星 · ' + esc(entry.text) + '</p>');
+        if (role !== ctx.role) html.push('<p>对方评价' + local + '：' + entry.stars + ' 星 · ' + esc(entry.text) + '</p>');
       }
       html.push('</details>');
     }
@@ -207,7 +210,7 @@ export function bindOrders(ctx) {
           await ctx.save();
           ctx.render();
           focusOrder(element.dataset.order);
-          notifyDone(ctx, ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
+          notifyDone(ctx, ctx.server ? '投诉已提交，等管理员处理。结果会自动显示在这里。' : ctx.role === 'customer' ? '订单已进入投诉处理中（演示：切换到平台管理员可裁决）' : '订单已进入投诉处理中，可切换管理员裁决。');
         }, 'reason');
       };
     }

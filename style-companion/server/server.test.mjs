@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashPasscode } from './auth.mjs';
 import { cloudStore, localStore, meter } from './storage.mjs';
-import { service, token } from './service.mjs';
+import { service, token, initialState } from './service.mjs';
+import { PAGES, rewrite, embed } from './html.mjs';
+import { translate } from './client.mjs';
 import { web } from './http.mjs';
 import { exampleSheet } from '../brief.mjs';
 import { HOUR } from '../rules.mjs';
@@ -42,7 +44,8 @@ test('ten independent HTTP requests, one winner, partial overlap blocked, cancel
   const payloads = Array.from({ length: 10 }, () => booking({ hours: 2, quote: 40000 }));
   const results = await Promise.all(payloads.map(b => request(url, 'book', b)));
   assert.equal(results.filter(r => r.ok).length, 1);
-  assert.equal(results.filter(r => r.status === 400).length, 9);
+  assert.equal(results.filter(r => r.status === 409).length, 9);
+  assert.equal((await results.find(r => !r.ok).json()).changed, true);
   const winner = results.findIndex(r => r.ok), { id } = await results[winner].json();
   await assert.rejects(run('book', booking({ start: 11 })), /已被预约/);
   await run('cancel', { id, key: payloads[winner].key });
@@ -195,8 +198,8 @@ test('Firestore adapter loads all 501 orders, retries failed page and rejects st
   const db = database(), store = cloudStore(db), run = setup({ store });
   await run('tick');
   const first = await store.load();
-  const item = first.orders[0];
-  for (let i = 0; i < 498; i++) db.rows.set('apps/dabian/orders/demo' + i, { ...item, id: 'demo' + i });
+  const item = first.orders.at(-1);
+  for (let i = first.orders.length; i < 501; i++) db.rows.set('apps/dabian/orders/demo' + i, { ...item, id: 'demo' + i });
   db.fail = true;
   const cold = setup({ store });
   await assert.rejects(cold('state'), /page two/);
@@ -230,4 +233,91 @@ test('single client refreshes and writes are capped before shared database limit
     usage.reserve(kind, limit);
     assert.throws(() => usage.reserve(kind, 1), { status: 429 });
   }
+});
+
+
+const source = name => readFile(new URL('../' + name, import.meta.url), 'utf8');
+
+test('two orders keep their own keys, a stale page is told and changes nothing', async () => {
+  const run = setup(), stylist = await account(run, 's1');
+  const a = booking(), b = booking({ start: 14 });
+  const { id: first } = await run('book', a), { id: second } = await run('book', b);
+  const seen = await run('state', { keys: [a.key, b.key] });
+  assert.equal(seen.orders.find(o => o.id === first).key, 0);
+  assert.equal(seen.orders.find(o => o.id === second).key, 1);
+  assert.equal(JSON.stringify(seen).includes('keyHash'), false);
+  await assert.rejects(run('cancel', { id: second, key: a.key }), { status: 403 });
+  await run('cancel', { id: second, key: b.key, rev: 0 });
+  const after = (await run('state', { keys: [a.key, b.key] })).orders;
+  assert.deepEqual([first, second].map(id => after.find(o => o.id === id).status), ['待接单', '已取消']);
+  await assert.rejects(stylist('accept', { id: second, rev: 0 }), { status: 409, changed: true });
+  assert.deepEqual(await run('state', { since: (await run('state')).version }).then(r => r.same), true);
+  // 别人的订单只给出占用时段，不带单号和内容。
+  const visitor = await run('state');
+  assert.equal(visitor.orders.length, 0);
+  assert.ok(visitor.busy.every(slot => Object.keys(slot).join() === 'stylistId,date,start,hours'));
+});
+
+test('samples cover every status through real rules, pending sample stays bookable, test orders can be cleared', async () => {
+  let time = Date.parse('2026-12-27T03:00:00Z');
+  for (let hour = 0; hour < 24; hour++) {
+    const { orders } = initialState(time + hour * HOUR, { s1: hash, s2: hash, s3: hash });
+    const found = new Set(orders.map(o => o.status));
+    for (const status of ['待接单', '已接单', '服务中', '待确认', '已完成', '投诉处理中', '已取消', '已拒单']) assert.ok(found.has(status), status);
+  }
+  const run = setup({ now: () => time }), admin = await account(run, 'admin');
+  time += 3 * HOUR;
+  assert.ok((await admin('state')).orders.some(o => o.sample && o.status === '待接单'));
+  const before = (await admin('state')).orders.length;
+  await run('book', booking({ test: true }));
+  assert.equal((await admin('cleartest')).removed, 1);
+  assert.equal((await admin('state')).orders.length, before);
+  await assert.rejects((await account(run, 's1'))('cleartest'), { status: 403 });
+});
+
+test('both pages still rewrite, server entry loads the same app version, only browser files are served', async t => {
+  for (const name of PAGES) {
+    const text = await source(name), page = rewrite(name, text);
+    assert.doesNotMatch(page, /切到「|你的浏览器里|id="role"|id="reset"/);
+    const version = text.match(/\/app\.mjs\?v=(\d+)/)[1];
+    const entry = await source('server/' + (name === 'index.html' ? 'entry' : 'home') + '.mjs');
+    assert.ok(entry.includes('app.mjs?v=' + version), name);
+  }
+  assert.equal(embed({ a: '</script>' }).includes('</'), false);
+  const url = await serve(t, setup()), status = async path => (await fetch(url + path)).status;
+  for (const name of await readdir(new URL('.', import.meta.url))) {
+    if (!/\.(mjs|css|md)$/.test(name)) continue;
+    const ok = ['client.mjs', 'entry.mjs', 'home.mjs', 'pages.mjs', 'server.css'].includes(name);
+    assert.equal(await status('/style-companion/server/' + name), ok ? 200 : 404, name);
+  }
+  for (const path of ['rules.test.mjs', 'README.md', '../package.json', '%2e%2e/package.json', 'styles/index.html']) {
+    assert.equal(await status('/style-companion/' + path), 404, path);
+  }
+  assert.equal(await status('/'), 200);
+});
+
+test('each saved change becomes exactly one server action', () => {
+  const order = { id: 'o1', rev: 3, status: '待接单', reviews: {}, complaints: [], money: { paid: 1 } };
+  const state = { config: { hourlyCents: 2 }, stylists: [{ id: 's1', status: 'pending', available: [10, 20] }], orders: [order] };
+  const next = change => { const copy = structuredClone(state); change(copy); return translate(state, copy); };
+  assert.equal(next(() => {}), null);
+  assert.deepEqual(next(s => { s.orders[0].status = '已接单'; }), ['accept', { id: 'o1', rev: 3 }]);
+  assert.deepEqual(next(s => { s.orders[0].reviews.customer = { stars: 4, text: '好' }; }), ['review', { id: 'o1', rev: 3, stars: 4, text: '好' }]);
+  assert.equal(next(s => { s.stylists[0].status = 'approved'; })[0], 'approve');
+  assert.equal(next(s => { s.stylists[0].available = [12, 20]; })[0], 'hours');
+  assert.deepEqual(next(s => { s.config.hourlyCents = 5; }), ['prices', { hourlyCents: 5, was: { hourlyCents: 2 } }]);
+});
+
+test('passcode guessing is limited per account and visitor, the forged address hop is ignored', async t => {
+  const server = web(setup(), { proxy: true });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  const { port } = server.address(), origin = 'https://127.0.0.1:' + port;
+  const attempt = (id, word, hops) => fetch('http://127.0.0.1:' + port + '/api/login', { method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Forwarded-For': hops }, body: JSON.stringify({ id, pass: word }) }).then(r => r.status);
+  for (let i = 0; i < 8; i++) assert.equal(await attempt('admin', 'wrong', `10.0.0.${i}, 203.0.113.5`), 401);
+  assert.equal(await attempt('admin', pass, '10.9.9.9, 203.0.113.5'), 429);
+  assert.equal(await attempt('s1', pass, '203.0.113.5'), 200);
+  assert.equal(await attempt('admin', pass, '203.0.113.6'), 200);
 });

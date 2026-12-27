@@ -9,14 +9,20 @@ import { web } from './http.mjs';
 const env = process.env;
 const port = Number(env.PORT ?? 7476);
 const secure = Boolean(env.FIRESTORE_DB);
-let store, adminHash, sampleHash, origin, secret;
+let store, adminHash, sampleHash, secret;
+// 不填就认访客当前打开的网址。只有要限定唯一网址时才填。
+const origin = env.PUBLIC_ORIGIN && new URL(env.PUBLIC_ORIGIN).origin;
 if (secure) {
-  origin = new URL(env.PUBLIC_ORIGIN).origin;
   secret = env.SESSION_SECRET;
   adminHash = env.ADMIN_HASH;
-  if (!origin.startsWith('https://') || !goodHash(adminHash) || !secret || secret.length < 32) {
-    throw new Error('请配置 HTTPS 地址、管理员摘要和独立会话密钥。');
+  const hashes = { s1: env.S1_HASH, s2: env.S2_HASH, s3: env.S3_HASH };
+  const given = Object.values(hashes).filter(Boolean);
+  if ((origin && !origin.startsWith('https://')) || !goodHash(adminHash) || !secret || secret.length < 32
+    || (given.length && !Object.values(hashes).every(goodHash))) {
+    throw new Error('配置不全：需要管理员口令摘要、三位示例搭配师的口令摘要和独立会话密钥。请用 prepare.mjs 生成。');
   }
+  // 三个都不给，就不放示例搭配师和示例单。
+  if (given.length) sampleHash = hashes;
   store = await firestore(env.FIRESTORE_DB);
 } else {
   if (env.NODE_ENV === 'production' || env.K_SERVICE) throw new Error('生产环境缺少 FIRESTORE_DB。');
@@ -30,7 +36,7 @@ if (secure) {
 
 const run = service({ store, secure, adminHash, secret, sampleHash, payment: env.DEMO_PAYMENT !== '0' });
 await run('tick');
-const server = web(run, { origin, proxy: secure && env.TRUST_PROXY === '1' });
+const server = web(run, { origin, proxy: secure });
 server.listen(port, secure ? '0.0.0.0' : '127.0.0.1', () => {
   if (!secure) {
     console.log('搭伴本机示例 http://127.0.0.1:' + server.address().port + '/');

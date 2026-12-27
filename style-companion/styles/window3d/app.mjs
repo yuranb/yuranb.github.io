@@ -5,6 +5,7 @@ import { bookingAnswers, storefrontValues, changedAnswers } from './answers.mjs'
 import { loadState, STORAGE_KEY } from '../../store.mjs';
 import { planChoice } from '../../plan-choice.mjs';
 import { price } from '../../rules.mjs';
+import { esc } from '../../ui.mjs';
 import {
   OCCASIONS, SERVICES, SERVICE_STEPS, PLANS, PLAN_NOTE, GENDERS, AGE_RANGES, givesTwoLooks,
   STYLES, GOALS, GOODS_BUDGETS,
@@ -14,7 +15,10 @@ import { LIMITS, cardLines, fitLine, measureIn, tipLine } from './advice.mjs';
 
 const skin = getSkin('window3d');
 const find = selector => document.querySelector(selector);
+// 服务器版的入口会先放好最新的搭配师和价格；没有就是静态版，用示例名单和这个浏览器里的价格。
+const live = globalThis.dabianHome;
 function pricing() {
+  if (live) return live.config || CONFIG;
   try { return loadState(localStorage.getItem(STORAGE_KEY), Date.now()).config; }
   catch { return CONFIG; }
 }
@@ -83,14 +87,22 @@ const setFilter = tabs(find('#filters'), [{ id: 'all', label: '全部' }, ...sce
   filterStylists(id);
   if (id !== 'all') chooseScene(id);
 });
+const shopfront = id => `<img class="shopfront" src="./displays/${id}.webp" width="640" height="716" loading="lazy" decoding="async" alt="${skin.photos[id][0].alt}">`;
+// 新入驻的还没有橱窗照，写名字和风格占位，不借别人的。文字是别人填的，先转义。
+const people = () => (live ? live.stylists : seedStylists).map(person => ({
+  ...person, name: esc(person.name), intro: introductions[person.id] || esc(person.bio),
+  front: skin.photos[person.id] ? shopfront(person.id) : `<div class="shopfront blank-front"><b>${esc(person.name)}</b><span>${esc(person.styles)}</span></div>`,
+}));
+let filtered = 'all';
 function filterStylists(id) {
   setFilter(id);
-  find('#list').innerHTML = seedStylists.map(({ id: stylistId, name, area, languages, budget, sceneIds }) =>
+  filtered = id;
+  find('#list').innerHTML = people().map(({ id: stylistId, name, area, languages, budget, sceneIds, front, intro }) =>
     id !== 'all' && !sceneIds.includes(id) ? '' : `
     <article class="stylist">
-      <img class="shopfront" src="./displays/${stylistId}.webp" width="640" height="716" loading="lazy" decoding="async" alt="${skin.photos[stylistId][0].alt}">
+      ${front}
       <h3>${name}<small>${scenes.filter(s => sceneIds.includes(s.id)).map(s => s.label).join('、')}</small></h3>
-      <p class="intro">${introductions[stylistId]}</p>
+      <p class="intro">${intro}</p>
       <p>${area}<br>${languages}<br>衣服预算 ${budget}</p>
       <a class="book" href="${bookingUrl('window3d', stylistId)}">约${name} <span aria-hidden="true">↗</span></a>
     </article>`).join('');
@@ -385,6 +397,10 @@ function refreshPrices() {
   }
   selection(Object.fromEntries(new FormData(form)));
 }
+live?.listen(() => {
+  refreshPrices();
+  filterStylists(filtered);
+});
 addEventListener('storage', event => {
   if (event.key === STORAGE_KEY || event.key === null) refreshPrices();
 });

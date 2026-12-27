@@ -1,9 +1,9 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 
 export class Refusal extends Error {
-  constructor(message, status = 400, field) {
+  constructor(message, status = 400, field, changed) {
     super(message);
-    Object.assign(this, { status, field });
+    Object.assign(this, { status, field, changed });
   }
 }
 export function requireThat(ok, message = '没有操作权限。', status = 403, field) {
@@ -42,6 +42,8 @@ export function meter(now = Date.now, limits = { reads: 15000, writes: 6000 }) {
   return { count, reserve };
 }
 
+// Firestore 不收 undefined。
+const plain = row => JSON.parse(JSON.stringify(row));
 const groups = ['people', 'orders', 'invites'];
 export function cloudStore(db, usage = meter()) {
   const root = db.collection('apps').doc('dabian');
@@ -84,7 +86,7 @@ export function cloudStore(db, usage = meter()) {
         requireThat((await readRoot(tx))?.version === previous?.version, '数据有更新，请重试。', 409);
         usage.reserve('writes', changes.length + 1);
         tx.set(root, { version: next.version, config: next.config });
-        for (const [ref, row] of changes) row ? tx.set(ref, row) : tx.delete(ref);
+        for (const [ref, row] of changes) row ? tx.set(ref, plain(row)) : tx.delete(ref);
       }, { maxAttempts: 3 });
     },
   };

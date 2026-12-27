@@ -369,7 +369,7 @@ export function describeInvitationOrder(order, name = '搭配师') {
 }
 
 // 棉纸双细线预约单（实时读取 order.status 与实际退款，不显示平台分成）
-export function renderInvitationCard(order, person, malls = []) {
+export function renderInvitationCard(order, person, malls = [], pendingNote = '') {
   const info = describeInvitationOrder(order, person?.name);
   const needs = order.brief ? briefNeeds(order.brief) : null;
   const mall = malls.find(entry => entry.name === order.mall);
@@ -389,7 +389,7 @@ export function renderInvitationCard(order, person, malls = []) {
     '<div class="invitation-top-meta"><span class="status">' + esc(info.status) + '</span><span class="invitation-no">NO. ' + esc(code) + '</span></div>',
     '</div>',
     '<h1 class="invitation-title">' + esc(info.title) + '</h1>',
-    '<p class="invitation-sub">' + esc(info.subtitle) + '</p>',
+    '<p class="invitation-sub">' + esc((order.status === '待接单' && pendingNote) || info.subtitle) + '</p>',
     '<dl class="invitation-grid">',
     '<div><dt>搭配师</dt><dd>' + esc(person?.name || '示例搭配师') + '<span>' + esc(person?.styles || '') + ' · 示例人物，未做实名核验</span></dd></div>',
     '<div><dt>见面时间</dt><dd>' + esc(order.date) + ' ' + esc(slotRange) + '<span>共 ' + esc(order.hours) + ' 小时 · ' + esc(info.status) + '</span></dd></div>',

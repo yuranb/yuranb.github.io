@@ -1,9 +1,9 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
-import { CONFIG, seedStylists } from '../config.mjs';
+import { CONFIG } from '../config.mjs';
 import { book, expireOrders, HOUR, review, complain, adjudicate, transition, slotReleased,
   apply, moderate, price, recognized } from '../rules.mjs';
 import { validateImagePlan, validateSheet, visibleBrief, briefNeeds } from '../brief.mjs';
-import { nextDate, shanghaiDate } from '../time.mjs';
+import { samplePeople, sampleOrders, keepFresh } from './samples.mjs';
 import { sessions, hashPasscode, checkPasscode } from './auth.mjs';
 import { Refusal, requireThat as check } from './storage.mjs';
 
@@ -20,19 +20,12 @@ const day = 24 * HOUR;
 const active = o => ['已接单', '服务中'].includes(o.status);
 const closed = o => o.endedAt ?? (recognized(o) || slotReleased(o) ? o.adjudication?.at ?? o.closedAt : null);
 
-export function initialState(now, sampleHash) {
+export function initialState(now, hashes) {
   const { hourlyCents, stylistCents } = CONFIG;
   const state = { version: 1, config: { hourlyCents, stylistCents }, people: [], orders: [], invites: [] };
-  if (sampleHash) {
-    state.people = seedStylists.slice(0, 3).map(p => ({ ...p, sample: true, hash: sampleHash }));
-    for (const p of state.people) {
-      const brief = { occasion: 'travel', services: ['outfit'], gender: '', age: '', height: null, weight: null,
-        size: '', styles: [], goals: [], avoid: '', budget: '', note: '' };
-      const o = book({ city: p.city, stylistId: p.id, adult: true, date: nextDate(shanghaiDate(now)),
-        hours: 1, start: p.available[0], mall: CONFIG.malls.find(m => m.area === p.area).name,
-        meet: '一楼服务台', brief }, p, [], state.config, null, now);
-      state.orders.push({ ...transition(o, 'cancel', 'customer', now), sample: true, id: randomUUID(), closedAt: now });
-    }
+  if (hashes) {
+    state.people = samplePeople(hashes);
+    state.orders = sampleOrders(state.people, state.config, now);
   }
   return state;
 }
@@ -40,6 +33,7 @@ export function initialState(now, sampleHash) {
 // Keep the non-sensitive plan so the delivered card can still be viewed.
 function maintain(order, now) {
   let [next] = expireOrders([order], now);
+  if (next !== order) next.rev = (order.rev ?? 0) + 1;
   if (next !== order && next.status === '已取消') next.closedAt = order.createdAt + 2 * HOUR;
   const end = closed(next);
   if (end != null && !next.cleaned && now >= end + 30 * day) {
@@ -52,9 +46,13 @@ function maintain(order, now) {
 }
 
 function project(order, role) {
-  const { keyHash, phone, closedAt, ...out } = order;
-  out.brief = visibleBrief(order, role);
-  if (role === 'stylist' && active(order) && phone) out.phone = phone;
+  const { keyHash, phone, closedAt, filled, ...out } = order;
+  // 搭配师只在接单后、结束前看得到身材和电话。
+  out.brief = visibleBrief(role === 'stylist' && !active(order) ? { ...order, status: '待接单' } : order, role);
+  if (role === 'stylist' && active(order)) {
+    if (phone) out.phone = phone;
+    if (filled) out.filled = filled;
+  }
   if (role !== 'stylist' && !order.endedAt) { delete out.sheet; delete out.imagePlan; }
   if (role !== 'admin') {
     const { paid, stylist } = order.money;
@@ -65,18 +63,28 @@ function project(order, role) {
   return out;
 }
 
+// 等着处理的排前面，其余按下单先后。
+const urgent = ['投诉处理中', '待接单', '服务中', '已接单', '待确认'];
+const rank = o => (urgent.indexOf(o.status) + 1) || 9;
+
 function view(state, role, me, keys, payment) {
   const customer = role === 'customer', admin = role === 'admin';
-  const allowed = customer ? new Set(keys.map(digest)) : null;
-  const selected = state.orders.filter(o => admin || (customer ? allowed.has(o.keyHash)
+  const held = customer ? new Map(keys.map((key, i) => [digest(key), i])) : null;
+  const selected = state.orders.filter(o => admin || (customer ? held.has(o.keyHash)
     : me.status === 'approved' && o.stylistId === me.id));
   const ids = new Set(selected.map(o => o.stylistId));
   const stylists = state.people.filter(p => admin || (customer ? p.status === 'approved' || ids.has(p.id) : p === me))
-    .map(({ hash, ...p }) => p);
-  const busy = customer ? state.orders.filter(o => !slotReleased(o)).map(({ stylistId, date, start, hours }) =>
-    ({ stylistId, date, start, hours })) : [];
-  return { stylists, orders: selected.sort((a, b) => b.createdAt - a.createdAt).map(o => project(o, role)),
-    busy, activeStylist: me?.id, config: state.config, payment };
+    .map(({ hash, suspensionReason, ...p }) => ({ ...p, suspensionReason: customer ? '' : suspensionReason }));
+  const out = { version: state.version, stylists, activeStylist: me?.id, config: state.config, payment,
+    // key 是第几把私钥能开这一单。每一单只用自己的那把。
+    orders: selected.sort((a, b) => (customer ? 0 : rank(a) - rank(b)) || b.createdAt - a.createdAt)
+      .map(o => ({ ...project(o, role), ...(customer && { key: held.get(o.keyHash) }) })) };
+  if (customer) {
+    out.busy = state.orders.filter(o => !slotReleased(o)).map(({ stylistId, date, start, hours }) => ({ stylistId, date, start, hours }));
+    out.reviews = state.orders.filter(o => o.reviews.customer && !o.test).slice(0, 60)
+      .map(({ stylistId, reviews }) => ({ stylistId, ...reviews.customer }));
+  }
+  return out;
 }
 
 function profile(b) {
@@ -88,6 +96,9 @@ function profile(b) {
   const { id, name, city, area, styles, languages, available, bio } = b;
   return apply({ id, name, city, area, styles, languages, available, bio, adult: b.adult === true, code: b.code === true });
 }
+
+const marks = f => f && Array.isArray(f.auto) && f.auto.every(name => typeof name === 'string')
+  && f.base && typeof f.base === 'object' && Object.values(f.base).every(Array.isArray) && JSON.stringify(f).length < 8000;
 
 function changeOrder(action, b, role, o, now) {
   switch (action) {
@@ -102,6 +113,9 @@ function changeOrder(action, b, role, o, now) {
         valid(Object.keys(b.imagePlan).every(k => ['colors', 'cut', 'secondLook', 'secondSummary'].includes(k)), '卡片内容无效。');
         updated.imagePlan = validateImagePlan(b.imagePlan, updated);
       } else delete updated.imagePlan;
+      // 哪些格是程序写的，只有搭配师自己用。
+      delete updated.filled;
+      if (action === 'card' && marks(b.filled)) updated.filled = { auto: b.filled.auto, base: b.filled.base };
       return action === 'end' ? transition(updated, action, role, now) : updated;
     }
     default: {
@@ -113,7 +127,12 @@ function changeOrder(action, b, role, o, now) {
   }
 }
 
+const STALE = '对方刚改过，已经换成最新的，请看一眼再操作。';
+const stale = (message = STALE, field) => new Refusal(message, 409, field, true);
+
 export function service({ store, secret, adminHash, sampleHash, secure, payment = true, now = Date.now }) {
+  // 示例搭配师各有各的口令。本机可以共用一个。
+  const hashes = typeof sampleHash === 'string' ? { s1: sampleHash, s2: sampleHash, s3: sampleHash } : sampleHash;
   let state, queue = Promise.resolve();
   const session = (id, hash) => sessions({ secret, hash, shopId: id, secure, now });
   async function persist(changes) {
@@ -125,14 +144,18 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
   async function refresh(time) {
     if (!state) {
       state = await store.load();
-      if (!state) await persist(initialState(time, sampleHash));
+      if (!state) await persist(initialState(time, hashes));
+      // 换过示例口令就更新摘要，旧登录随之失效。
+      if (hashes && state.people.some(p => p.sample && hashes[p.id] && p.hash !== hashes[p.id])) {
+        await persist({ people: state.people.map(p => p.sample && hashes[p.id] ? { ...p, hash: hashes[p.id] } : p) });
+      }
     }
     // Leave headroom under the transaction size limit, even after a long shutdown.
     for (;;) {
       let changes = 0;
       const orders = state.orders.map(o => {
         if (changes >= 150) return o;
-        const updated = maintain(o, time);
+        const updated = maintain(keepFresh(o, state.orders, time), time);
         if (updated !== o) changes++;
         return updated;
       });
@@ -168,10 +191,12 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
       valid(person && b.id === b.stylistId && typeof b.date === 'string' && typeof b.meet === 'string', '请重新选择搭配师和汇合点。');
       valid(typeof b.phone === 'string' && /^1[3-9]\d{9}$/.test(b.phone), '请填写 11 位手机号。', 'phone');
       valid(!('photo' in b || 'photos' in b || 'imagePlan' in b), '不接收照片。');
-      const order = book(b, person, orders, config, null, time);
-      valid(b.quote === order.money.paid, '价格已变化，请刷新核对后下单。', 'hours');
+      let order;
+      try { order = book(b, person, orders, config, null, time); }
+      catch (e) { throw ['start', 'stylistId'].includes(e.field) ? stale(e.message, e.field) : e; }
+      if (b.quote !== order.money.paid) throw stale('价格刚变了，请核对新价格再下单。', 'hours');
       const id = randomUUID();
-      await persist({ orders: [{ ...order, phone: b.phone, keyHash, id }, ...orders] });
+      await persist({ orders: [{ ...order, phone: b.phone, keyHash, id, rev: 0, ...(b.test === true && { test: true }) }, ...orders] });
       return { id };
     }
 
@@ -188,6 +213,7 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
     if (action === 'state') {
       const keys = b.keys ?? [];
       valid(Array.isArray(keys) && keys.length <= 100, '请分批查询。');
+      if (b.since === state.version) return { same: true };
       return view(state, role, me, keys, payment);
     }
     if (action === 'invite') {
@@ -200,7 +226,14 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
       check(admin);
       const updated = { hourlyCents: b.hourlyCents, stylistCents: b.stylistCents };
       price(1, updated);
+      if (b.was && (b.was.hourlyCents !== config.hourlyCents || b.was.stylistCents !== config.stylistCents)) throw stale('价格刚被改过，请核对最新的再保存。');
       await persist({ config: updated });
+    } else if (action === 'cleartest') {
+      // 只删上线检查时标了“测试”的单。
+      check(admin);
+      const kept = orders.filter(o => !o.test);
+      if (kept.length < orders.length) await persist({ orders: kept });
+      return { removed: orders.length - kept.length };
     } else if (['approve', 'suspend', 'hours'].includes(action)) {
       check(person && (action === 'hours' ? person === me : admin));
       const update = { ...person };
@@ -216,7 +249,8 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
     } else {
       const o = orders.find(item => item.id === b.id);
       check(o && (admin ? action === 'adjudicate' : stylist ? o.stylistId === me.id : digest(b.key) === o.keyHash));
-      const update = changeOrder(action, b, role, o, time);
+      if (b.rev !== undefined && b.rev !== (o.rev ?? 0)) throw stale();
+      const update = { ...changeOrder(action, b, role, o, time), rev: (o.rev ?? 0) + 1 };
       await persist({ orders: orders.map(item => item === o ? update : item) });
     }
     return {};
@@ -230,6 +264,8 @@ export function service({ store, secret, adminHash, sampleHash, secure, payment 
       try { return { ...await dispatch(action, b, cookie, time), now: time }; }
       catch (e) {
         if (e instanceof Refusal) throw e;
+        // 只有状态对不上才会带 status：要么对方先动了，要么已经超时。
+        if (e.field === 'status') throw stale(/体验角色/.test(e.message) ? STALE : e.message);
         if (e.field || /^[\u3400-\u9fff]/.test(e.message)) throw new Refusal(e.message, 400, e.field);
         throw e;
       }

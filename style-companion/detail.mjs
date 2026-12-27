@@ -75,8 +75,11 @@ export function detail(ctx, id) {
     $('#main').innerHTML = '<p class="empty">这位搭配师现在约不了。<a href="#home">看看其他人</a></p>';
     return;
   }
-  const date = firstBookableDate(person, ctx.state.orders, ctx.now());
-  const reviews = ctx.state.orders.filter(order => order.stylistId === id && order.reviews.customer);
+  // 服务器版看不到别人的订单，只知道哪些时段被占了，评价也是单独给的。
+  const taken = () => ctx.state.busy || ctx.state.orders;
+  const date = firstBookableDate(person, taken(), ctx.now());
+  const reviews = (ctx.state.reviews || ctx.state.orders.map(order => ({ stylistId: order.stylistId, ...order.reviews.customer })))
+    .filter(entry => entry.stylistId === id && entry.stars);
   const gallery = ctx.skin?.photos?.[person.id] || getStylistGallery(person, index);
   const mainImg = gallery[0];
   const secondaryImgs = gallery.slice(1);
@@ -122,12 +125,12 @@ export function detail(ctx, id) {
     '<p class="detail-flow">' + SERVICE_FLOW + '</p>',
     verification,
     '<p class="warning">' + boundary + '。</p>',
-    reviews.length ? '<div class="detail-reviews"><h3>客户评价（本地演示）</h3>'
-      + reviews.map(order => '<p class="detail-review-row">★ ' + order.reviews.customer.stars + ' · ' + esc(order.reviews.customer.text) + '</p>').join('') + '</div>' : '',
+    reviews.length ? '<div class="detail-reviews"><h3>客户评价' + (ctx.server ? '（虚构示例）' : '（本地演示）') + '</h3>'
+      + reviews.map(entry => '<p class="detail-review-row">★ ' + entry.stars + ' · ' + esc(entry.text) + '</p>').join('') + '</div>' : '',
     '</div>',
     '</section>',
     '<section class="panel booking-panel" aria-label="预约陪逛">',
-    '<p class="section-eyebrow">预约陪逛 · 本地演示</p>',
+    '<p class="section-eyebrow">预约陪逛 · ' + (ctx.server ? '演示' : '本地演示') + '</p>',
     '<h2>约' + esc(person.name) + '陪逛</h2>',
     '<p class="muted booking-hours">每天 ' + person.available[0] + ':00–' + person.available[1] + ':00 可约 · ' + yuan(ctx.state.config.hourlyCents) + ' / 小时</p>',
     '<form id="booking" class="form-grid">',
@@ -148,12 +151,13 @@ export function detail(ctx, id) {
     '<label>公共商场 *<select name="mall" required>' + option('', '请选择商场') + options(malls) + '</select>'
       + (lostMall ? '<small class="field-hint" id="mall-lost"></small>' : '') + '</label>',
     '<label>汇合点<select name="meet">' + options(MEETING_POINTS) + '</select><small class="field-hint">' + MEETING_NOTE + '</small></label>',
-    profileMarkup(),
+    ctx.server?.phoneField ?? '',
+    profileMarkup(ctx.server?.privacy),
     '<label class="full booking-consent"><input name="adult" type="checkbox" required>我已满 18 岁，同意只在公共商场见面</label>',
     '<div class="total full" id="total" aria-live="polite" aria-atomic="true"></div>',
     '<p class="full subtle booking-disclaimer">' + REFUND_COPY + '。不含衣服和交通费。<br>' + mallDisclaimer + '</p>',
     '<button type="submit" class="full booking-submit" id="pay">' + PAY + '</button>',
-    '<small class="full muted">' + esc(ctx.skin?.bookingNote ?? '演示版不扣款，订单只留在你的浏览器里。') + '</small></form></section></div>',
+    '<small class="full muted">' + esc(ctx.server?.bookingNote ?? ctx.skin?.bookingNote ?? '演示版不扣款，订单只留在你的浏览器里。') + '</small></form></section></div>',
     '<div id="sticky-booking-bar" class="sticky-booking-bar" aria-label="快捷预约栏">',
     '<div class="sticky-booking-info"><strong id="sticky-total"></strong><small id="sticky-summary"></small></div>',
     '<button type="button" form="booking" id="sticky-pay" class="sticky-booking-btn">选方案和时间</button>',
@@ -186,7 +190,7 @@ export function detail(ctx, id) {
   showChoice(form, planChoice.get());
   const wanted = Number(hours.value);
   if (!ctx.skin && !carried?.date && wanted > 1 && person.available[1] - person.available[0] >= wanted) {
-    dateInput.value = firstBookableDate(person, ctx.state.orders, ctx.now(), wanted);
+    dateInput.value = firstBookableDate(person, taken(), ctx.now(), wanted);
   }
   occasion.onchange = hint;
   hint();
@@ -230,7 +234,7 @@ export function detail(ctx, id) {
     const duration = Number(hours.value);
     const selectedDate = dateInput.value;
     const now = ctx.now();
-    const { selected, reason } = updateSlots(slots, form.dataset, person, ctx.state.orders, selectedDate, duration, now, !ctx.skin);
+    const { selected, reason } = updateSlots(slots, form.dataset, person, taken(), selectedDate, duration, now, !ctx.skin);
     const problem = $('#slot-problem');
     if (problem.textContent !== reason) problem.textContent = reason;
     if (ctx.skin) $('#slots .slot-label').textContent = selectedDate ? '选开始时间（划掉的时间约不了）' : '先选日期，再选开始时间';
@@ -360,13 +364,15 @@ export function detail(ctx, id) {
         const order = book({
           date: data.date, mall: data.mall, meet: data.meet, brief, city: CONFIG.city, stylistId: id,
           start: Number(data.start), hours: Number(data.hours), adult: data.adult === 'on',
-        }, person, ctx.state.orders, ctx.state.config, dateString(ctx.now()), ctx.now());
+        }, person, taken(), ctx.state.config, dateString(ctx.now()), ctx.now());
         order.id = newId();
+        if (ctx.server) order.phone = data.phone;
         ctx.state.orders.unshift(order);
         await ctx.save();
         clearBookingDraft();
         clearHandoff(Boolean(ctx.skin));
-        ctx.go('confirmation/' + order.id);
+        if (ctx.server) ctx.server.openBooked(ctx);
+        else ctx.go('confirmation/' + order.id);
       } catch (error) {
         if (error.field === 'start') {
           refresh();
@@ -383,15 +389,16 @@ export function detail(ctx, id) {
 
 // 付款前可能缺的几项，按表单从上往下排。
 const GAPS = {
-  date: '选日期', start: '选开始时间', mall: '选商场', occasion: '选场合', services: '选服务', note: '写补充说明', adult: '确认年满 18 岁',
+  date: '选日期', start: '选开始时间', mall: '选商场', phone: '填手机号', occasion: '选场合', services: '选服务', note: '写补充说明', adult: '确认年满 18 岁',
 };
 
 // 付款前还差哪几项。都齐了返回空数组。
 export function bookingGaps(form, slotReady) {
-  const { date, occasion, note, mall, adult } = form.elements;
+  const { date, occasion, note, mall, adult, phone } = form.elements;
   const done = {
     // 没有日期就谈不上时段，只说缺日期。
-    date: date.value, start: slotReady || !date.value, mall: mall.value, occasion: occasion.value, services: checkedServices(form).length,
+    date: date.value, start: slotReady || !date.value, mall: mall.value,
+    phone: !phone || /^1[3-9]\d{9}$/.test(phone.value), occasion: occasion.value, services: checkedServices(form).length,
     note: !note.required || !isBlank(note.value), adult: adult.checked,
   };
   return Object.keys(GAPS).filter(name => !done[name]);
@@ -611,7 +618,7 @@ export function bindStickyBar(ctx, form, stickyPay, mainPay, gap) {
 
 const MORE_FIELDS = ['age', 'height', 'weight', 'size', 'styles', 'goals', 'avoid', 'note'];
 
-function profileMarkup() {
+function profileMarkup(privacy = PROFILE_COPY.privacy) {
   const select = (name, label, values, required = false) => '<label class="profile-group">' + label
     + '<select name="' + name + '"' + (required ? ' required' : '') + '><option value="">请选择</option>'
     + values.map(x => option(x.id || x, x.label || x)).join('') + '</select></label>';
@@ -621,7 +628,7 @@ function profileMarkup() {
     + '</fieldset>';
   return [
     '<section class="profile-form full"><h3>' + esc(PROFILE_COPY.title) + '</h3>',
-    '<p>' + esc(PROFILE_COPY.lead) + '</p><p>' + esc(PROFILE_COPY.privacy) + '</p>',
+    '<p>' + esc(PROFILE_COPY.lead) + '</p><p>' + esc(privacy) + '</p>',
     select('occasion', '场合 *', OCCASIONS, true), choices('services', '想做什么 *', SERVICES),
     '<p class="field-hint" id="analysis-note" hidden style="display:none">颜色和版型建议、第二套搭配，要约满 3 小时并选上服装搭配。</p>',
     '<div class="profile-pair">' + select('gender', '性别', GENDERS) + select('budget', '买衣服的预算', GOODS_BUDGETS) + '</div>',
