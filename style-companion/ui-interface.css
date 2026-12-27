@@ -354,6 +354,11 @@
     html[data-skin=window3d] .detail-split { display: flex; flex-direction: column; }
     html[data-skin=window3d] .detail-gallery { width: 65%; }
     html[data-skin=window3d] .booking-panel { padding-inline: var(--s2); }
+    html[data-skin=window3d] .image-sheet:has(> .outfit-card) { padding-inline: 0; }
+    html[data-skin=window3d] .image-sheet :is(.outfit-card-head, .outfit-card-text) { padding-inline: var(--s2); }
+    html[data-skin=window3d] .image-sheet .outfit-card-head h3 { font-size: var(--type-body); line-height: var(--leading-body); }
+    html[data-skin=window3d] .outfit-look-note { display: block; word-break: keep-all; }
+    html[data-skin=window3d] .outfit-tabs label { padding-inline: 0; text-wrap: balance; }
     html[data-skin=window3d] #total { clip-path: none; padding-inline: var(--s1); }
     html[data-skin=window3d] #total-amount { font-size: var(--type-section); text-wrap: balance; }
     html[data-skin=window3d] body[data-view=detail] footer { padding-bottom: var(--s6); }
